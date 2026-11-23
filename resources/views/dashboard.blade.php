@@ -159,7 +159,6 @@
             <!-- BIENVENUE -->
 
             <div class="welcome-card">
-
                 <h1>
                     Bonjour {{ auth()->user()->name }} !
                 </h1>
@@ -168,7 +167,6 @@
                     Bienvenue dans ton espace personnel.
                     Que souhaites-tu faire aujourd'hui ?
                 </p>
-
             </div>
 
 
@@ -177,11 +175,8 @@
             <div class="dashboard-section">
 
                 <div class="section-heading">
-
                     <div class="section-icon">🛍️</div>
-
                     <h3>Espace client</h3>
-
                 </div>
 
                 <p class="section-description">
@@ -207,7 +202,6 @@
                     </a>
 
                 </div>
-
             </div>
 
 
@@ -218,11 +212,8 @@
                 <div class="dashboard-section">
 
                     <div class="section-heading">
-
                         <div class="section-icon">🏪</div>
-
                         <h3>Espace commerçant</h3>
-
                     </div>
 
                     <p class="section-description">
@@ -241,8 +232,12 @@
                             + Ajouter un produit
                         </a>
 
-                    </div>
+                        <a href="{{ route('commercant.commandes.index') }}"
+   class="dashboard-button button-dark">
+    📦 Mes ventes et commandes
+</a>
 
+                    </div>
                 </div>
 
             @endif
@@ -255,16 +250,13 @@
                 <div class="dashboard-section">
 
                     <div class="section-heading">
-
                         <div class="section-icon">⚙️</div>
-
                         <h3>Administration</h3>
-
                     </div>
 
                     <p class="section-description">
-                        Gère les demandes des commerçants
-                        et l'administration du marketplace.
+                        Gère les demandes des commerçants,
+                        les commandes et l'administration du marketplace.
                     </p>
 
                     <div class="dashboard-buttons">
@@ -274,14 +266,17 @@
                             Gérer les demandes commerçants
                         </a>
 
-                    </div>
+                        <a href="{{ route('admin.commandes.index') }}"
+                           class="dashboard-button button-green">
+                            📦 Gestion des commandes
+                        </a>
 
+                    </div>
                 </div>
 
             @endif
 
         </div>
-
     </div>
 
 </x-app-layout>
