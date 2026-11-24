@@ -1,8 +1,10 @@
 <?php
+
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Commande;
+use App\Notifications\StatutCommandeModifie;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -15,9 +17,7 @@ class CommandeController extends Controller
             'utilisateur',
             'lignes',
             'adresseLivraison'
-        ])
-            ->latest()
-            ->get();
+        ])->latest()->get();
 
         return view('admin.commandes.index', compact('commandes'));
     }
@@ -51,9 +51,20 @@ class CommandeController extends Controller
             ],
         ]);
 
+        // Vérifier si le statut change réellement
+        $ancienStatut = $commande->statut;
+        $nouveauStatut = $request->statut;
+
         $commande->update([
-            'statut' => $request->statut,
+            'statut' => $nouveauStatut,
         ]);
+
+        // Notifier le client uniquement si le statut a changé
+        if ($ancienStatut !== $nouveauStatut) {
+            $commande->utilisateur->notify(
+                new StatutCommandeModifie($commande)
+            );
+        }
 
         return redirect()
             ->route('admin.commandes.show', $commande)

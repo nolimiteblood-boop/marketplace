@@ -8,6 +8,58 @@
     <title>MA MARKETPLACE - Toutes vos boutiques au même endroit</title>
 
     <style>
+        /* FILTRE DES CATEGORIES */
+
+        .voir-produit {
+    display: block;
+    text-align: center;
+    margin-top: 12px;
+    padding: 12px;
+    border: 1px solid #9b713f;
+    color: #9b713f;
+    border-radius: 7px;
+    font-weight: bold;
+    transition: 0.2s;
+}
+
+.voir-produit:hover {
+    background: #9b713f;
+    color: white;
+}
+
+.categories-section {
+    margin-top: 30px;
+}
+
+.categories-section h3 {
+    margin-bottom: 15px;
+    font-size: 18px;
+}
+
+.categories-boutons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.categorie-bouton {
+    display: inline-block;
+    padding: 10px 17px;
+    border-radius: 25px;
+    background: white;
+    border: 1px solid #e2d5c5;
+    color: #79552e;
+    font-size: 13px;
+    font-weight: bold;
+    transition: 0.2s;
+}
+
+.categorie-bouton:hover,
+.categorie-bouton.active {
+    background: #9b713f;
+    color: white;
+    border-color: #9b713f;
+}
         * {
             margin: 0;
             padding: 0;
@@ -261,6 +313,19 @@
         .produit-info h3 {
             font-size: 18px;
             margin-bottom: 10px;
+        }
+
+        /* CATEGORIE DU PRODUIT */
+
+        .categorie-nom {
+            display: inline-block;
+            background: #f3eadf;
+            color: #79552e;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-bottom: 12px;
         }
 
         .description {
@@ -635,7 +700,36 @@
         </button>
 
     </form>
+     <!-- FILTRE PAR CATEGORIE -->
 
+<div class="categories-section">
+
+    <h3>Explorer par catégorie</h3>
+
+    <div class="categories-boutons">
+
+        <a href="{{ route('accueil') }}"
+           class="categorie-bouton {{ !$categorieId ? 'active' : '' }}">
+            Toutes les catégories
+        </a>
+
+        @foreach($categories as $categorie)
+
+            <a href="{{ route('accueil', [
+                'categorie' => $categorie->id,
+                'recherche' => request('recherche')
+            ]) }}"
+               class="categorie-bouton {{ $categorieId == $categorie->id ? 'active' : '' }}">
+
+                {{ $categorie->nom }}
+
+            </a>
+
+        @endforeach
+
+    </div>
+
+</div>
 
     <div style="height: 35px;"></div>
 
@@ -668,6 +762,20 @@
                     <div class="produit-info">
 
                         <h3>{{ $produit->nom }}</h3>
+                        <a href="{{ route('produits.show', $produit->id) }}"
+   class="voir-produit">
+    Voir le produit →
+</a>
+
+                        @if($produit->categorie)
+                            <div class="categorie-nom">
+                                🗂️ {{ $produit->categorie->nom }}
+                            </div>
+                        @else
+                            <div class="categorie-nom">
+                                🗂️ Non classé
+                            </div>
+                        @endif
 
                         <p class="description">
                             {{ $produit->description ?: 'Découvrez ce produit dans notre marketplace.' }}
@@ -747,9 +855,10 @@
 </section>
 
 
-
 <!-- PIED DE PAGE -->
+
 <footer>
+
     <div class="footer-contenu">
 
         <div class="footer-description">
@@ -763,6 +872,7 @@
 
         <div class="footer-liens">
             <strong>Navigation</strong>
+
             <a href="{{ route('accueil') }}">Accueil</a>
             <a href="{{ route('accueil') }}#produits">Nos produits</a>
 
@@ -778,7 +888,9 @@
 
         <div class="footer-liens">
             <strong>Notre marketplace</strong>
+
             <a href="{{ route('accueil') }}#produits">Découvrir les produits</a>
+
             @auth
                 <a href="{{ route('commercant.demande') }}">Devenir commerçant</a>
             @else
@@ -791,10 +903,8 @@
     <div class="copyright">
         © {{ date('Y') }} MA MARKETPLACE - Tous droits réservés.
     </div>
+
 </footer>
 
 </body>
 </html>
-
-
-

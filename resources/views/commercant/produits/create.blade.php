@@ -61,7 +61,8 @@
         }
 
         .champ input,
-        .champ textarea {
+        .champ textarea,
+        .champ select {
             width: 100%;
             border: 1px solid #ded5ca;
             border-radius: 8px;
@@ -72,7 +73,8 @@
         }
 
         .champ input:focus,
-        .champ textarea:focus {
+        .champ textarea:focus,
+        .champ select:focus {
             border-color: #9b713f;
             box-shadow: 0 0 0 2px #9b713f20;
         }
@@ -171,6 +173,29 @@
                                required>
 
                         @error('nom')
+                            <p class="erreur">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div class="champ">
+                        <label for="categorie_id">Catégorie</label>
+
+                        <select id="categorie_id" name="categorie_id">
+                            <option value="">Choisir une catégorie</option>
+
+                            @foreach($categories as $categorie)
+                                <option value="{{ $categorie->id }}"
+                                    {{ old('categorie_id') == $categorie->id ? 'selected' : '' }}>
+                                    {{ $categorie->nom }}
+                                </option>
+                            @endforeach
+                        </select>
+
+                        <p class="aide">
+                            Sélectionne la catégorie qui correspond le mieux à ton produit.
+                        </p>
+
+                        @error('categorie_id')
                             <p class="erreur">{{ $message }}</p>
                         @enderror
                     </div>

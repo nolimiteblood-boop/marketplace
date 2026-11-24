@@ -12,14 +12,23 @@ class Boutique extends Model
     use HasFactory;
 
     protected $fillable = [
-       'user_id',
-    'nom',
-    'slug',
-    'description',
-    'logo',
-    'email',
-    'telephone',
-    'statut',
+        'user_id',
+        'nom',
+        'slug',
+        'description',
+        'logo',
+        'email',
+        'telephone',
+        'statut',
+        'stripe_account_id',
+        'stripe_charges_enabled',
+        'stripe_payouts_enabled',
+        'stripe_account_status',
+    ];
+
+    protected $casts = [
+        'stripe_charges_enabled' => 'boolean',
+        'stripe_payouts_enabled' => 'boolean',
     ];
 
     public function produits(): HasMany
@@ -31,8 +40,15 @@ class Boutique extends Model
     {
         return $this->hasMany(LigneCommande::class);
     }
+
     public function utilisateur(): BelongsTo
-{
-    return $this->belongsTo(User::class, 'user_id');
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function paiements(): HasMany
+    {
+        return $this->hasMany(PaiementBoutique::class);
+
 }
 }

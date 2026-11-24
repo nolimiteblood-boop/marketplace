@@ -18,10 +18,20 @@ class Commande extends Model
         'total',
         'statut',
         'statut_paiement',
+        'commission_plateforme',
+        'montant_commercants',
+        'stripe_checkout_session_id',
+        'stripe_payment_intent_id',
+        'payment_expires_at',
+        'stock_restitue',
     ];
 
     protected $casts = [
         'total' => 'decimal:2',
+        'commission_plateforme' => 'decimal:2',
+        'montant_commercants' => 'decimal:2',
+        'payment_expires_at' => 'datetime',
+        'stock_restitue' => 'boolean',
     ];
 
     public function utilisateur(): BelongsTo
@@ -37,5 +47,11 @@ class Commande extends Model
     public function adresseLivraison(): HasOne
     {
         return $this->hasOne(AdresseLivraison::class);
+    }
+
+
+    public function paiementsBoutiques(): HasMany
+    {
+        return $this->hasMany(PaiementBoutique::class);
     }
 }

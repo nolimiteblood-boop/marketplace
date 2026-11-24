@@ -1,11 +1,14 @@
 <?php
+
 namespace App\Http\Controllers\Commercant;
 
 use App\Http\Controllers\Controller;
 use App\Models\Boutique;
+use App\Models\Categorie;
 use App\Models\Produit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Illuminate\Support\Str;
 
 class ProduitController extends Controller
@@ -22,6 +25,7 @@ class ProduitController extends Controller
         $boutique = $this->boutique();
 
         $produits = $boutique->produits()
+            ->with('categorie')
             ->latest()
             ->get();
 
@@ -33,7 +37,11 @@ class ProduitController extends Controller
     {
         $this->boutique();
 
-        return view('commercant.produits.create');
+        $categories = Categorie::where('active', true)
+            ->orderBy('nom')
+            ->get();
+
+        return view('commercant.produits.create', compact('categories'));
     }
 
     // Enregistrer un produit
@@ -41,6 +49,10 @@ class ProduitController extends Controller
     {
         $request->validate([
             'nom' => 'required|string|max:255',
+            'categorie_id' => [
+                'nullable',
+                Rule::exists('categories', 'id')->where('active', true),
+            ],
             'description' => 'nullable|string',
             'prix' => 'required|numeric|min:0',
             'stock' => 'required|integer|min:0',
@@ -56,6 +68,7 @@ class ProduitController extends Controller
         }
 
         $boutique->produits()->create([
+            'categorie_id' => $request->categorie_id,
             'nom' => $request->nom,
             'slug' => Str::slug($request->nom) . '-' . Str::uuid(),
             'description' => $request->description,
@@ -77,7 +90,11 @@ class ProduitController extends Controller
             ->produits()
             ->findOrFail($produit->id);
 
-        return view('commercant.produits.edit', compact('produit'));
+        $categories = Categorie::where('active', true)
+            ->orderBy('nom')
+            ->get();
+
+        return view('commercant.produits.edit', compact('produit', 'categories'));
     }
 
     // Enregistrer les modifications
@@ -89,6 +106,10 @@ class ProduitController extends Controller
 
         $request->validate([
             'nom' => 'required|string|max:255',
+            'categorie_id' => [
+                'nullable',
+                Rule::exists('categories', 'id')->where('active', true),
+            ],
             'description' => 'nullable|string',
             'prix' => 'required|numeric|min:0',
             'stock' => 'required|integer|min:0',
@@ -106,6 +127,7 @@ class ProduitController extends Controller
         }
 
         $produit->update([
+            'categorie_id' => $request->categorie_id,
             'nom' => $request->nom,
             'description' => $request->description,
             'prix' => $request->prix,

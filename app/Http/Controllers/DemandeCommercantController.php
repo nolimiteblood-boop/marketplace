@@ -1,7 +1,10 @@
 <?php
+
 namespace App\Http\Controllers;
 
 use App\Models\DemandeCommercant;
+use App\Models\User;
+use App\Notifications\NouvelleDemandeCommercant;
 use Illuminate\Http\Request;
 
 class DemandeCommercantController extends Controller
@@ -40,11 +43,20 @@ class DemandeCommercantController extends Controller
             'telephone' => 'nullable|string|max:30',
         ]);
 
-        // Associer la demande à l'utilisateur connecté
         $donnees['user_id'] = $user->id;
         $donnees['statut'] = 'en_attente';
 
-        DemandeCommercant::create($donnees);
+        // Enregistrer la demande
+        $demande = DemandeCommercant::create($donnees);
+
+        // Prévenir tous les administrateurs
+        $administrateurs = User::where('role', 'admin')->get();
+
+        foreach ($administrateurs as $administrateur) {
+            $administrateur->notify(
+                new NouvelleDemandeCommercant($demande)
+            );
+        }
 
         return redirect()->route('commercant.demande')
             ->with('success', 'Ta demande a bien été envoyée !');

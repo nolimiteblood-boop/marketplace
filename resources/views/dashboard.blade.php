@@ -157,7 +157,6 @@
         <div class="dashboard-container">
 
             <!-- BIENVENUE -->
-
             <div class="welcome-card">
                 <h1>
                     Bonjour {{ auth()->user()->name }} !
@@ -169,9 +168,112 @@
                 </p>
             </div>
 
+<!-- NOTIFICATIONS -->
+<div class="dashboard-section" id="notifications">
+    <div class="section-heading">
+        <div class="section-icon">🔔</div>
+        <h3>
+            Mes notifications
+            @if(auth()->user()->unreadNotifications()->count() > 0)
+                <span style="background:#c0392b;color:white;padding:3px 9px;border-radius:20px;font-size:13px;">
+                    {{ auth()->user()->unreadNotifications()->count() }}
+                </span>
+            @endif
+        </h3>
+    </div>
+
+    <p class="section-description">
+        Retrouve les dernières informations concernant ton compte et tes commandes.
+    </p>
+
+    @php
+        $notifications = auth()->user()->notifications()->latest()->take(10)->get();
+    @endphp
+
+    @if($notifications->contains(fn($notification) => is_null($notification->read_at)))
+        <form method="POST" action="{{ route('notifications.toutLire') }}" style="margin-bottom:15px;">
+            @csrf
+            <button type="submit" class="dashboard-button button-blue">
+                Tout marquer comme lu
+            </button>
+        </form>
+    @endif
+
+    @forelse($notifications as $notification)
+        <div style="padding:15px;border-bottom:1px solid #eee;background:{{ $notification->read_at ? '#fff' : '#f5f0e8' }};">
+
+            <strong>
+                {{ $notification->data['titre'] ?? 'Notification' }}
+            </strong>
+
+            <p style="color:#777;margin-top:5px;">
+                {{ $notification->data['message'] ?? '' }}
+            </p>
+
+            <small style="color:#999;">
+                {{ $notification->created_at->format('d/m/Y à H:i') }}
+            </small>
+
+            @if(is_null($notification->read_at))
+                <form method="POST" action="{{ route('notifications.lire', $notification->id) }}" style="margin-top:10px;">
+                    @csrf
+                    <button type="submit" class="dashboard-button button-blue">
+                        Marquer comme lu
+                    </button>
+                </form>
+            @else
+                <small style="color:green;">✓ Lu</small>
+            @endif
+
+            @if(isset($notification->data['commande_id']))
+                <div style="margin-top:10px;">
+                    <a href="{{ route('commandes.show', $notification->data['commande_id']) }}">
+                        Voir ma commande
+                    </a>
+                </div>
+            @endif
+
+        </div>
+    @empty
+        <p style="color:#888;">Tu n'as pas encore de notification.</p>
+    @endforelse
+</div>
+
+
+    <p class="section-description">
+        Retrouve les dernières informations concernant ton compte et tes commandes.
+    </p>
+
+    @forelse(auth()->user()->notifications()->latest()->take(5)->get() as $notification)
+
+        <div style="padding: 15px; border-bottom: 1px solid #eee;">
+
+            <strong>
+                {{ $notification->data['titre'] ?? 'Notification' }}
+            </strong>
+
+            <p style="color: #777; margin-top: 5px;">
+                {{ $notification->data['message'] ?? '' }}
+            </p>
+
+            <small style="color: #999;">
+                {{ $notification->created_at->format('d/m/Y à H:i') }}
+            </small>
+
+        </div>
+
+    @empty
+
+        <p style="color: #888;">
+            Tu n'as pas encore de notification.
+        </p>
+
+    @endforelse
+
+</div>
+
 
             <!-- ESPACE CLIENT -->
-
             <div class="dashboard-section">
 
                 <div class="section-heading">
@@ -204,9 +306,7 @@
                 </div>
             </div>
 
-
             <!-- ESPACE COMMERCANT -->
-
             @if(in_array(auth()->user()->role, ['commercant', 'admin']))
 
                 <div class="dashboard-section">
@@ -233,18 +333,16 @@
                         </a>
 
                         <a href="{{ route('commercant.commandes.index') }}"
-   class="dashboard-button button-dark">
-    📦 Mes ventes et commandes
-</a>
+                           class="dashboard-button button-dark">
+                            📦 Mes ventes et commandes
+                        </a>
 
                     </div>
                 </div>
 
             @endif
 
-
             <!-- ADMINISTRATION -->
-
             @if(auth()->user()->role === 'admin')
 
                 <div class="dashboard-section">
@@ -256,7 +354,7 @@
 
                     <p class="section-description">
                         Gère les demandes des commerçants,
-                        les commandes et l'administration du marketplace.
+                        les commandes, les catégories et les avis clients.
                     </p>
 
                     <div class="dashboard-buttons">
@@ -269,6 +367,16 @@
                         <a href="{{ route('admin.commandes.index') }}"
                            class="dashboard-button button-green">
                             📦 Gestion des commandes
+                        </a>
+
+                        <a href="{{ route('admin.categories.index') }}"
+                           class="dashboard-button button-brown">
+                            🗂️ Gestion des catégories
+                        </a>
+
+                        <a href="{{ route('admin.avis.index') }}"
+                           class="dashboard-button button-blue">
+                            ⭐ Gestion des avis
                         </a>
 
                     </div>

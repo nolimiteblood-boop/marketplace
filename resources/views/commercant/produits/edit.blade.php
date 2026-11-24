@@ -7,7 +7,7 @@
                 MA MARKETPLACE
             </p>
             <h2 style="font-size:22px;font-weight:bold;color:#29251f;">
-                ➕ Ajouter un produit
+                ✏️ Modifier un produit
             </h2>
         </div>
     </x-slot>
@@ -61,7 +61,8 @@
         }
 
         .champ input,
-        .champ textarea {
+        .champ textarea,
+        .champ select {
             width: 100%;
             border: 1px solid #ded5ca;
             border-radius: 8px;
@@ -72,7 +73,8 @@
         }
 
         .champ input:focus,
-        .champ textarea:focus {
+        .champ textarea:focus,
+        .champ select:focus {
             border-color: #9b713f;
             box-shadow: 0 0 0 2px #9b713f20;
         }
@@ -145,20 +147,21 @@
         <div class="ajout-container">
 
             <div class="ajout-intro">
-                <h1>Présente ton produit 🛍️</h1>
+                <h1>Modifie ton produit 🛍️</h1>
                 <p>
-                    Ajoute les informations de ton produit pour le proposer
-                    aux clients de la marketplace.
+                    Mets à jour les informations de ton produit
+                    pour présenter au mieux ton offre aux clients.
                 </p>
             </div>
 
             <div class="formulaire">
 
-                <form action="{{ route('commercant.produits.store') }}"
+                <form action="{{ route('commercant.produits.update', $produit) }}"
                       method="POST"
                       enctype="multipart/form-data">
 
                     @csrf
+                    @method('PUT')
 
                     <div class="champ">
                         <label for="nom">Nom du produit *</label>
@@ -166,8 +169,7 @@
                         <input type="text"
                                id="nom"
                                name="nom"
-                               value="{{ old('nom') }}"
-                               placeholder="Exemple : Sac artisanal"
+                               value="{{ old('nom', $produit->nom) }}"
                                required>
 
                         @error('nom')
@@ -176,11 +178,33 @@
                     </div>
 
                     <div class="champ">
+                        <label for="categorie_id">Catégorie</label>
+
+                        <select id="categorie_id" name="categorie_id">
+                            <option value="">Choisir une catégorie</option>
+
+                            @foreach($categories as $categorie)
+                                <option value="{{ $categorie->id }}"
+                                    {{ old('categorie_id', $produit->categorie_id) == $categorie->id ? 'selected' : '' }}>
+                                    {{ $categorie->nom }}
+                                </option>
+                            @endforeach
+                        </select>
+
+                        <p class="aide">
+                            Tu peux changer la catégorie de ton produit ici.
+                        </p>
+
+                        @error('categorie_id')
+                            <p class="erreur">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div class="champ">
                         <label for="description">Description</label>
 
                         <textarea id="description"
-                                  name="description"
-                                  placeholder="Décris ton produit...">{{ old('description') }}</textarea>
+                                  name="description">{{ old('description', $produit->description) }}</textarea>
 
                         @error('description')
                             <p class="erreur">{{ $message }}</p>
@@ -193,10 +217,9 @@
                         <input type="number"
                                id="prix"
                                name="prix"
-                               value="{{ old('prix') }}"
+                               value="{{ old('prix', $produit->prix) }}"
                                step="0.01"
                                min="0"
-                               placeholder="Exemple : 19.90"
                                required>
 
                         @error('prix')
@@ -210,9 +233,8 @@
                         <input type="number"
                                id="stock"
                                name="stock"
-                               value="{{ old('stock', 0) }}"
+                               value="{{ old('stock', $produit->stock) }}"
                                min="0"
-                               placeholder="Exemple : 10"
                                required>
 
                         @error('stock')
@@ -223,13 +245,20 @@
                     <div class="champ">
                         <label for="image">Photo du produit</label>
 
+                        @if($produit->image)
+                            <p class="aide">Photo actuelle :</p>
+                            <img src="{{ asset('storage/' . $produit->image) }}"
+                                 alt="Photo actuelle du produit"
+                                 style="width:150px;height:150px;object-fit:cover;border-radius:10px;margin-bottom:12px;">
+                        @endif
+
                         <input type="file"
                                id="image"
                                name="image"
                                accept="image/*">
 
                         <p class="aide">
-                            Tu peux ajouter une photo pour mieux présenter ton produit.
+                            Laisse vide pour conserver la photo actuelle.
                         </p>
 
                         @error('image')
@@ -240,7 +269,7 @@
                     <div class="actions-formulaire">
 
                         <button type="submit" class="bouton-enregistrer">
-                            💾 Enregistrer le produit
+                            💾 Enregistrer les modifications
                         </button>
 
                         <a href="{{ route('commercant.produits.index') }}"
