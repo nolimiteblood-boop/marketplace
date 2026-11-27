@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Http\Controllers\Commercant;
 
 use App\Http\Controllers\Controller;
@@ -7,40 +8,42 @@ use App\Models\Commande;
 
 class CommandeController extends Controller
 {
-    // Récupérer la boutique du commerçant connecté
+    // Récupérer la boutique du commerçant connecté.
     private function boutique()
     {
         return Boutique::where('user_id', auth()->id())->firstOrFail();
     }
 
-    // Afficher uniquement les commandes de sa boutique
+    // Afficher uniquement les commandes payées de sa boutique.
     public function index()
     {
         $boutique = $this->boutique();
 
-        $commandes = Commande::whereHas('lignes', function ($query) use ($boutique) {
-            $query->where('boutique_id', $boutique->id);
-        })
-        ->with([
-            'utilisateur',
-            'adresseLivraison',
-            'lignes' => function ($query) use ($boutique) {
-                $query->where('boutique_id', $boutique->id)
-                    ->with('produit');
-            },
-        ])
-        ->latest()
-        ->get();
+        $commandes = Commande::where('statut_paiement', 'paye')
+            ->whereHas('lignes', function ($query) use ($boutique) {
+                $query->where('boutique_id', $boutique->id);
+            })
+            ->with([
+                'utilisateur',
+                'adresseLivraison',
+                'lignes' => function ($query) use ($boutique) {
+                    $query->where('boutique_id', $boutique->id)
+                        ->with('produit');
+                },
+            ])
+            ->latest()
+            ->get();
 
         return view('commercant.commandes.index', compact('commandes'));
     }
 
-    // Afficher le détail d'une commande de sa boutique
+    // Afficher uniquement le détail des commandes payées de sa boutique.
     public function show(Commande $commande)
     {
         $boutique = $this->boutique();
 
         $commande = Commande::whereKey($commande->id)
+            ->where('statut_paiement', 'paye')
             ->whereHas('lignes', function ($query) use ($boutique) {
                 $query->where('boutique_id', $boutique->id);
             })

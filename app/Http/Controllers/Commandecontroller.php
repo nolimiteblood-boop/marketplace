@@ -6,8 +6,6 @@ use App\Models\Commande;
 use App\Models\LigneCommande;
 use App\Models\AdresseLivraison;
 use App\Models\Produit;
-use App\Notifications\CommandeEnregistree;
-use App\Notifications\NouvelleCommandeCommercant;
 use App\Services\CommissionService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -33,7 +31,7 @@ class CommandeController extends Controller
     }
 
     /**
-     * Enregistrer une nouvelle commande.
+     * Enregistrer la commande et réserver le stock.
      */
     public function store(
         Request $request,
@@ -57,59 +55,74 @@ class CommandeController extends Controller
         }
 
         $commande = DB::transaction(function () use (
-            $request,
             $donnees,
             $panier,
             $commissionService
         ) {
-            $total = 0;
+            $totalCentimes = 0;
             $produits = [];
 
-            // Vérifier les produits et les stocks.
+            // Vérifier les produits et préparer les montants.
             foreach ($panier as $id => $article) {
-                $produit = Produit::whereKey($id)
-                    ->lockForUpdate()
-                    ->first();
+                $produit = Produit::whereKey($id)->first();
 
-                if (!$produit) {
+                if (!$produit || !$produit->actif) {
                     throw ValidationException::withMessages([
-                        'panier' => 'Un produit de ton panier n’existe plus.',
+                        'panier' => 'Un produit de ton panier n’est plus disponible.',
                     ]);
                 }
 
                 $quantite = (int) ($article['quantite'] ?? 0);
 
-                if (
-                    $quantite < 1 ||
-                    $produit->stock < $quantite ||
-                    !$produit->actif
-                ) {
+                if ($quantite < 1) {
                     throw ValidationException::withMessages([
-                        'panier' => 'Le stock est insuffisant pour le produit : '
-                            . $produit->nom,
+                        'panier' => 'Une quantité de produit est invalide.',
                     ]);
                 }
 
-                $prix = (float) $produit->prix;
+                if (!$produit->boutique_id) {
+                    throw ValidationException::withMessages([
+                        'panier' => 'Un produit ne possède pas de boutique valide.',
+                    ]);
+                }
 
-                $total += $prix * $quantite;
+                $prixCentimes = (int) round(
+                    (float) $produit->prix * 100
+                );
+
+                if ($prixCentimes <= 0) {
+                    throw ValidationException::withMessages([
+                        'panier' => 'Un produit possède un prix invalide.',
+                    ]);
+                }
+
+                $totalCentimes += $prixCentimes * $quantite;
 
                 $produits[] = [
                     'produit' => $produit,
                     'quantite' => $quantite,
-                    'prix' => $prix,
+                    'prix' => $prixCentimes / 100,
                 ];
             }
 
+            if ($totalCentimes <= 0) {
+                throw ValidationException::withMessages([
+                    'panier' => 'Le montant de la commande est invalide.',
+                ]);
+            }
+
             // Créer la commande.
+            // Le délai initial de réservation est de 60 minutes.
             $commande = Commande::create([
                 'numero' => 'CMD-' . strtoupper(Str::random(10)),
                 'user_id' => auth()->id(),
-                'total' => round($total, 2),
+                'total' => $totalCentimes / 100,
                 'statut' => 'en_attente',
                 'statut_paiement' => 'en_attente',
                 'commission_plateforme' => 0,
                 'montant_commercants' => 0,
+                'payment_expires_at' => now()->addMinutes(60),
+                'stock_restitue' => false,
             ]);
 
             // Enregistrer l'adresse de livraison.
@@ -127,6 +140,19 @@ class CommandeController extends Controller
             foreach ($produits as $article) {
                 $produit = $article['produit'];
 
+                // Décrémentation conditionnelle et atomique.
+                $stockModifie = Produit::whereKey($produit->id)
+                    ->where('actif', true)
+                    ->where('stock', '>=', $article['quantite'])
+                    ->decrement('stock', $article['quantite']);
+
+                if ($stockModifie === 0) {
+                    throw ValidationException::withMessages([
+                        'panier' => 'Le stock est insuffisant pour le produit : '
+                            . $produit->nom,
+                    ]);
+                }
+
                 LigneCommande::create([
                     'commande_id' => $commande->id,
                     'produit_id' => $produit->id,
@@ -134,17 +160,14 @@ class CommandeController extends Controller
                     'quantite' => $article['quantite'],
                     'prix_unitaire' => $article['prix'],
                 ]);
-
-                $produit->decrement(
-                    'stock',
-                    $article['quantite']
-                );
             }
 
-            // Calculer les commissions de chaque boutique.
-            $commissionService->enregistrerPaiementsBoutiques($commande);
+            // Calculer les commissions par boutique.
+            $commissionService->enregistrerPaiementsBoutiques(
+                $commande
+            );
 
-            // Calculer les totaux de la plateforme et des commerçants.
+            // Mettre à jour les montants de la commande.
             $commande->load('paiementsBoutiques');
 
             $commande->update([
@@ -162,44 +185,15 @@ class CommandeController extends Controller
             return $commande;
         });
 
-        // Notifier le client.
-        $request->user()->notify(
-            new CommandeEnregistree($commande)
-        );
-
-        // Notifier les commerçants concernés.
-        $commande->load('lignes.boutique.utilisateur');
-
-        $groupes = $commande->lignes->groupBy('boutique_id');
-
-        foreach ($groupes as $lignes) {
-            $boutique = $lignes->first()->boutique;
-
-            if (!$boutique || !$boutique->utilisateur) {
-                continue;
-            }
-
-            $montant = $lignes->sum(function ($ligne) {
-                return $ligne->quantite * $ligne->prix_unitaire;
-            });
-
-            $boutique->utilisateur->notify(
-                new NouvelleCommandeCommercant(
-                    $commande,
-                    $boutique,
-                    (float) $montant
-                )
-            );
-        }
-
-        // Vider le panier.
+        // Vider le panier après validation de la transaction.
         session()->forget('panier');
 
+        // Rediriger vers le paiement.
         return redirect()
-            ->route('commandes.index')
+            ->route('paiements.create', $commande)
             ->with(
                 'success',
-                'Ta commande a été enregistrée avec succès !'
+                'Ta commande est enregistrée. Tu peux maintenant procéder au paiement.'
             );
     }
 
@@ -222,7 +216,7 @@ class CommandeController extends Controller
     public function show(Commande $commande)
     {
         abort_unless(
-            $commande->user_id === auth()->id(),
+            (int) $commande->user_id === (int) auth()->id(),
             403
         );
 

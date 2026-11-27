@@ -1,42 +1,49 @@
 <?php
-use App\Http\Controllers\AvisController as AvisClientController;
+
 use Illuminate\Support\Facades\Route;
 use App\Models\Produit;
 use App\Models\Categorie;
 
+use App\Http\Controllers\AvisController as AvisClientController;
 use App\Http\Controllers\ProduitDetailController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\DemandeCommercantController;
 use App\Http\Controllers\Admin\DemandeController;
 use App\Http\Controllers\Admin\CommandeController;
 use App\Http\Controllers\Admin\CategorieController;
+use App\Http\Controllers\Admin\AvisController;
 use App\Http\Controllers\Commercant\ProduitController;
 use App\Http\Controllers\PanierController;
 use App\Http\Controllers\CommandeController as ClientCommandeController;
-use App\Http\Controllers\Admin\AvisController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\PaiementController;
+use App\Http\Controllers\StripeWebhookController;
 
+
+Route::post('/stripe/webhook', [StripeWebhookController::class, 'handle'])
+    ->name('stripe.webhook');
+
+
+// ========================================
 // PAGE D'ACCUEIL
+// ========================================
+
 Route::get('/', function () {
 
     $recherche = request('recherche');
     $categorieId = request('categorie');
 
-    // Récupérer les catégories actives
     $categories = Categorie::where('active', true)
         ->orderBy('nom')
         ->get();
 
-    // Récupérer les produits
     $produits = Produit::with(['boutique', 'categorie'])
         ->where('actif', true)
 
-        // Filtrer par catégorie
         ->when($categorieId, function ($query) use ($categorieId) {
             $query->where('categorie_id', $categorieId);
         })
 
-        // Rechercher un produit
         ->when($recherche, function ($query) use ($recherche) {
             $query->where(function ($q) use ($recherche) {
                 $q->where('nom', 'like', '%' . $recherche . '%')
@@ -57,29 +64,44 @@ Route::get('/', function () {
 })->name('accueil');
 
 
-// FICHE DETAILLEE D'UN PRODUIT
+// ========================================
+// FICHE DÉTAILLÉE D'UN PRODUIT
+// ========================================
+
 Route::get('/produit/{produit}', [ProduitDetailController::class, 'show'])
     ->name('produits.show');
 
 
+// ========================================
 // ESPACE DES UTILISATEURS CONNECTÉS
+// ========================================
+
 Route::middleware(['auth'])->group(function () {
+
+    // NOTIFICATIONS
+
     Route::post('/notifications/{id}/lire', [NotificationController::class, 'lire'])
-    ->name('notifications.lire');
+        ->name('notifications.lire');
 
-Route::post('/notifications/tout-lire', [NotificationController::class, 'toutLire'])
-    ->name('notifications.toutLire');
+    Route::post('/notifications/tout-lire', [NotificationController::class, 'toutLire'])
+        ->name('notifications.toutLire');
 
-     // AVIS SUR LES PRODUITS
-Route::post('/produits/{produit}/avis', [AvisClientController::class, 'store'])
-    ->name('avis.store');
+
+    // AVIS SUR LES PRODUITS
+
+    Route::post('/produits/{produit}/avis', [AvisClientController::class, 'store'])
+        ->name('avis.store');
+
 
     // TABLEAU DE BORD
+
     Route::get('/dashboard', function () {
         return view('dashboard');
     })->name('dashboard');
 
+
     // PROFIL
+
     Route::get('/profile', [ProfileController::class, 'edit'])
         ->name('profile.edit');
 
@@ -89,14 +111,18 @@ Route::post('/produits/{produit}/avis', [AvisClientController::class, 'store'])
     Route::delete('/profile', [ProfileController::class, 'destroy'])
         ->name('profile.destroy');
 
+
     // DEMANDE POUR DEVENIR COMMERÇANT
+
     Route::get('/devenir-commercant', [DemandeCommercantController::class, 'create'])
         ->name('commercant.demande');
 
     Route::post('/devenir-commercant', [DemandeCommercantController::class, 'store'])
         ->name('commercant.demande.store');
 
+
     // PANIER
+
     Route::get('/panier', [PanierController::class, 'index'])
         ->name('panier.index');
 
@@ -109,7 +135,9 @@ Route::post('/produits/{produit}/avis', [AvisClientController::class, 'store'])
     Route::delete('/panier/supprimer/{id}', [PanierController::class, 'supprimer'])
         ->name('panier.supprimer');
 
+
     // COMMANDES CLIENT
+
     Route::get('/commandes/creer', [ClientCommandeController::class, 'create'])
         ->name('commandes.create');
 
@@ -123,17 +151,38 @@ Route::post('/produits/{produit}/avis', [AvisClientController::class, 'store'])
         ->name('commandes.show');
 
 
+    // PAIEMENT CLIENT
+
+    Route::get('/paiement/{commande}', [PaiementController::class, 'create'])
+        ->name('paiements.create');
+
+
+
+
+
+    
+     Route::post('/paiement/{commande}/checkout', [PaiementController::class, 'checkout'])
+         ->name('paiements.checkout');
+
+
+
+    // ========================================
     // ESPACE COMMERÇANT
+    // ========================================
+
     Route::middleware(['commercant'])
         ->prefix('commercant')
         ->name('commercant.')
         ->group(function () {
 
             // GESTION DES PRODUITS
+
             Route::resource('produits', ProduitController::class)
                 ->except(['show']);
 
+
             // GESTION DES COMMANDES
+
             Route::get('/commandes', [
                 \App\Http\Controllers\Commercant\CommandeController::class,
                 'index'
@@ -143,16 +192,21 @@ Route::post('/produits/{produit}/avis', [AvisClientController::class, 'store'])
                 \App\Http\Controllers\Commercant\CommandeController::class,
                 'show'
             ])->name('commandes.show');
+
         });
 
 
+    // ========================================
     // ESPACE ADMINISTRATEUR
+    // ========================================
+
     Route::middleware(['admin'])
         ->prefix('admin')
         ->name('admin.')
         ->group(function () {
 
             // DEMANDES DES COMMERÇANTS
+
             Route::get('/demandes', [DemandeController::class, 'index'])
                 ->name('demandes');
 
@@ -164,6 +218,7 @@ Route::post('/produits/{produit}/avis', [AvisClientController::class, 'store'])
 
 
             // GESTION DES COMMANDES
+
             Route::get('/commandes', [CommandeController::class, 'index'])
                 ->name('commandes.index');
 
@@ -175,24 +230,27 @@ Route::post('/produits/{produit}/avis', [AvisClientController::class, 'store'])
 
 
             // GESTION DES CATÉGORIES
+
             Route::resource('categories', CategorieController::class)
                 ->except(['show']);
 
-        
-        
-        
-        
-        
-        // GESTION DES AVIS
-Route::get('/avis', [AvisController::class, 'index'])
-    ->name('avis.index');
 
-Route::patch('/avis/{avi}', [AvisController::class, 'update'])
-    ->name('avis.update');
+            // GESTION DES AVIS
 
-Route::delete('/avis/{avi}', [AvisController::class, 'destroy'])
-    ->name('avis.destroy');        });
+            Route::get('/avis', [AvisController::class, 'index'])
+                ->name('avis.index');
+
+            Route::patch('/avis/{avi}', [AvisController::class, 'update'])
+                ->name('avis.update');
+
+            Route::delete('/avis/{avi}', [AvisController::class, 'destroy'])
+                ->name('avis.destroy');
+
+        });
 
 });
+
+
+// AUTHENTIFICATION
 
 require __DIR__.'/auth.php';

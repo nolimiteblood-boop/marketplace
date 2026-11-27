@@ -15,31 +15,28 @@ class StockCommandeService
     {
         return DB::transaction(function () use ($commande) {
 
-            $commande = Commande::with('lignes')
-                ->whereKey($commande->id)
-                ->lockForUpdate()
-                ->first();
+            // Vérifier que la commande peut encore expirer.
+            $modifications = Commande::whereKey($commande->id)
+                ->where('statut_paiement', 'en_attente')
+                ->where('stock_restitue', false)
+                ->whereNotNull('payment_expires_at')
+                ->where('payment_expires_at', '<=', now())
+                ->update([
+                    'statut_paiement' => 'expire',
+                    'stock_restitue' => true,
+                ]);
 
-            if (!$commande) {
+            // Ne rien faire si la commande a déjà été traitée.
+            if ($modifications === 0) {
                 return false;
             }
 
-            if (
-                $commande->statut_paiement !== 'en_attente' ||
-                !$commande->payment_expires_at ||
-                $commande->payment_expires_at->isFuture() ||
-                $commande->stock_restitue
-            ) {
-                return false;
-            }
+            // Recharger les lignes depuis la base de données.
+            $commandeFraiche = Commande::with('lignes')
+                ->findOrFail($commande->id);
 
-            // Marquer la commande comme expirée avant de restituer le stock.
-            $commande->update([
-                'statut_paiement' => 'expire',
-                'stock_restitue' => true,
-            ]);
-
-            foreach ($commande->lignes as $ligne) {
+            // Restituer le stock de chaque produit.
+            foreach ($commandeFraiche->lignes as $ligne) {
                 Produit::whereKey($ligne->produit_id)
                     ->increment('stock', $ligne->quantite);
             }
