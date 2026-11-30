@@ -7,19 +7,39 @@ use App\Models\PaiementBoutique;
 class CommissionService
 {
     /**
+     * Récupérer et vérifier le taux de commission.
+     */
+    private function tauxCommission(): float
+    {
+        $taux = (float) config(
+            'services.stripe.platform_fee_percent',
+            10
+        );
+
+        if (!is_finite($taux) || $taux < 0 || $taux > 100) {
+            throw new \InvalidArgumentException(
+                'Le taux de commission doit être compris entre 0 et 100.'
+            );
+        }
+
+        return $taux;
+    }
+
+    /**
      * Calcule la commission pour un montant.
      */
     public function calculer(float $montant): array
     {
-        $taux = (float) config('services.stripe.platform_fee_percent', 10);
+        $taux = $this->tauxCommission();
 
-        if (!is_finite($montant) || $montant < 0 || $taux < 0 || $taux > 100) {
+        if (!is_finite($montant) || $montant < 0) {
             throw new \InvalidArgumentException(
-                'Montant ou taux de commission invalide.'
+                'Montant invalide.'
             );
         }
 
         $montantCentimes = (int) round($montant * 100);
+
         $commissionCentimes = (int) round(
             $montantCentimes * $taux / 100
         );
@@ -27,15 +47,19 @@ class CommissionService
         return [
             'montant_brut' => $montantCentimes / 100,
             'commission_plateforme' => $commissionCentimes / 100,
-            'montant_net' => ($montantCentimes - $commissionCentimes) / 100,
+            'montant_net' => (
+                $montantCentimes - $commissionCentimes
+            ) / 100,
         ];
     }
 
     /**
-     * Calcule les montants de chaque boutique dans une commande.
+     * Calcule les montants de chaque boutique.
      */
     public function calculerParBoutique(iterable $lignes): array
     {
+        $taux = $this->tauxCommission();
+
         $groupes = collect($lignes)->groupBy('boutique_id');
 
         $montantsBruts = [];
@@ -44,17 +68,20 @@ class CommissionService
             $montantCentimes = 0;
 
             foreach ($articles as $article) {
-                $prixCentimes = (int) round(
-                    (float) $article->prix_unitaire * 100
-                );
-
+                $prix = (float) $article->prix_unitaire;
                 $quantite = (int) $article->quantite;
 
-                if ($prixCentimes < 0 || $quantite < 1) {
+                if (
+                    !is_finite($prix) ||
+                    $prix < 0 ||
+                    $quantite < 1
+                ) {
                     throw new \InvalidArgumentException(
                         'Prix ou quantité invalide.'
                     );
                 }
+
+                $prixCentimes = (int) round($prix * 100);
 
                 $montantCentimes += $prixCentimes * $quantite;
             }
@@ -62,25 +89,29 @@ class CommissionService
             $montantsBruts[$boutiqueId] = $montantCentimes;
         }
 
+        if (empty($montantsBruts)) {
+            return [];
+        }
+
         $totalCentimes = array_sum($montantsBruts);
+
         $commissionTotale = (int) round(
-            $totalCentimes
-            * (float) config('services.stripe.platform_fee_percent', 10)
-            / 100
+            $totalCentimes * $taux / 100
         );
 
         $resultats = [];
         $commissionAttribuee = 0;
+
         $dernierBoutiqueId = array_key_last($montantsBruts);
 
         foreach ($montantsBruts as $boutiqueId => $montantBrut) {
             if ($boutiqueId === $dernierBoutiqueId) {
-                $commission = $commissionTotale - $commissionAttribuee;
+                $commission = (
+                    $commissionTotale - $commissionAttribuee
+                );
             } else {
                 $commission = (int) round(
-                    $montantBrut
-                    * (float) config('services.stripe.platform_fee_percent', 10)
-                    / 100
+                    $montantBrut * $taux / 100
                 );
 
                 $commissionAttribuee += $commission;
@@ -89,35 +120,50 @@ class CommissionService
             $resultats[$boutiqueId] = [
                 'montant_brut' => $montantBrut / 100,
                 'commission_plateforme' => $commission / 100,
-                'montant_net' => ($montantBrut - $commission) / 100,
+                'montant_net' => (
+                    $montantBrut - $commission
+                ) / 100,
             ];
         }
 
         return $resultats;
     }
 
-    /**
-     * Enregistre les paiements prévus pour chaque boutique.
-     */
-    public function enregistrerPaiementsBoutiques($commande): void
-    {
-        $commande->loadMissing('lignes');
+   
+public function enregistrerPaiementsBoutiques($commande): void
+{
+    $commande->loadMissing('lignes');
 
-        $paiements = $this->calculerParBoutique($commande->lignes);
+    $paiements = $this->calculerParBoutique(
+        $commande->lignes
+    );
 
-        foreach ($paiements as $boutiqueId => $montants) {
-            PaiementBoutique::updateOrCreate(
-                [
-                    'commande_id' => $commande->id,
-                    'boutique_id' => $boutiqueId,
-                ],
-                [
-                    'montant_brut' => $montants['montant_brut'],
-                    'commission_plateforme' => $montants['commission_plateforme'],
-                    'montant_net' => $montants['montant_net'],
-                    'statut_paiement' => 'en_attente',
-                ]
-            );
+    foreach ($paiements as $boutiqueId => $montants) {
+        $paiement = PaiementBoutique::firstOrNew([
+            'commande_id' => $commande->id,
+            'boutique_id' => $boutiqueId,
+        ]);
+
+        // Ne jamais modifier un paiement déjà confirmé ou transféré.
+        if (
+            $paiement->exists &&
+            (
+                !empty($paiement->stripe_transfer_id) ||
+                $paiement->statut_paiement !== 'en_attente'
+            )
+        ) {
+            continue;
         }
+
+        $paiement->fill([
+            'montant_brut' => $montants['montant_brut'],
+            'commission_plateforme' => $montants['commission_plateforme'],
+            'montant_net' => $montants['montant_net'],
+            'statut_paiement' => 'en_attente',
+        ]);
+
+        $paiement->save();
     }
+}
+
 }

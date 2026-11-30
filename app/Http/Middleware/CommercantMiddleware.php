@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Http\Middleware;
 
 use Closure;
@@ -9,14 +10,25 @@ class CommercantMiddleware
 {
     public function handle(Request $request, Closure $next): Response
     {
-        // Vérifier que l'utilisateur est connecté
+        // Vérifier que l'utilisateur est connecté.
         if (!$request->user()) {
             return redirect()->route('login');
         }
 
-        // Autoriser les administrateurs et les commerçants
-        if (!in_array($request->user()->role, ['admin', 'commercant'])) {
-            abort(403, 'Accès réservé aux administrateurs et aux commerçants.');
+        // Réserver cet espace aux commerçants.
+        if ($request->user()->role !== 'commercant') {
+            abort(
+                403,
+                'Accès réservé aux commerçants.'
+            );
+        }
+
+        // Vérifier que le compte possède une boutique.
+        if (!$request->user()->boutique) {
+            abort(
+                403,
+                'Aucune boutique associée à ce compte.'
+            );
         }
 
         return $next($request);

@@ -28,7 +28,8 @@ class CommandeController extends Controller
         $commande->load([
             'utilisateur',
             'lignes',
-            'adresseLivraison'
+            'adresseLivraison',
+            'paiementsBoutiques',
         ]);
 
         return view('admin.commandes.show', compact('commande'));

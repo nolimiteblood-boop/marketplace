@@ -224,6 +224,7 @@ class CommandeController extends Controller
             'lignes.produit',
             'lignes.boutique',
             'adresseLivraison',
+            'paiementsBoutiques',
         ]);
 
         return view('commandes.show', compact('commande'));

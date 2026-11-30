@@ -3,11 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\Commande;
+use App\Models\StripeWebhookEvent;
 use App\Notifications\CommandeEnregistree;
 use App\Notifications\NouvelleCommandeCommercant;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Database\QueryException;
 use Stripe\Exception\SignatureVerificationException;
 use Stripe\StripeClient;
 use Stripe\Webhook;
@@ -32,24 +34,157 @@ class StripeWebhookController extends Controller
                 $secret
             );
         } catch (UnexpectedValueException | SignatureVerificationException $e) {
-            Log::warning('Webhook Stripe rejeté : ' . $e->getMessage());
+            Log::warning('Signature webhook Stripe invalide : ' . $e->getMessage());
 
             return response('Signature invalide.', 400);
         }
 
+        /*
+         * Vérifier que le mode de l'événement Stripe correspond
+         * au mode de la clé secrète configurée dans Laravel.
+         *
+         * sk_test_ = mode test
+         * sk_live_ = mode réel
+         */
+        $stripeSecret = (string) config('services.stripe.secret');
+
+        if (str_starts_with($stripeSecret, 'sk_test_')) {
+            $modeAttendu = false;
+        } elseif (str_starts_with($stripeSecret, 'sk_live_')) {
+            $modeAttendu = true;
+        } else {
+            Log::error('Mode Stripe impossible à déterminer.');
+
+            return response('Configuration Stripe invalide.', 400);
+        }
+
+        if ((bool) ($event->livemode ?? false) !== $modeAttendu) {
+            Log::warning('Mode de paiement Stripe incorrect.', [
+                'event_id' => $event->id ?? null,
+                'mode_evenement' => $event->livemode ?? null,
+                'mode_attendu' => $modeAttendu ? 'live' : 'test',
+            ]);
+
+            return response('Mode Stripe incorrect.', 400);
+        }
+
+        // Traiter uniquement les événements de paiement confirmés.
         if (!in_array($event->type, [
             'checkout.session.completed',
             'checkout.session.async_payment_succeeded',
         ], true)) {
-            return response('Événement ignoré.', 200);
+            return response('Evenement ignore.', 200);
+        }
+
+        if (empty($event->id)) {
+            return response('Identifiant evenement manquant.', 400);
         }
 
         $session = $event->data->object;
 
         if (($session->payment_status ?? null) !== 'paid') {
-            return response('Paiement non confirmé.', 200);
+            return response('Paiement non confirme.', 200);
         }
 
+        // Enregistrement unique de chaque événement Stripe.
+        $evenementCree = false;
+
+        try {
+            $evenement = StripeWebhookEvent::create([
+                'stripe_event_id' => $event->id,
+                'event_type' => $event->type,
+                'status' => 'processing',
+            ]);
+
+            $evenementCree = true;
+
+        } catch (QueryException $e) {
+            $evenement = StripeWebhookEvent::where(
+                'stripe_event_id',
+                $event->id
+            )->first();
+
+            if (!$evenement) {
+                Log::error("Impossible d'enregistrer un evenement Stripe.", [
+                    'event_id' => $event->id,
+                    'error' => $e->getMessage(),
+                ]);
+
+                return response('Erreur enregistrement evenement.', 500);
+            }
+        }
+
+        // Un événement déjà traité ne doit pas être traité une seconde fois.
+        if (!$evenementCree) {
+            if ($evenement->status === 'processed') {
+                return response('Evenement deja traite.', 200);
+            }
+
+            // Une ancienne tentative peut être reprise après 5 minutes.
+            $reprise = StripeWebhookEvent::whereKey($evenement->id)
+                ->where(function ($query) {
+                    $query->where('status', 'failed')
+                        ->orWhere(function ($query) {
+                            $query->where('status', 'processing')
+                                ->where('updated_at', '<=', now()->subMinutes(5));
+                        });
+                })
+                ->update([
+                    'status' => 'processing',
+                    'error_message' => null,
+                    'processed_at' => null,
+                    'updated_at' => now(),
+                ]);
+
+            if ($reprise === 0) {
+                return response('Evenement deja en cours.', 500);
+            }
+        }
+
+        try {
+            $reponse = $this->traiterPaiement($session);
+
+            if (
+                $reponse->getStatusCode() >= 200 &&
+                $reponse->getStatusCode() < 300
+            ) {
+                $evenement->update([
+                    'status' => 'processed',
+                    'processed_at' => now(),
+                    'error_message' => null,
+                ]);
+            } else {
+                $evenement->update([
+                    'status' => 'failed',
+                    'error_message' => $reponse->getContent(),
+                ]);
+            }
+
+            return $reponse;
+
+        } catch (\Throwable $e) {
+            try {
+                $evenement->update([
+                    'status' => 'failed',
+                    'error_message' => substr($e->getMessage(), 0, 5000),
+                ]);
+            } catch (\Throwable $databaseError) {
+                Log::error('Impossible de mettre a jour le webhook.', [
+                    'event_id' => $event->id,
+                    'error' => $databaseError->getMessage(),
+                ]);
+            }
+
+            Log::error('Erreur webhook Stripe : ' . $e->getMessage(), [
+                'event_id' => $event->id,
+            ]);
+
+            return response('Erreur de traitement.', 500);
+        }
+    }
+
+    private function traiterPaiement($session)
+    {
         $commandeId = $session->metadata->commande_id ?? null;
 
         if (!$commandeId) {
@@ -63,136 +198,184 @@ class StripeWebhookController extends Controller
         }
 
         if (!$paymentIntent) {
-            Log::error('Payment Intent absent du paiement Stripe.');
+            Log::error('Payment Intent absent.');
 
             return response('Paiement incomplet.', 500);
         }
 
-        try {
-            $resultat = DB::transaction(function () use (
-                $commandeId,
-                $session,
-                $paymentIntent
+        $resultat = DB::transaction(function () use (
+            $commandeId,
+            $session,
+            $paymentIntent
+        ) {
+            $commande = Commande::with([
+                'utilisateur',
+                'paiementsBoutiques.boutique.utilisateur',
+            ])->find($commandeId);
+
+            if (!$commande) {
+                throw new \RuntimeException('Commande introuvable.');
+            }
+
+            if ($commande->stripe_checkout_session_id !== $session->id) {
+                throw new \RuntimeException('Session Stripe incorrecte.');
+            }
+
+            if (
+                (string) ($session->client_reference_id ?? '')
+                !== (string) $commande->id
             ) {
-                $commande = Commande::with([
-                    'utilisateur',
-                    'paiementsBoutiques.boutique.utilisateur',
-                ])->find($commandeId);
+                throw new \RuntimeException('Reference de commande incorrecte.');
+            }
 
-                if (!$commande) {
-                    throw new \RuntimeException('Commande introuvable.');
-                }
+            $montantAttendu = (int) round(
+                (float) $commande->total * 100
+            );
 
-                if (
-                    $commande->stripe_checkout_session_id !== $session->id
-                ) {
-                    throw new \RuntimeException(
-                        'Session Stripe incorrecte.'
-                    );
-                }
+            if ((int) ($session->amount_total ?? -1) !== $montantAttendu) {
+                throw new \RuntimeException('Montant Stripe incorrect.');
+            }
 
-                $montantAttendu = (int) round(
-                    (float) $commande->total * 100
-                );
+            if (
+                strtolower($session->currency ?? '') !==
+                strtolower(config('services.stripe.currency', 'eur'))
+            ) {
+                throw new \RuntimeException('Devise incorrecte.');
+            }
 
-                if ((int) $session->amount_total !== $montantAttendu) {
-                    throw new \RuntimeException(
-                        'Montant Stripe incorrect.'
-                    );
-                }
+            if ($commande->statut_paiement === 'paye') {
+                return 'deja_paye';
+            }
 
-                if (
-                    strtolower($session->currency) !==
-                    strtolower(config('services.stripe.currency', 'eur'))
-                ) {
-                    throw new \RuntimeException('Devise incorrecte.');
-                }
-
-                if ($commande->statut_paiement === 'paye') {
-                    return 'deja_paye';
-                }
-
-                // Une seule opération peut gagner entre expiration et paiement.
-                $modifications = Commande::whereKey($commande->id)
-                    ->where('statut_paiement', 'en_attente')
-                    ->where('stock_restitue', false)
-                    ->update([
-                        'statut_paiement' => 'paye',
-                        'stripe_payment_intent_id' => $paymentIntent,
-                    ]);
-
-                if ($modifications === 0) {
-                    return 'remboursement_requis';
-                }
-
-                $commande->refresh();
-
-                $commande->paiementsBoutiques()->update([
-                    'statut_paiement' => 'paye',
-                ]);
-
-                // Notification du client après confirmation du paiement.
-                if ($commande->utilisateur) {
-                    $commande->utilisateur->notify(
-                        new CommandeEnregistree($commande)
-                    );
-                }
-
-                // Notification de chaque commerçant concerné.
-                foreach ($commande->paiementsBoutiques as $paiement) {
-                    $boutique = $paiement->boutique;
-
-                    if (!$boutique || !$boutique->utilisateur) {
-                        continue;
-                    }
-
-                    $boutique->utilisateur->notify(
-                        new NouvelleCommandeCommercant(
-                            $commande,
-                            $boutique,
-                            (float) $paiement->montant_brut
-                        )
-                    );
-                }
-
-                return 'paye';
-            });
-
-            // Si la commande a expiré, rembourser au lieu de la transmettre.
-            if ($resultat === 'remboursement_requis') {
-                $stripe = new StripeClient(
-                    config('services.stripe.secret')
-                );
-
-                $stripe->refunds->create(
-                    [
-                        'payment_intent' => $paymentIntent,
-                        'reason' => 'requested_by_customer',
-                        'metadata' => [
-                            'commande_id' => (string) $commandeId,
-                            'motif' => 'Commande expiree ou stock restitue',
-                        ],
-                    ],
-                    [
-                        'idempotency_key' => 'remboursement-commande-'
-                            . $commandeId . '-' . $session->id,
-                    ]
-                );
-
-                Log::warning(
-                    'Remboursement Stripe demandé pour une commande expirée.',
-                    ['commande_id' => $commandeId]
+            if ($commande->paiementsBoutiques->isEmpty()) {
+                throw new \RuntimeException(
+                    'Aucun paiement boutique pour cette commande.'
                 );
             }
 
-        } catch (\Throwable $e) {
-            Log::error(
-                'Erreur webhook Stripe : ' . $e->getMessage()
+            $modifications = Commande::whereKey($commande->id)
+                ->where('statut_paiement', 'en_attente')
+                ->where('stock_restitue', false)
+                ->update([
+                    'statut_paiement' => 'paye',
+                    'stripe_payment_intent_id' => $paymentIntent,
+                ]);
+
+            if ($modifications === 0) {
+                if (
+                    $commande->stock_restitue ||
+                    in_array($commande->statut_paiement, [
+                        'expire',
+                        'remboursement_en_cours',
+                        'remboursement_echoue',
+                        'rembourse',
+                    ], true)
+                ) {
+                    return 'remboursement_requis';
+                }
+
+                throw new \RuntimeException(
+                    'La commande ne peut pas etre validee dans son etat actuel.'
+                );
+            }
+
+            $commande->refresh();
+
+            $commande->paiementsBoutiques()->update([
+                'statut_paiement' => 'paye',
+            ]);
+
+            // Notification du client après confirmation du paiement.
+            if ($commande->utilisateur) {
+                $commande->utilisateur->notify(
+                    new CommandeEnregistree($commande)
+                );
+            }
+
+            // Notifications des commerçants après confirmation du paiement.
+            foreach ($commande->paiementsBoutiques as $paiement) {
+                $boutique = $paiement->boutique;
+
+                if (!$boutique || !$boutique->utilisateur) {
+                    continue;
+                }
+
+                $boutique->utilisateur->notify(
+                    new NouvelleCommandeCommercant(
+                        $commande,
+                        $boutique,
+                        (float) $paiement->montant_brut
+                    )
+                );
+            }
+
+            return 'paye';
+        });
+
+        // Rembourser un paiement arrivé après expiration de la commande.
+        if ($resultat === 'remboursement_requis') {
+            $stripeSecret = config('services.stripe.secret');
+
+            if (empty($stripeSecret)) {
+                throw new \RuntimeException(
+                    'Cle secrete Stripe absente : remboursement impossible.'
+                );
+            }
+
+            $stripe = new StripeClient($stripeSecret);
+
+            $remboursement = $stripe->refunds->create(
+                [
+                    'payment_intent' => $paymentIntent,
+                    'metadata' => [
+                        'commande_id' => (string) $commandeId,
+                        'motif' => 'Commande expiree ou stock restitue',
+                    ],
+                ],
+                [
+                    'idempotency_key' => 'remboursement-commande-'
+                        . $commandeId . '-' . $session->id,
+                ]
             );
 
-            return response('Erreur de traitement.', 500);
+            $statutRemboursement = $remboursement->status ?? null;
+
+            if ($statutRemboursement === 'succeeded') {
+                $nouveauStatut = 'rembourse';
+            } elseif (
+                $statutRemboursement === 'failed' ||
+                $statutRemboursement === 'canceled'
+            ) {
+                $nouveauStatut = 'remboursement_echoue';
+            } else {
+                $nouveauStatut = 'remboursement_en_cours';
+            }
+
+            DB::transaction(function () use (
+                $commandeId,
+                $paymentIntent,
+                $nouveauStatut
+            ) {
+                $commande = Commande::findOrFail($commandeId);
+
+                if ($commande->statut_paiement !== 'paye') {
+                    $commande->update([
+                        'statut_paiement' => $nouveauStatut,
+                        'stripe_payment_intent_id' => $paymentIntent,
+                    ]);
+
+                    $commande->paiementsBoutiques()->update([
+                        'statut_paiement' => $nouveauStatut,
+                    ]);
+                }
+            });
+
+            Log::warning('Traitement du remboursement Stripe.', [
+                'commande_id' => $commandeId,
+                'statut_remboursement' => $statutRemboursement,
+            ]);
         }
 
-        return response('Webhook traité.', 200);
+        return response('Webhook traite.', 200);
     }
 }

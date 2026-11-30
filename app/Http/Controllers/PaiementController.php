@@ -109,12 +109,18 @@ class PaiementController extends Controller
                 if ($ancienneSession->status === 'complete') {
                     return redirect()
                         ->route('commandes.show', $commande)
-                        ->with('info', 'Ton paiement est en cours de confirmation.');
+                        ->with(
+                            'info',
+                            'Ton paiement est en cours de confirmation.'
+                        );
                 }
 
                 return redirect()
                     ->route('commandes.show', $commande)
-                    ->with('error', 'La session Stripe ne peut plus être utilisée.');
+                    ->with(
+                        'error',
+                        'La session Stripe ne peut plus être utilisée.'
+                    );
             }
 
             $commande->load('lignes.produit');
@@ -122,7 +128,10 @@ class PaiementController extends Controller
             if ($commande->lignes->isEmpty()) {
                 return redirect()
                     ->route('commandes.show', $commande)
-                    ->with('error', 'Cette commande ne contient aucun produit.');
+                    ->with(
+                        'error',
+                        'Cette commande ne contient aucun produit.'
+                    );
             }
 
             $articles = [];
@@ -145,7 +154,10 @@ class PaiementController extends Controller
 
                 $articles[] = [
                     'price_data' => [
-                        'currency' => config('services.stripe.currency', 'eur'),
+                        'currency' => config(
+                            'services.stripe.currency',
+                            'eur'
+                        ),
                         'product_data' => [
                             'name' => $ligne->produit->nom
                                 ?? 'Produit MA MARKETPLACE',
@@ -169,18 +181,39 @@ class PaiementController extends Controller
 
                 return redirect()
                     ->route('commandes.show', $commande)
-                    ->with('error', 'Le montant doit être vérifié avant paiement.');
+                    ->with(
+                        'error',
+                        'Le montant doit être vérifié avant paiement.'
+                    );
             }
 
-            // Prévoir une marge pour la création de la session Stripe.
-            $expiration = now()->addMinutes(31);
+            /*
+             * Utiliser la date d'expiration déjà enregistrée.
+             * Stripe exige une expiration comprise entre 30 minutes
+             * et 24 heures après la création de la session.
+             */
+            $expiration = $commande->payment_expires_at;
+
+            if (
+                $expiration->lessThan(now()->addMinutes(30)) ||
+                $expiration->greaterThan(now()->addHours(24))
+            ) {
+                return redirect()
+                    ->route('commandes.show', $commande)
+                    ->with(
+                        'error',
+                        'La durée restante ne permet pas de créer une session Stripe.'
+                    );
+            }
 
             $session = $stripe->checkout->sessions->create(
                 [
                     'mode' => 'payment',
                     'payment_method_types' => ['card'],
                     'line_items' => $articles,
+
                     'client_reference_id' => (string) $commande->id,
+
                     'customer_email' => auth()->user()->email,
 
                     'metadata' => [
@@ -196,15 +229,20 @@ class PaiementController extends Controller
                         'transfer_group' => 'COMMANDE_' . $commande->id,
                     ],
 
-                    'success_url' => route('commandes.show', $commande)
-                        . '?paiement=retour',
+                    'success_url' => route(
+                        'commandes.show',
+                        $commande
+                    ) . '?paiement=retour',
 
-                    'cancel_url' => route('paiements.create', $commande),
+                    'cancel_url' => route(
+                        'paiements.create',
+                        $commande
+                    ),
 
                     'expires_at' => $expiration->timestamp,
                 ],
                 [
-                    'idempotency_key' => 'commande-'
+                    'idempotency_key' => 'checkout-commande-'
                         . $commande->id . '-'
                         . $expiration->timestamp,
                 ]
@@ -212,24 +250,33 @@ class PaiementController extends Controller
 
             $commande->update([
                 'stripe_checkout_session_id' => $session->id,
-                'payment_expires_at' => $expiration,
             ]);
 
             return redirect()->away($session->url);
 
         } catch (ApiErrorException $e) {
-            Log::error('Erreur API Stripe : ' . $e->getMessage());
+            Log::error('Erreur API Stripe : ' . $e->getMessage(), [
+                'commande_id' => $commande->id,
+            ]);
 
             return redirect()
                 ->route('paiements.create', $commande)
-                ->with('error', 'Impossible de préparer le paiement Stripe.');
+                ->with(
+                    'error',
+                    'Impossible de préparer le paiement Stripe.'
+                );
 
         } catch (\Throwable $e) {
-            Log::error('Erreur paiement : ' . $e->getMessage());
+            Log::error('Erreur paiement : ' . $e->getMessage(), [
+                'commande_id' => $commande->id,
+            ]);
 
             return redirect()
                 ->route('paiements.create', $commande)
-                ->with('error', 'Une erreur est survenue lors de la préparation du paiement.');
+                ->with(
+                    'error',
+                    'Une erreur est survenue lors de la préparation du paiement.'
+                );
 
         } finally {
             $verrou->release();

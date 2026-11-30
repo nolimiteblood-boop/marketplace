@@ -24,6 +24,9 @@ class Commande extends Model
         'stripe_payment_intent_id',
         'payment_expires_at',
         'stock_restitue',
+        'livraison_confirmee',
+        'livraison_confirmee_par',
+        'livraison_confirmee_le',
     ];
 
     protected $casts = [
@@ -32,6 +35,8 @@ class Commande extends Model
         'montant_commercants' => 'decimal:2',
         'payment_expires_at' => 'datetime',
         'stock_restitue' => 'boolean',
+        'livraison_confirmee' => 'boolean',
+        'livraison_confirmee_le' => 'datetime',
     ];
 
     public function utilisateur(): BelongsTo

@@ -1,5 +1,5 @@
 <?php
-
+use App\Http\Controllers\LivraisonController;
 use Illuminate\Support\Facades\Route;
 use App\Models\Produit;
 use App\Models\Categorie;
@@ -8,17 +8,25 @@ use App\Http\Controllers\AvisController as AvisClientController;
 use App\Http\Controllers\ProduitDetailController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\DemandeCommercantController;
+
 use App\Http\Controllers\Admin\DemandeController;
 use App\Http\Controllers\Admin\CommandeController;
 use App\Http\Controllers\Admin\CategorieController;
 use App\Http\Controllers\Admin\AvisController;
+
 use App\Http\Controllers\Commercant\ProduitController;
+use App\Http\Controllers\Commercant\StripeConnectController;
+
 use App\Http\Controllers\PanierController;
 use App\Http\Controllers\CommandeController as ClientCommandeController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PaiementController;
 use App\Http\Controllers\StripeWebhookController;
 
+
+// ========================================
+// WEBHOOK STRIPE
+// ========================================
 
 Route::post('/stripe/webhook', [StripeWebhookController::class, 'handle'])
     ->name('stripe.webhook');
@@ -47,7 +55,7 @@ Route::get('/', function () {
         ->when($recherche, function ($query) use ($recherche) {
             $query->where(function ($q) use ($recherche) {
                 $q->where('nom', 'like', '%' . $recherche . '%')
-                  ->orWhere('description', 'like', '%' . $recherche . '%');
+                    ->orWhere('description', 'like', '%' . $recherche . '%');
             });
         })
 
@@ -65,7 +73,7 @@ Route::get('/', function () {
 
 
 // ========================================
-// FICHE DÉTAILLÉE D'UN PRODUIT
+// FICHE PRODUIT
 // ========================================
 
 Route::get('/produit/{produit}', [ProduitDetailController::class, 'show'])
@@ -73,7 +81,7 @@ Route::get('/produit/{produit}', [ProduitDetailController::class, 'show'])
 
 
 // ========================================
-// ESPACE DES UTILISATEURS CONNECTÉS
+// UTILISATEURS CONNECTÉS
 // ========================================
 
 Route::middleware(['auth'])->group(function () {
@@ -87,7 +95,7 @@ Route::middleware(['auth'])->group(function () {
         ->name('notifications.toutLire');
 
 
-    // AVIS SUR LES PRODUITS
+    // AVIS
 
     Route::post('/produits/{produit}/avis', [AvisClientController::class, 'store'])
         ->name('avis.store');
@@ -121,7 +129,9 @@ Route::middleware(['auth'])->group(function () {
         ->name('commercant.demande.store');
 
 
+    // ========================================
     // PANIER
+    // ========================================
 
     Route::get('/panier', [PanierController::class, 'index'])
         ->name('panier.index');
@@ -136,7 +146,9 @@ Route::middleware(['auth'])->group(function () {
         ->name('panier.supprimer');
 
 
+    // ========================================
     // COMMANDES CLIENT
+    // ========================================
 
     Route::get('/commandes/creer', [ClientCommandeController::class, 'create'])
         ->name('commandes.create');
@@ -150,20 +162,18 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/commandes/{commande}', [ClientCommandeController::class, 'show'])
         ->name('commandes.show');
 
+    Route::post('/commandes/{commande}/confirmer-livraison', [LivraisonController::class, 'confirmerClient'])
+    ->name('commandes.confirmer-livraison');
 
+    // ========================================
     // PAIEMENT CLIENT
+    // ========================================
 
     Route::get('/paiement/{commande}', [PaiementController::class, 'create'])
         ->name('paiements.create');
 
-
-
-
-
-    
-     Route::post('/paiement/{commande}/checkout', [PaiementController::class, 'checkout'])
-         ->name('paiements.checkout');
-
+    Route::post('/paiement/{commande}/checkout', [PaiementController::class, 'checkout'])
+        ->name('paiements.checkout');
 
 
     // ========================================
@@ -175,13 +185,25 @@ Route::middleware(['auth'])->group(function () {
         ->name('commercant.')
         ->group(function () {
 
-            // GESTION DES PRODUITS
+            // STRIPE CONNECT
+
+            Route::get('/stripe/connect', [StripeConnectController::class, 'connect'])
+                ->name('stripe.connect');
+
+            Route::get('/stripe/refresh', [StripeConnectController::class, 'refresh'])
+                ->name('stripe.refresh');
+
+            Route::get('/stripe/return', [StripeConnectController::class, 'callback'])
+                ->name('stripe.return');
+
+
+            // PRODUITS
 
             Route::resource('produits', ProduitController::class)
                 ->except(['show']);
 
 
-            // GESTION DES COMMANDES
+            // COMMANDES COMMERÇANT
 
             Route::get('/commandes', [
                 \App\Http\Controllers\Commercant\CommandeController::class,
@@ -205,7 +227,7 @@ Route::middleware(['auth'])->group(function () {
         ->name('admin.')
         ->group(function () {
 
-            // DEMANDES DES COMMERÇANTS
+            // DEMANDES COMMERÇANTS
 
             Route::get('/demandes', [DemandeController::class, 'index'])
                 ->name('demandes');
@@ -217,7 +239,7 @@ Route::middleware(['auth'])->group(function () {
                 ->name('demandes.refuser');
 
 
-            // GESTION DES COMMANDES
+            // COMMANDES ADMIN
 
             Route::get('/commandes', [CommandeController::class, 'index'])
                 ->name('commandes.index');
@@ -228,14 +250,17 @@ Route::middleware(['auth'])->group(function () {
             Route::patch('/commandes/{commande}/statut', [CommandeController::class, 'updateStatut'])
                 ->name('commandes.updateStatut');
 
+            Route::post('/commandes/{commande}/confirmer-livraison', [LivraisonController::class, 'confirmerAdmin'])
+                ->name('commandes.confirmer-livraison');
 
-            // GESTION DES CATÉGORIES
+
+            // CATÉGORIES
 
             Route::resource('categories', CategorieController::class)
                 ->except(['show']);
 
 
-            // GESTION DES AVIS
+            // AVIS
 
             Route::get('/avis', [AvisController::class, 'index'])
                 ->name('avis.index');
@@ -251,6 +276,8 @@ Route::middleware(['auth'])->group(function () {
 });
 
 
+// ========================================
 // AUTHENTIFICATION
+// ========================================
 
 require __DIR__.'/auth.php';

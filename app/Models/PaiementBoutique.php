@@ -2,13 +2,16 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
+use App\Http\Controllers\Commercant\Boutique;
+use App\Models\Commande;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class PaiementBoutique extends Model
 {
     use HasFactory;
+
     protected $table = 'paiements_boutiques';
 
     protected $fillable = [
@@ -19,6 +22,8 @@ class PaiementBoutique extends Model
         'montant_net',
         'statut_paiement',
         'stripe_transfer_id',
+        'stripe_transfer_status',
+        'stripe_transfer_error',
     ];
 
     protected $casts = [
