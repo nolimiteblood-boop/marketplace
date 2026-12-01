@@ -3,80 +3,122 @@
 
     <x-slot name="header">
         <div class="dashboard-header">
-            <div>
-                <p class="dashboard-surtitle">MA MARKETPLACE</p>
-                <h2>Mon tableau de bord</h2>
-            </div>
+            <span>MA MARKETPLACE</span>
+            <h2>Mon espace personnel</h2>
         </div>
     </x-slot>
 
     <style>
         .dashboard-page {
-            background: #faf8f5;
-            min-height: 80vh;
-            padding: 35px 20px 60px;
+            background: #f7f6f3;
+            min-height: 100vh;
+            padding: 45px 22px 70px;
+            color: #191919;
         }
 
         .dashboard-container {
-            max-width: 1150px;
+            max-width: 1250px;
             margin: auto;
         }
 
+        .dashboard-header span {
+            color: #b18b4b;
+            font-size: 10px;
+            letter-spacing: 3px;
+            font-weight: 700;
+        }
+
+        .dashboard-header h2 {
+            color: #171717;
+            font-family: 'Playfair Display', Georgia, serif;
+            font-size: 25px;
+            margin-top: 5px;
+        }
+
         .welcome-card {
-            background: linear-gradient(120deg, #f3eadf, #e8d5bd);
-            padding: 38px;
-            border-radius: 15px;
-            margin-bottom: 28px;
+            background: #171717;
+            color: white;
+            border-radius: 5px;
+            padding: 55px 50px;
+            margin-bottom: 35px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .welcome-card::after {
+            content: "MA";
+            position: absolute;
+            right: 35px;
+            bottom: -65px;
+            font-family: Georgia, serif;
+            font-size: 230px;
+            color: rgba(255,255,255,.035);
+            pointer-events: none;
+        }
+
+        .welcome-label {
+            color: #c5a36b;
+            font-size: 10px;
+            letter-spacing: 3px;
+            font-weight: 700;
+            text-transform: uppercase;
+            margin-bottom: 15px;
         }
 
         .welcome-card h1 {
-            font-size: 30px;
-            font-weight: bold;
-            color: #29251f;
-            margin-bottom: 10px;
+            color: white;
+            font-family: 'Playfair Display', Georgia, serif;
+            font-size: 38px;
+            font-weight: 400;
+            margin-bottom: 12px;
         }
 
         .welcome-card p {
-            color: #625442;
-            font-size: 15px;
+            color: #c8c8c8;
+            font-size: 14px;
+            margin: 0;
         }
 
         .dashboard-section {
             background: white;
-            padding: 28px;
-            border-radius: 13px;
+            border: 1px solid #eae8e3;
+            padding: 30px;
             margin-bottom: 25px;
-            box-shadow: 0 4px 18px #00000008;
+            border-radius: 5px;
         }
 
         .section-heading {
             display: flex;
             align-items: center;
-            gap: 12px;
+            gap: 15px;
             margin-bottom: 10px;
         }
 
         .section-icon {
             width: 43px;
             height: 43px;
+            background: #f4f0e8;
+            color: #a17b40;
             display: flex;
             align-items: center;
             justify-content: center;
-            background: #f3eadf;
-            border-radius: 10px;
-            font-size: 21px;
+            font-size: 19px;
+            border-radius: 3px;
+            flex-shrink: 0;
         }
 
         .dashboard-section h3 {
-            font-size: 20px;
-            font-weight: bold;
-            color: #29251f;
+            font-family: 'Playfair Display', Georgia, serif;
+            font-size: 22px;
+            font-weight: 500;
+            color: #191919;
+            margin: 0;
         }
 
         .section-description {
-            color: #888;
-            font-size: 14px;
-            margin-bottom: 22px;
+            color: #858585;
+            font-size: 13px;
+            margin-bottom: 25px;
         }
 
         .dashboard-buttons {
@@ -86,60 +128,148 @@
         }
 
         .dashboard-button {
-            display: inline-block;
-            padding: 13px 19px;
-            border-radius: 7px;
-            color: white;
-            font-size: 14px;
-            font-weight: bold;
-            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 13px 20px;
+            background: #191919;
+            border: 1px solid #191919;
+            color: white !important;
+            text-decoration: none;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: .5px;
+            transition: .25s ease;
+            cursor: pointer;
+            border-radius: 2px;
         }
 
         .dashboard-button:hover {
+            background: #b18b4b;
+            border-color: #b18b4b;
+            color: white !important;
             transform: translateY(-2px);
-            opacity: 0.9;
         }
 
-        .button-brown {
-            background: #9b713f;
+        .button-gold {
+            background: #b18b4b;
+            border-color: #b18b4b;
         }
 
-        .button-dark {
-            background: #29251f;
+        .button-outline {
+            background: white;
+            color: #191919 !important;
+            border-color: #d9d5cd;
         }
 
-        .button-green {
-            background: #398052;
+        .button-outline:hover {
+            background: #191919;
+            color: white !important;
+            border-color: #191919;
         }
 
-        .button-blue {
-            background: #3866a5;
+        .admin-section {
+            background: #191919;
+            border-color: #191919;
         }
 
-        .dashboard-header h2 {
-            color: #29251f;
-            font-size: 21px;
+        .admin-section h3 {
+            color: white;
         }
 
-        .dashboard-surtitle {
-            color: #9b713f;
+        .admin-section .section-description {
+            color: #b9b9b9;
+        }
+
+        .admin-section .section-icon {
+            background: #30291f;
+            color: #d0ad70;
+        }
+
+        .notification-item {
+            padding: 18px;
+            border-bottom: 1px solid #eeece8;
+            background: white;
+            margin-bottom: 8px;
+        }
+
+        .notification-item.unread {
+            background: #faf7f0;
+            border-left: 3px solid #b18b4b;
+        }
+
+        .notification-item strong {
+            color: #222;
+            font-size: 14px;
+        }
+
+        .notification-item p {
+            color: #777;
+            font-size: 13px;
+            margin: 7px 0;
+        }
+
+        .notification-date {
+            color: #999;
             font-size: 11px;
-            font-weight: bold;
-            letter-spacing: 2px;
-            margin-bottom: 4px;
         }
 
-        @media (max-width: 600px) {
+        .notification-link {
+            display: inline-block;
+            margin-top: 10px;
+            color: #a17b40;
+            font-size: 12px;
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+        .notification-link:hover {
+            text-decoration: underline;
+        }
+
+        .notification-count {
+            background: #b18b4b;
+            color: white;
+            border-radius: 30px;
+            padding: 3px 9px;
+            font-family: Arial, sans-serif;
+            font-size: 12px;
+        }
+
+        .read-label {
+            color: #398052;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .empty-message {
+            color: #999;
+            font-size: 13px;
+            padding: 15px 0;
+        }
+
+        @media(max-width: 650px) {
+            .dashboard-page {
+                padding: 25px 14px 45px;
+            }
+
             .welcome-card {
-                padding: 25px;
+                padding: 35px 25px;
             }
 
             .welcome-card h1 {
-                font-size: 24px;
+                font-size: 29px;
+            }
+
+            .welcome-card::after {
+                font-size: 130px;
+                right: 10px;
+                bottom: -35px;
             }
 
             .dashboard-section {
-                padding: 20px;
+                padding: 22px 18px;
             }
 
             .dashboard-buttons {
@@ -147,160 +277,149 @@
             }
 
             .dashboard-button {
+                width: 100%;
                 text-align: center;
+            }
+
+            .dashboard-section h3 {
+                font-size: 19px;
             }
         }
     </style>
 
     <div class="dashboard-page">
-
         <div class="dashboard-container">
 
             <!-- BIENVENUE -->
             <div class="welcome-card">
-                <h1>
-                    Bonjour {{ auth()->user()->name }} !
-                </h1>
+                <div class="welcome-label">Votre espace MA MARKETPLACE</div>
+
+                <h1>Bonjour {{ auth()->user()->name }}.</h1>
 
                 <p>
-                    Bienvenue dans ton espace personnel.
-                    Que souhaites-tu faire aujourd'hui ?
+                    Bienvenue dans votre espace personnel.
+                    Retrouvez ici tous vos outils et vos activités.
                 </p>
             </div>
 
-<!-- NOTIFICATIONS -->
-<div class="dashboard-section" id="notifications">
-    <div class="section-heading">
-        <div class="section-icon">🔔</div>
-        <h3>
-            Mes notifications
-            @if(auth()->user()->unreadNotifications()->count() > 0)
-                <span style="background:#c0392b;color:white;padding:3px 9px;border-radius:20px;font-size:13px;">
-                    {{ auth()->user()->unreadNotifications()->count() }}
-                </span>
-            @endif
-        </h3>
-    </div>
+            <!-- NOTIFICATIONS -->
+            <div class="dashboard-section" id="notifications">
 
-    <p class="section-description">
-        Retrouve les dernières informations concernant ton compte et tes commandes.
-    </p>
+                @php
+                    $notifications = auth()->user()
+                        ->notifications()
+                        ->latest()
+                        ->take(10)
+                        ->get();
 
-    @php
-        $notifications = auth()->user()->notifications()->latest()->take(10)->get();
-    @endphp
+                    $unreadCount = auth()->user()
+                        ->unreadNotifications()
+                        ->count();
+                @endphp
 
-    @if($notifications->contains(fn($notification) => is_null($notification->read_at)))
-        <form method="POST" action="{{ route('notifications.toutLire') }}" style="margin-bottom:15px;">
-            @csrf
-            <button type="submit" class="dashboard-button button-blue">
-                Tout marquer comme lu
-            </button>
-        </form>
-    @endif
+                <div class="section-heading">
+                    <div class="section-icon">♧</div>
 
-    @forelse($notifications as $notification)
-        <div style="padding:15px;border-bottom:1px solid #eee;background:{{ $notification->read_at ? '#fff' : '#f5f0e8' }};">
+                    <h3>
+                        Notifications
 
-            <strong>
-                {{ $notification->data['titre'] ?? 'Notification' }}
-            </strong>
-
-            <p style="color:#777;margin-top:5px;">
-                {{ $notification->data['message'] ?? '' }}
-            </p>
-
-            <small style="color:#999;">
-                {{ $notification->created_at->format('d/m/Y à H:i') }}
-            </small>
-
-            @if(is_null($notification->read_at))
-                <form method="POST" action="{{ route('notifications.lire', $notification->id) }}" style="margin-top:10px;">
-                    @csrf
-                    <button type="submit" class="dashboard-button button-blue">
-                        Marquer comme lu
-                    </button>
-                </form>
-            @else
-                <small style="color:green;">✓ Lu</small>
-            @endif
-
-            @if(isset($notification->data['commande_id']))
-                <div style="margin-top:10px;">
-                    <a href="{{ route('commandes.show', $notification->data['commande_id']) }}">
-                        Voir ma commande
-                    </a>
+                        @if($unreadCount > 0)
+                            <span class="notification-count">
+                                {{ $unreadCount }}
+                            </span>
+                        @endif
+                    </h3>
                 </div>
-            @endif
 
-        </div>
-    @empty
-        <p style="color:#888;">Tu n'as pas encore de notification.</p>
-    @endforelse
-</div>
+                <p class="section-description">
+                    Les dernières informations concernant votre compte et vos commandes.
+                </p>
 
+                @if($notifications->contains(fn($notification) => is_null($notification->read_at)))
+                    <form method="POST" action="{{ route('notifications.toutLire') }}" style="margin-bottom:20px;">
+                        @csrf
 
-    <p class="section-description">
-        Retrouve les dernières informations concernant ton compte et tes commandes.
-    </p>
+                        <button type="submit" class="dashboard-button button-outline">
+                            Tout marquer comme lu
+                        </button>
+                    </form>
+                @endif
 
-    @forelse(auth()->user()->notifications()->latest()->take(5)->get() as $notification)
+                @forelse($notifications as $notification)
 
-        <div style="padding: 15px; border-bottom: 1px solid #eee;">
+                    <div class="notification-item {{ is_null($notification->read_at) ? 'unread' : '' }}">
 
-            <strong>
-                {{ $notification->data['titre'] ?? 'Notification' }}
-            </strong>
+                        <strong>
+                            {{ $notification->data['titre'] ?? 'Notification' }}
+                        </strong>
 
-            <p style="color: #777; margin-top: 5px;">
-                {{ $notification->data['message'] ?? '' }}
-            </p>
+                        <p>
+                            {{ $notification->data['message'] ?? '' }}
+                        </p>
 
-            <small style="color: #999;">
-                {{ $notification->created_at->format('d/m/Y à H:i') }}
-            </small>
+                        <span class="notification-date">
+                            {{ $notification->created_at->format('d/m/Y à H:i') }}
+                        </span>
 
-        </div>
+                        <div>
+                            @if(is_null($notification->read_at))
 
-    @empty
+                                <form method="POST"
+                                      action="{{ route('notifications.lire', $notification->id) }}"
+                                      style="margin-top:12px;">
+                                    @csrf
 
-        <p style="color: #888;">
-            Tu n'as pas encore de notification.
-        </p>
+                                    <button type="submit" class="dashboard-button button-outline">
+                                        Marquer comme lu
+                                    </button>
+                                </form>
 
-    @endforelse
+                            @else
+                                <span class="read-label">✓ Lu</span>
+                            @endif
+                        </div>
 
-</div>
+                        @if(isset($notification->data['commande_id']))
+                            <a class="notification-link"
+                               href="{{ route('commandes.show', $notification->data['commande_id']) }}">
+                                Voir ma commande →
+                            </a>
+                        @endif
 
+                    </div>
+
+                @empty
+                    <p class="empty-message">
+                        Vous n'avez pas encore de notification.
+                    </p>
+                @endforelse
+
+            </div>
 
             <!-- ESPACE CLIENT -->
             <div class="dashboard-section">
 
                 <div class="section-heading">
-                    <div class="section-icon">🛍️</div>
+                    <div class="section-icon">◇</div>
                     <h3>Espace client</h3>
                 </div>
 
                 <p class="section-description">
-                    Découvre les produits, effectue tes achats
-                    et retrouve tes commandes.
+                    Découvrez les produits, effectuez vos achats et retrouvez vos commandes.
                 </p>
 
                 <div class="dashboard-buttons">
 
-                    <a href="{{ route('accueil') }}"
-                       class="dashboard-button button-brown">
-                        Découvrir les produits
+                    <a href="{{ route('accueil') }}" class="dashboard-button button-gold">
+                        Découvrir les produits →
                     </a>
 
-                    <a href="{{ route('panier.index') }}"
-                       class="dashboard-button button-dark">
-                        🛒 Mon panier
+                    <a href="{{ route('panier.index') }}" class="dashboard-button button-outline">
+                        Mon panier
                     </a>
 
-                    <a href="{{ route('commandes.index') }}"
-                       class="dashboard-button button-blue">
-                        📦 Mes commandes
+                    <a href="{{ route('commandes.index') }}" class="dashboard-button button-outline">
+                        Mes commandes
                     </a>
 
                 </div>
@@ -312,29 +431,26 @@
                 <div class="dashboard-section">
 
                     <div class="section-heading">
-                        <div class="section-icon">🏪</div>
+                        <div class="section-icon">⌂</div>
                         <h3>Espace commerçant</h3>
                     </div>
 
                     <p class="section-description">
-                        Gère tes produits et développe ta boutique.
+                        Gérez vos produits et développez votre boutique.
                     </p>
 
                     <div class="dashboard-buttons">
 
-                        <a href="{{ route('commercant.produits.index') }}"
-                           class="dashboard-button button-blue">
+                        <a href="{{ route('commercant.produits.index') }}" class="dashboard-button button-outline">
                             Mes produits
                         </a>
 
-                        <a href="{{ route('commercant.produits.create') }}"
-                           class="dashboard-button button-green">
+                        <a href="{{ route('commercant.produits.create') }}" class="dashboard-button button-gold">
                             + Ajouter un produit
                         </a>
 
-                        <a href="{{ route('commercant.commandes.index') }}"
-                           class="dashboard-button button-dark">
-                            📦 Mes ventes et commandes
+                        <a href="{{ route('commercant.commandes.index') }}" class="dashboard-button button-outline">
+                            Mes ventes et commandes
                         </a>
 
                     </div>
@@ -345,38 +461,34 @@
             <!-- ADMINISTRATION -->
             @if(auth()->user()->role === 'admin')
 
-                <div class="dashboard-section">
+                <div class="dashboard-section admin-section">
 
                     <div class="section-heading">
-                        <div class="section-icon">⚙️</div>
+                        <div class="section-icon">⚙</div>
                         <h3>Administration</h3>
                     </div>
 
                     <p class="section-description">
-                        Gère les demandes des commerçants,
-                        les commandes, les catégories et les avis clients.
+                        Pilotez MA MARKETPLACE : commerçants, commandes,
+                        catégories et avis clients.
                     </p>
 
                     <div class="dashboard-buttons">
 
-                        <a href="{{ route('admin.demandes') }}"
-                           class="dashboard-button button-dark">
-                            Gérer les demandes commerçants
+                        <a href="{{ route('admin.demandes') }}" class="dashboard-button button-gold">
+                            Demandes commerçants
                         </a>
 
-                        <a href="{{ route('admin.commandes.index') }}"
-                           class="dashboard-button button-green">
-                            📦 Gestion des commandes
+                        <a href="{{ route('admin.commandes.index') }}" class="dashboard-button button-outline">
+                            Gestion des commandes
                         </a>
 
-                        <a href="{{ route('admin.categories.index') }}"
-                           class="dashboard-button button-brown">
-                            🗂️ Gestion des catégories
+                        <a href="{{ route('admin.categories.index') }}" class="dashboard-button button-outline">
+                            Gestion des catégories
                         </a>
 
-                        <a href="{{ route('admin.avis.index') }}"
-                           class="dashboard-button button-blue">
-                            ⭐ Gestion des avis
+                        <a href="{{ route('admin.avis.index') }}" class="dashboard-button button-outline">
+                            Gestion des avis
                         </a>
 
                     </div>

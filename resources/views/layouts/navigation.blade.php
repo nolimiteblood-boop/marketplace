@@ -1,173 +1,486 @@
 
-<nav x-data="{ open: false }" class="bg-white border-b border-gray-200 shadow-sm">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex justify-between items-center h-20">
+<nav x-data="{ open: false }" class="ma-navigation">
 
-            <!-- Logo et nom -->
-            <div class="flex items-center">
-                <a href="{{ route('accueil') }}"
-                   class="text-xl sm:text-2xl font-bold"
-                   style="color: #76533b;">
-                    🏪 MA MARKETPLACE
-                </a>
-            </div>
+    <style>
+        .ma-navigation {
+            position: relative;
+            z-index: 50;
+            font-family: 'Manrope', Arial, sans-serif;
+        }
 
-            <!-- Menu ordinateur -->
-            <div class="hidden md:flex items-center gap-6">
+        .ma-topbar {
+            background: #171717;
+            color: #d4b574;
+            text-align: center;
+            padding: 9px 15px;
+            font-size: 10px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
 
-                <a href="{{ route('accueil') }}" class="font-semibold hover:opacity-70" style="color: #76533b;">
+        .ma-nav-main {
+            background: #fff;
+            border-bottom: 1px solid #eae7e0;
+        }
+
+        .ma-nav-inner {
+            max-width: 1400px;
+            min-height: 100px;
+            margin: auto;
+            padding: 0 35px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 30px;
+        }
+
+        .ma-logo {
+            display: flex;
+            flex-direction: column;
+            text-decoration: none;
+            flex-shrink: 0;
+        }
+
+        .ma-logo-main {
+            color: #171717;
+            font-family: 'Playfair Display', Georgia, serif;
+            font-size: 25px;
+            font-weight: 700;
+            letter-spacing: 2px;
+        }
+
+        .ma-logo-main span {
+            color: #b18b4b;
+        }
+
+        .ma-logo-sub {
+            color: #999;
+            font-size: 9px;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            margin-top: 5px;
+        }
+
+        .ma-desktop-menu {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 23px;
+        }
+
+        .ma-nav-link {
+            color: #292929;
+            font-size: 12px;
+            font-weight: 600;
+            text-decoration: none;
+            white-space: nowrap;
+            transition: .2s;
+        }
+
+        .ma-nav-link:hover {
+            color: #b18b4b;
+        }
+
+        .ma-nav-cta {
+            background: #171717;
+            color: white !important;
+            padding: 13px 19px;
+            font-size: 10px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            text-decoration: none;
+            transition: .25s;
+            white-space: nowrap;
+        }
+
+        .ma-nav-cta:hover {
+            background: #b18b4b;
+        }
+
+        .ma-profile {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            border-left: 1px solid #e7e4dd;
+            padding-left: 20px;
+        }
+
+        .ma-logout {
+            background: transparent;
+            border: 1px solid #d8d3c9;
+            color: #333;
+            padding: 11px 14px;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: .2s;
+        }
+
+        .ma-logout:hover {
+            background: #171717;
+            color: white;
+            border-color: #171717;
+        }
+
+        .ma-cart {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .ma-notification {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            color: #292929;
+            text-decoration: none;
+        }
+
+        .ma-notification-count {
+            position: absolute;
+            top: -9px;
+            right: -10px;
+            min-width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #b18b4b;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 0 4px;
+        }
+
+        .ma-mobile-button {
+            display: none;
+            background: white;
+            border: 1px solid #dedbd4;
+            color: #171717;
+            padding: 10px;
+            cursor: pointer;
+        }
+
+        .ma-mobile-menu {
+            display: none;
+            background: white;
+            border-top: 1px solid #eee;
+            padding: 22px 25px;
+            box-shadow: 0 12px 25px #00000012;
+        }
+
+        .ma-mobile-menu a {
+            display: block;
+            padding: 13px 0;
+            color: #252525;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+            border-bottom: 1px solid #f0eee9;
+        }
+
+        .ma-mobile-menu a:hover {
+            color: #b18b4b;
+        }
+
+        .ma-mobile-menu .ma-mobile-cta {
+            background: #171717;
+            color: white;
+            text-align: center;
+            margin-top: 15px;
+            padding: 14px;
+            border: 0;
+        }
+
+        .ma-mobile-menu form {
+            margin-top: 15px;
+        }
+
+        .ma-mobile-menu form button {
+            width: 100%;
+            padding: 14px;
+            background: #171717;
+            color: white;
+            border: 0;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            cursor: pointer;
+        }
+
+        [x-cloak] {
+            display: none !important;
+        }
+
+        @media(max-width: 1100px) {
+            .ma-nav-inner {
+                padding: 0 22px;
+            }
+
+            .ma-desktop-menu {
+                gap: 13px;
+            }
+
+            .ma-nav-link {
+                font-size: 11px;
+            }
+
+            .ma-profile {
+                padding-left: 12px;
+                gap: 9px;
+            }
+        }
+
+        @media(max-width: 900px) {
+            .ma-nav-inner {
+                min-height: 82px;
+            }
+
+            .ma-desktop-menu {
+                display: none;
+            }
+
+            .ma-mobile-button {
+                display: block;
+            }
+
+            .ma-mobile-menu {
+                display: block;
+            }
+        }
+
+        @media(max-width: 500px) {
+            .ma-topbar {
+                font-size: 8px;
+                letter-spacing: 1px;
+            }
+
+            .ma-nav-inner {
+                min-height: 75px;
+                padding: 0 17px;
+            }
+
+            .ma-logo-main {
+                font-size: 19px;
+            }
+
+            .ma-logo-sub {
+                font-size: 8px;
+                letter-spacing: 2px;
+            }
+        }
+    </style>
+
+    <!-- BANDEAU NOIR -->
+    <div class="ma-topbar">
+        Bienvenue chez MA MARKETPLACE — Découvrez nos boutiques
+    </div>
+
+    <!-- NAVIGATION PRINCIPALE -->
+    <div class="ma-nav-main">
+
+        <div class="ma-nav-inner">
+
+            <!-- LOGO -->
+            <a href="{{ route('accueil') }}" class="ma-logo">
+                <span class="ma-logo-main">
+                    MA <span>MARKETPLACE</span>
+                </span>
+
+                <span class="ma-logo-sub">
+                    L'élégance du shopping
+                </span>
+            </a>
+
+            <!-- MENU ORDINATEUR -->
+            <div class="ma-desktop-menu">
+
+                <a href="{{ route('accueil') }}" class="ma-nav-link">
                     Accueil
                 </a>
 
                 @auth
-                    <a href="{{ route('dashboard') }}" class="font-semibold hover:opacity-70" style="color: #76533b;">
+
+                    <a href="{{ route('dashboard') }}" class="ma-nav-link">
                         Mon espace
                     </a>
 
-                    <a href="{{ route('panier.index') }}" class="font-semibold hover:opacity-70" style="color: #76533b;">
-                        🛒 Mon panier
+                    <a href="{{ route('panier.index') }}" class="ma-nav-link ma-cart">
+                        <svg width="19" height="19" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"
+                                  d="M3 3h2l2.4 12.2a2 2 0 002 1.6h8.8a2 2 0 002-1.6L22 7H6"/>
+                            <circle cx="10" cy="20" r="1"/>
+                            <circle cx="18" cy="20" r="1"/>
+                        </svg>
+                        Panier
                     </a>
 
-                    <a href="{{ route('commandes.index') }}" class="font-semibold hover:opacity-70" style="color: #76533b;">
+                    <a href="{{ route('commandes.index') }}" class="ma-nav-link">
                         Mes commandes
                     </a>
 
-                    <!-- Cloche notifications -->
                     <a href="{{ route('dashboard') }}#notifications"
-                       class="relative text-xl"
-                       style="color: #76533b;"
-                       title="Mes notifications">
-                        🔔
+                       class="ma-notification"
+                       title="Notifications">
+
+                        <svg width="21" height="21" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"
+                                  d="M18 8a6 6 0 00-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/>
+                            <path stroke-width="1.6" stroke-linecap="round" d="M10 21h4"/>
+                        </svg>
 
                         @if(auth()->user()->unreadNotifications()->count() > 0)
-                            <span class="absolute -top-2 -right-3 flex items-center justify-center rounded-full text-white text-xs font-bold"
-                                  style="background: #c0392b; min-width: 20px; height: 20px; padding: 2px 5px;">
+                            <span class="ma-notification-count">
                                 {{ auth()->user()->unreadNotifications()->count() }}
                             </span>
                         @endif
                     </a>
 
                     @if(auth()->user()->role === 'admin')
-                        <a href="{{ route('admin.demandes') }}" class="font-semibold hover:opacity-70" style="color: #76533b;">
+
+                        <a href="{{ route('admin.demandes') }}" class="ma-nav-link">
                             Administration
                         </a>
+
                     @elseif(auth()->user()->role !== 'commercant')
-                        <a href="{{ route('commercant.demande') }}" class="font-semibold hover:opacity-70" style="color: #76533b;">
+
+                        <a href="{{ route('commercant.demande') }}" class="ma-nav-link">
                             Devenir commerçant
                         </a>
+
                     @endif
 
-                    <div class="border-l pl-5 flex items-center gap-4" style="border-color: #e5ddd3;">
-                        <a href="{{ route('profile.edit') }}" class="font-semibold" style="color: #76533b;">
-                            👤 {{ auth()->user()->name }}
+                    <div class="ma-profile">
+
+                        <a href="{{ route('profile.edit') }}" class="ma-nav-link">
+                            {{ auth()->user()->name }}
                         </a>
 
                         <form method="POST" action="{{ route('logout') }}">
                             @csrf
-                            <button type="submit" class="px-4 py-2 rounded-lg text-white font-semibold" style="background: #76533b;">
+
+                            <button type="submit" class="ma-logout">
                                 Déconnexion
                             </button>
                         </form>
+
                     </div>
+
                 @else
-                    <a href="{{ route('login') }}" class="font-semibold" style="color: #76533b;">
+
+                    <a href="{{ route('login') }}" class="ma-nav-link">
                         Connexion
                     </a>
 
-                    <a href="{{ route('register') }}" class="px-5 py-2 rounded-lg text-white font-semibold" style="background: #76533b;">
+                    <a href="{{ route('register') }}" class="ma-nav-cta">
                         Créer un compte
                     </a>
+
                 @endauth
+
             </div>
 
-            <!-- Bouton menu téléphone -->
-            <div class="md:hidden">
-                <button @click="open = !open"
-                        class="p-2 rounded-lg"
-                        style="color: #76533b; background: #f8f3ed;">
-                    <svg x-show="!open" class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
-                    </svg>
+            <!-- BOUTON MOBILE -->
+            <button @click="open = !open"
+                    type="button"
+                    class="ma-mobile-button"
+                    aria-label="Ouvrir le menu">
 
-                    <svg x-show="open" x-cloak class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                    </svg>
-                </button>
-            </div>
+                <svg x-show="!open" width="25" height="25" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-width="1.7" stroke-linecap="round"
+                          d="M4 6h16M4 12h16M4 18h16"/>
+                </svg>
+
+                <svg x-show="open" x-cloak width="25" height="25" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-width="1.7" stroke-linecap="round"
+                          d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+
+            </button>
+
         </div>
+
     </div>
 
-    <!-- Menu téléphone -->
-    <div x-show="open" x-cloak @click.outside="open = false"
-         class="md:hidden border-t"
-         style="border-color: #eee5db; background: white;">
+    <!-- MENU MOBILE -->
+    <div x-show="open"
+         x-cloak
+         x-transition
+         @click.outside="open = false"
+         class="ma-mobile-menu">
 
-        <div class="px-5 py-4 space-y-4">
-            <a href="{{ route('accueil') }}" class="block font-semibold" style="color: #76533b;">
-                🏠 Accueil
+        <a @click="open = false" href="{{ route('accueil') }}">
+            Accueil
+        </a>
+
+        @auth
+
+            <a @click="open = false" href="{{ route('dashboard') }}">
+                Mon espace
             </a>
 
-            @auth
-                <a href="{{ route('dashboard') }}" class="block font-semibold" style="color: #76533b;">
-                    Mon espace
-                </a>
+            <a @click="open = false" href="{{ route('panier.index') }}">
+                Mon panier
+            </a>
 
-                <a href="{{ route('panier.index') }}" class="block font-semibold" style="color: #76533b;">
-                    🛒 Mon panier
-                </a>
+            <a @click="open = false" href="{{ route('commandes.index') }}">
+                Mes commandes
+            </a>
 
-                <a href="{{ route('commandes.index') }}" class="block font-semibold" style="color: #76533b;">
-                    Mes commandes
-                </a>
+            <a @click="open = false" href="{{ route('dashboard') }}#notifications">
+                Notifications
 
-                <!-- Notifications téléphone -->
-                <a href="{{ route('dashboard') }}#notifications"
-                   class="block font-semibold"
-                   style="color: #76533b;">
-                    🔔 Notifications
-                    @if(auth()->user()->unreadNotifications()->count() > 0)
-                        <span class="ml-2 rounded-full text-white text-xs px-2 py-1"
-                              style="background: #c0392b;">
-                            {{ auth()->user()->unreadNotifications()->count() }}
-                        </span>
-                    @endif
-                </a>
-
-                @if(auth()->user()->role === 'admin')
-                    <a href="{{ route('admin.demandes') }}" class="block font-semibold" style="color: #76533b;">
-                        Administration
-                    </a>
-                @elseif(auth()->user()->role !== 'commercant')
-                    <a href="{{ route('commercant.demande') }}" class="block font-semibold" style="color: #76533b;">
-                        Devenir commerçant
-                    </a>
+                @if(auth()->user()->unreadNotifications()->count() > 0)
+                    <span class="ma-notification-count" style="position:static;display:inline-flex;margin-left:7px;">
+                        {{ auth()->user()->unreadNotifications()->count() }}
+                    </span>
                 @endif
+            </a>
 
-                <hr style="border-color: #eee5db;">
+            @if(auth()->user()->role === 'admin')
 
-                <div class="font-semibold" style="color: #44352b;">
-                    {{ auth()->user()->name }}
-                </div>
-
-                <a href="{{ route('profile.edit') }}" class="block font-semibold" style="color: #76533b;">
-                    Mon profil
+                <a @click="open = false" href="{{ route('admin.demandes') }}">
+                    Administration
                 </a>
 
-                <form method="POST" action="{{ route('logout') }}">
-                    @csrf
-                    <button type="submit" class="w-full text-left px-4 py-3 rounded-lg text-white font-semibold" style="background: #76533b;">
-                        Déconnexion
-                    </button>
-                </form>
-            @else
-                <a href="{{ route('login') }}" class="block font-semibold" style="color: #76533b;">
-                    Connexion
+            @elseif(auth()->user()->role !== 'commercant')
+
+                <a @click="open = false" href="{{ route('commercant.demande') }}">
+                    Devenir commerçant
                 </a>
 
-                <a href="{{ route('register') }}" class="block font-semibold" style="color: #76533b;">
-                    Créer un compte
-                </a>
-            @endauth
-        </div>
+            @endif
+
+            <a @click="open = false" href="{{ route('profile.edit') }}">
+                Mon profil — {{ auth()->user()->name }}
+            </a>
+
+            <form method="POST" action="{{ route('logout') }}">
+                @csrf
+
+                <button type="submit">
+                    Déconnexion
+                </button>
+            </form>
+
+        @else
+
+            <a @click="open = false" href="{{ route('login') }}">
+                Connexion
+            </a>
+
+            <a @click="open = false"
+               href="{{ route('register') }}"
+               class="ma-mobile-cta">
+                Créer un compte
+            </a>
+
+        @endauth
+
     </div>
+
 </nav>

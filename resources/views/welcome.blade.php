@@ -4,907 +4,990 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MA MARKETPLACE</title>
 
-    <title>MA MARKETPLACE - Toutes vos boutiques au même endroit</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500&display=swap" rel="stylesheet">
 
     <style>
-        /* FILTRE DES CATEGORIES */
-
-        .voir-produit {
-    display: block;
-    text-align: center;
-    margin-top: 12px;
-    padding: 12px;
-    border: 1px solid #9b713f;
-    color: #9b713f;
-    border-radius: 7px;
-    font-weight: bold;
-    transition: 0.2s;
-}
-
-.voir-produit:hover {
-    background: #9b713f;
-    color: white;
-}
-
-.categories-section {
-    margin-top: 30px;
-}
-
-.categories-section h3 {
-    margin-bottom: 15px;
-    font-size: 18px;
-}
-
-.categories-boutons {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-}
-
-.categorie-bouton {
-    display: inline-block;
-    padding: 10px 17px;
-    border-radius: 25px;
-    background: white;
-    border: 1px solid #e2d5c5;
-    color: #79552e;
-    font-size: 13px;
-    font-weight: bold;
-    transition: 0.2s;
-}
-
-.categorie-bouton:hover,
-.categorie-bouton.active {
-    background: #9b713f;
-    color: white;
-    border-color: #9b713f;
-}
         * {
+            box-sizing: border-box;
             margin: 0;
             padding: 0;
-            box-sizing: border-box;
         }
 
-        html {
-            scroll-behavior: smooth;
-        }
+        html { scroll-behavior: smooth; }
 
         body {
-            font-family: Arial, sans-serif;
-            background: #faf8f5;
-            color: #29251f;
+            background: #111111;
+            color: #ffffff;
+            font-family: 'DM Sans', sans-serif;
         }
 
-        a {
-            text-decoration: none;
+        a { text-decoration: none; }
+
+        .page-wrapper {
+            width: 100%;
+            max-width: 1800px;
+            margin: auto;
+            padding: 35px 3.5%;
+            background: #111111;
+        }
+
+        /* GRANDE BANNIÈRE */
+
+        .hero {
+            position: relative;
+            min-height: 820px;
+            overflow: hidden;
+            border: none;
+            border-radius: 17px;
+            background:
+                linear-gradient(
+                    90deg,
+                    rgba(12,11,10,.96) 0%,
+                    rgba(12,11,10,.82) 42%,
+                    rgba(12,11,10,.15) 100%
+                ),
+                url('https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=2000&q=90')
+                center 35% / cover no-repeat;
+            background-color: #171412;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 25px 55px rgba(0,0,0,.4);
         }
 
         /* NAVIGATION */
 
-        header {
-            background: #fff;
-            padding: 20px 8%;
-            display: flex;
-            justify-content: space-between;
+        .hero-nav {
+            min-height: 105px;
+            padding: 0 5%;
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
             align-items: center;
-            gap: 20px;
-            position: sticky;
-            top: 0;
-            z-index: 100;
-            box-shadow: 0 2px 15px #00000008;
+            position: relative;
+            z-index: 3;
+            border-bottom: 1px solid rgba(255,255,255,.13);
         }
 
-        .logo {
-            color: #9b713f;
-            font-size: 25px;
-            font-weight: bold;
-            letter-spacing: 1px;
+        .nav-left, .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 42px;
+        }
+
+        .nav-right { justify-content: flex-end; }
+
+        .hero-nav a {
+            color: rgba(255,255,255,.85);
+            font-size: 13px;
+            font-weight: 400;
+            transition: .25s;
+        }
+
+        .hero-nav a:hover { color: #bd984e; }
+
+        .brand {
+            color: #bd984e !important;
+            font-family: 'Playfair Display', serif;
+            font-size: 35px !important;
+            font-weight: 400;
+            letter-spacing: 2px;
             white-space: nowrap;
         }
 
-        nav {
+        /* TEXTE PRINCIPAL */
+
+        .hero-content {
+            flex: 1;
             display: flex;
             align-items: center;
-            gap: 25px;
-            flex-wrap: wrap;
+            padding: 70px 5% 110px;
+            position: relative;
+            z-index: 2;
         }
 
-        nav a {
-            color: #38332d;
-            font-size: 14px;
-            transition: 0.2s;
+        .hero-text { max-width: 690px; }
+
+        .hero-kicker {
+            color: #bd984e;
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            margin-bottom: 30px;
         }
 
-        nav a:hover {
-            color: #a77943;
+        .hero-content h1 {
+            font-family: 'DM Sans', sans-serif;
+            font-weight: 500;
+            font-size: clamp(48px, 5.2vw, 78px);
+            line-height: 1.13;
+            letter-spacing: -3px;
+            margin-bottom: 28px;
+            color: #ffffff;
         }
 
-        .connexion {
-            background: #9b713f;
-            color: white !important;
-            padding: 12px 19px;
-            border-radius: 7px;
-        }
+        .hero-content h1 span { color: #bd984e; }
 
-        .connexion:hover {
-            background: #76532d;
-        }
-
-        .panier-lien {
-            background: #29251f;
-            color: white !important;
-            padding: 12px 19px;
-            border-radius: 7px;
-        }
-
-        .panier-lien:hover {
-            background: #9b713f;
-        }
-
-        /* BANNIERE */
-
-        .hero {
-            background: linear-gradient(120deg, #f3eadf, #e8d5bd);
-            padding: 100px 8%;
-            text-align: center;
-        }
-
-        .hero-contenu {
-            max-width: 850px;
-            margin: auto;
-        }
-
-        .hero-petit-titre {
-            display: inline-block;
-            color: #91683a;
-            background: #ffffff80;
-            padding: 9px 17px;
-            border-radius: 30px;
-            font-size: 13px;
-            margin-bottom: 25px;
-            letter-spacing: 1px;
-        }
-
-        .hero h1 {
-            font-size: 46px;
-            line-height: 1.2;
-            margin-bottom: 20px;
-            color: #29251f;
-        }
-
-        .hero h1 span {
-            color: #9b713f;
-        }
-
-        .hero p {
+        .hero-description {
+            max-width: 510px;
+            color: rgba(255,255,255,.82);
             font-size: 17px;
-            line-height: 1.7;
-            color: #625442;
-            margin-bottom: 32px;
+            line-height: 1.85;
+            margin-bottom: 38px;
         }
 
-        .hero-boutons {
-            display: flex;
-            justify-content: center;
-            gap: 13px;
-            flex-wrap: wrap;
+        .hero-button {
+            display: inline-flex;
+            align-items: center;
+            gap: 28px;
+            padding: 18px 27px;
+            background: #bd984e;
+            color: #111111;
+            border: 1px solid #bd984e;
+            font-size: 13px;
+            font-weight: 700;
+            border-radius: 5px;
+            transition: .3s;
         }
 
-        .bouton-principal {
-            display: inline-block;
-            background: #9b713f;
-            color: white;
-            padding: 15px 25px;
-            border-radius: 7px;
-            font-weight: bold;
-            transition: 0.2s;
+        .hero-button:hover {
+            background: #ffffff;
+            border-color: #ffffff;
+            color: #111111;
+            transform: translateY(-3px);
         }
 
-        .bouton-principal:hover {
-            background: #76532d;
-            transform: translateY(-2px);
+        .hero-button span { font-size: 20px; }
+
+        .hero-bottom {
+            position: absolute;
+            bottom: 35px;
+            left: 5%;
+            color: rgba(255,255,255,.65);
+            font-size: 10px;
+            letter-spacing: 4px;
+            text-transform: uppercase;
         }
 
-        .bouton-secondaire {
-            display: inline-block;
-            background: white;
-            color: #29251f;
-            padding: 15px 25px;
-            border-radius: 7px;
-            font-weight: bold;
-            transition: 0.2s;
+        /* BARRE HORIZONTALE DES BOUTIQUES */
+
+        .shops-section {
+            padding: 48px 2% 20px;
         }
 
-        .bouton-secondaire:hover {
-            background: #f8f1e8;
-        }
-
-        /* AVANTAGES */
-
-        .avantages {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 20px;
-            padding: 35px 8%;
-            background: white;
-        }
-
-        .avantage {
+        .shops-heading {
             text-align: center;
-            padding: 15px;
+            margin-bottom: 25px;
         }
 
-        .avantage-icone {
-            font-size: 28px;
+        .shops-label {
+            color: #bd984e;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 4px;
+            text-transform: uppercase;
             margin-bottom: 10px;
         }
 
-        .avantage h3 {
-            font-size: 16px;
-            margin-bottom: 7px;
+        .shops-title {
+            color: #ffffff;
+            font-family: 'Playfair Display', serif;
+            font-size: 29px;
+            font-weight: 400;
         }
 
-        .avantage p {
-            color: #888;
+        .shops-list {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+            overflow-x: auto;
+            padding: 8px 3px 18px;
+            scrollbar-width: thin;
+            scrollbar-color: #bd984e #1c1c1c;
+        }
+
+        .shop-pill {
+            flex: 0 0 auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 11px;
+            padding: 14px 23px;
+            border: 1px solid #444444;
+            border-radius: 30px;
+            color: #eeeeee;
+            background: #1c1c1c;
+            font-size: 12px;
+            font-weight: 600;
+            transition: .3s;
+            white-space: nowrap;
+        }
+
+        .shop-pill:hover {
+            color: #111111;
+            background: #bd984e;
+            border-color: #bd984e;
+            transform: translateY(-3px);
+        }
+
+        .shop-icon {
+            color: #bd984e;
+            font-size: 16px;
+            transition: .3s;
+        }
+
+        .shop-pill:hover .shop-icon {
+            color: #111111;
+        }
+
+        .shop-count {
+            color: #999999;
+            font-size: 10px;
+            font-weight: 400;
+        }
+
+        .shop-pill:hover .shop-count {
+            color: #333333;
+        }
+
+        .no-shops {
+            text-align: center;
+            color: #999999;
             font-size: 13px;
+            padding: 15px;
+        }
+
+        /* INTRODUCTION */
+
+        .intro {
+            text-align: center;
+            padding: 75px 20px 65px;
+        }
+
+        .intro-label {
+            color: #bd984e;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            margin-bottom: 18px;
+        }
+
+        .intro h2, .section-title {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(34px, 4vw, 48px);
+            font-weight: 400;
+            color: #ffffff;
+        }
+
+        .intro p {
+            color: #b7b7b7;
+            font-size: 14px;
+            line-height: 1.8;
+            margin-top: 17px;
         }
 
         /* PRODUITS */
 
-        .section {
-            padding: 75px 8%;
+        .products-section {
+            max-width: 1450px;
+            margin: auto;
+            padding: 35px 2% 100px;
         }
 
-        .section-titre {
-            margin-bottom: 35px;
+        .section-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: end;
+            gap: 25px;
+            margin-bottom: 38px;
         }
 
-        .section-titre h2 {
-            font-size: 30px;
-            margin-bottom: 10px;
+        .section-label {
+            color: #bd984e;
+            font-size: 10px;
+            letter-spacing: 3px;
+            font-weight: 700;
+            text-transform: uppercase;
+            margin-bottom: 13px;
         }
 
-        .section-titre p {
-            color: #777;
-            line-height: 1.6;
+        .section-subtitle {
+            color: #b7b7b7;
+            font-size: 13px;
+            margin-top: 12px;
         }
 
-        .produits {
+        .search-form {
+            display: flex;
+            width: min(390px, 100%);
+            border-bottom: 1px solid #bd984e;
+        }
+
+        .search-form input {
+            flex: 1;
+            min-width: 0;
+            border: 0;
+            outline: 0;
+            background: transparent;
+            color: #ffffff;
+            padding: 13px 5px;
+            font-family: inherit;
+            font-size: 13px;
+        }
+
+        .search-form input::placeholder { color: #999999; }
+
+        .search-form button {
+            border: 0;
+            background: transparent;
+            cursor: pointer;
+            color: #bd984e;
+            font-weight: 700;
+            padding: 0 10px;
+        }
+
+        .category-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 30px 0 38px;
+        }
+
+        .category-pill {
+            border: 1px solid #444444;
+            color: #dddddd;
+            padding: 11px 20px;
+            font-size: 11px;
+            border-radius: 30px;
+            transition: .25s;
+        }
+
+        .category-pill:hover,
+        .category-pill.active {
+            background: #bd984e;
+            border-color: #bd984e;
+            color: #111111;
+        }
+
+        .products-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+            grid-template-columns: repeat(4, minmax(0, 1fr));
             gap: 25px;
         }
 
-        .produit-card {
-            background: white;
-            border-radius: 13px;
+        .product-card {
+            background: #1c1c1c;
+            border: 1px solid #303030;
             overflow: hidden;
-            box-shadow: 0 4px 18px #00000009;
-            transition: transform 0.25s, box-shadow 0.25s;
+            border-radius: 7px;
+            transition: .3s;
         }
 
-        .produit-card:hover {
+        .product-card:hover {
             transform: translateY(-6px);
-            box-shadow: 0 10px 25px #00000012;
+            border-color: #bd984e;
+            box-shadow: 0 18px 40px rgba(0,0,0,.4);
         }
 
-        .produit-image {
+        .product-image-wrap {
+            height: 290px;
+            overflow: hidden;
+            background: #252525;
+        }
+
+        .product-image {
             width: 100%;
-            height: 240px;
+            height: 100%;
             object-fit: cover;
-            display: block;
-            background: #f0e7da;
+            transition: transform .6s;
         }
 
-        .image-vide {
-            height: 240px;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            background: #f0e7da;
-            font-size: 55px;
+        .product-card:hover .product-image {
+            transform: scale(1.05);
         }
 
-        .produit-info {
-            padding: 20px;
+        .product-placeholder {
+            height: 100%;
+            display: grid;
+            place-items: center;
+            color: #bd984e;
+            font-size: 45px;
         }
 
-        .produit-info h3 {
-            font-size: 18px;
+        .product-info { padding: 21px; }
+
+        .product-category {
+            color: #bd984e;
+            font-size: 10px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-bottom: 11px;
+        }
+
+        .product-name {
+            font-family: 'Playfair Display', serif;
+            font-size: 20px;
+            font-weight: 500;
+            color: #ffffff;
             margin-bottom: 10px;
         }
 
-        /* CATEGORIE DU PRODUIT */
-
-        .categorie-nom {
-            display: inline-block;
-            background: #f3eadf;
-            color: #79552e;
-            padding: 6px 12px;
-            border-radius: 20px;
+        .product-description {
+            color: #b7b7b7;
             font-size: 12px;
-            font-weight: bold;
-            margin-bottom: 12px;
+            line-height: 1.7;
+            min-height: 40px;
+            margin-bottom: 15px;
         }
 
-        .description {
-            color: #777;
-            font-size: 14px;
-            margin-bottom: 14px;
-            line-height: 1.5;
+        .product-price {
+            color: #bd984e;
+            font-size: 19px;
+            font-weight: 700;
+            margin-bottom: 8px;
         }
 
-        .prix {
-            color: #9b713f;
-            font-size: 22px;
-            font-weight: bold;
-            margin-bottom: 12px;
+        .product-shop {
+            color: #aaaaaa;
+            font-size: 11px;
+            margin-bottom: 18px;
         }
 
-        .boutique-nom {
-            color: #888;
-            font-size: 13px;
-            margin-bottom: 17px;
-        }
-
-        .ajouter-panier {
-            width: 100%;
-            padding: 13px;
-            background: #29251f;
-            color: white;
-            border: none;
-            border-radius: 7px;
-            font-size: 14px;
-            font-weight: bold;
-            cursor: pointer;
-            transition: 0.2s;
-        }
-
-        .ajouter-panier:hover {
-            background: #9b713f;
-        }
-
-        .ajouter-panier:disabled {
-            background: #999;
-            cursor: not-allowed;
-        }
-
-        .acheter-connexion {
+        .product-link,
+        .product-add,
+        .product-login {
             display: block;
+            width: 100%;
             text-align: center;
-            background: #9b713f;
-            color: white;
-            padding: 13px;
-            border-radius: 7px;
-            font-size: 14px;
-            font-weight: bold;
-        }
-
-        .acheter-connexion:hover {
-            background: #76532d;
-        }
-
-        /* RECHERCHE */
-
-        .recherche {
-            display: flex;
-            gap: 10px;
-            max-width: 600px;
-            margin: 0 auto;
-            flex-wrap: wrap;
-            justify-content: center;
-        }
-
-        .recherche input {
-            flex: 1;
-            min-width: 200px;
-            padding: 15px;
-            border: 1px solid #ddd;
-            border-radius: 7px;
-            font-size: 15px;
-            outline: none;
-        }
-
-        .recherche input:focus {
-            border-color: #9b713f;
-        }
-
-        .recherche button {
-            padding: 15px 23px;
-            background: #9b713f;
-            color: white;
-            border: none;
-            border-radius: 7px;
+            padding: 13px 10px;
+            font-family: inherit;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            border-radius: 5px;
             cursor: pointer;
-            font-weight: bold;
+            transition: .25s;
         }
 
-        .recherche button:hover {
-            background: #76532d;
+        .product-link {
+            color: #bd984e;
+            border: 1px solid #bd984e;
+            margin-bottom: 9px;
+        }
+
+        .product-link:hover {
+            background: #bd984e;
+            color: #111111;
+        }
+
+        .product-add,
+        .product-login {
+            background: #bd984e;
+            color: #111111;
+            border: 1px solid #bd984e;
+        }
+
+        .product-add:hover,
+        .product-login:hover {
+            background: #ffffff;
+            border-color: #ffffff;
+            color: #111111;
+        }
+
+        .product-add:disabled {
+            background: #444444;
+            border-color: #444444;
+            color: #aaaaaa;
+            cursor: not-allowed;
         }
 
         /* MESSAGES */
 
-        .message {
-            padding: 15px;
-            margin-bottom: 25px;
-            border-radius: 7px;
-            background: #e4f3e5;
-            color: #256029;
+        .alert {
+            padding: 15px 20px;
+            margin-bottom: 20px;
+            background: #202b21;
+            border: 1px solid #3c7042;
+            color: #a9e3af;
+            font-size: 13px;
+            border-radius: 5px;
         }
 
-        .erreur {
-            background: #fdecea;
-            color: #a12622;
+        .alert.error {
+            background: #301c1c;
+            border-color: #713c3c;
+            color: #ffaaaa;
         }
 
-        .vide {
-            background: white;
-            padding: 55px 20px;
+        .empty-state {
             text-align: center;
-            border-radius: 12px;
-            color: #777;
+            padding: 65px 20px;
+            background: #1c1c1c;
+            border: 1px solid #333333;
+            border-radius: 7px;
         }
 
-        .vide-icone {
-            font-size: 50px;
-            margin-bottom: 15px;
+        .empty-state h3 {
+            font-family: 'Playfair Display', serif;
+            font-size: 27px;
+            color: #ffffff;
+            margin-bottom: 12px;
+        }
+
+        .empty-state p {
+            color: #b7b7b7;
+            font-size: 13px;
         }
 
         /* PIED DE PAGE */
 
-        footer {
-            background: #29251f;
+        .site-footer {
+            background: #1c1c1c;
+            border: 1px solid #333333;
             color: white;
-            padding: 50px 8% 25px;
-            margin-top: 30px;
+            padding: 55px 6% 30px;
+            text-align: center;
+            border-radius: 9px;
         }
 
-        .footer-contenu {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-            gap: 30px;
-            flex-wrap: wrap;
-            margin-bottom: 35px;
-        }
-
-        .footer-logo {
-            font-size: 23px;
-            color: #d5ae7d;
-            font-weight: bold;
+        .footer-brand {
+            font-family: 'Playfair Display', serif;
+            color: #bd984e;
+            font-size: 29px;
+            letter-spacing: 3px;
             margin-bottom: 12px;
         }
 
-        footer p {
-            color: #ccc;
-            line-height: 1.7;
-            font-size: 14px;
+        .site-footer p {
+            color: #b7b7b7;
+            font-size: 12px;
+            line-height: 1.8;
         }
 
-        .footer-liens {
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-        }
-
-        .footer-liens a {
-            color: #ddd;
-            font-size: 14px;
-        }
-
-        .footer-liens a:hover {
-            color: #d5ae7d;
-        }
-
-        .copyright {
+        .footer-bottom {
             border-top: 1px solid #ffffff20;
-            padding-top: 22px;
-            text-align: center;
-            font-size: 13px;
+            margin-top: 30px;
+            padding-top: 20px;
+            color: #888888;
+            font-size: 10px;
         }
 
-        /* TELEPHONE */
+        /* TABLETTE ET MOBILE */
+
+        @media (max-width: 1000px) {
+            .products-grid { grid-template-columns: repeat(3, 1fr); }
+            .hero { min-height: 720px; }
+            .nav-left, .nav-right { gap: 18px; }
+        }
 
         @media (max-width: 700px) {
-            header {
-                padding: 18px 5%;
-                flex-direction: column;
-            }
-
-            nav {
-                justify-content: center;
-                gap: 15px;
-            }
+            .page-wrapper { padding: 15px; }
 
             .hero {
-                padding: 70px 6%;
+                min-height: 690px;
+                border: none;
+                background-position: 62% center;
             }
 
-            .hero h1 {
-                font-size: 32px;
+            .hero-nav {
+                min-height: 85px;
+                grid-template-columns: 1fr auto;
+                padding: 15px 18px;
             }
 
-            .hero p {
-                font-size: 15px;
+            .brand {
+                font-size: 23px !important;
+                grid-column: 1;
             }
 
-            .avantages {
-                grid-template-columns: 1fr;
-                gap: 5px;
+            .nav-left { display: none; }
+
+            .nav-right {
+                gap: 10px;
+                grid-column: 2;
             }
 
-            .section {
-                padding: 50px 5%;
+            .nav-right a { font-size: 10px; }
+
+            .hero-content {
+                padding: 95px 22px 110px;
+                background: linear-gradient(90deg, rgba(15,13,12,.7), transparent);
             }
 
-            .section-titre h2 {
-                font-size: 25px;
+            .hero-content h1 {
+                font-size: 43px;
+                letter-spacing: -1.5px;
             }
 
-            .footer-contenu {
+            .hero-description { font-size: 14px; }
+
+            .shops-section { padding: 35px 0 10px; }
+            .shops-title { font-size: 25px; }
+            .shop-pill { padding: 12px 17px; }
+
+            .section-top {
+                align-items: flex-start;
                 flex-direction: column;
             }
+
+            .search-form { width: 100%; }
+
+            .products-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 12px;
+            }
+
+            .product-image-wrap { height: 190px; }
+            .product-info { padding: 13px; }
+            .product-name { font-size: 17px; }
+            .product-description { font-size: 11px; }
+            .product-price { font-size: 17px; }
+
+            .intro { padding: 65px 15px 40px; }
+            .products-section { padding: 25px 1% 65px; }
+        }
+
+        @media (max-width: 390px) {
+            .products-grid { grid-template-columns: 1fr; }
+            .product-image-wrap { height: 260px; }
         }
     </style>
 </head>
 
 <body>
+<div class="page-wrapper">
 
-<header>
+    <section class="hero">
 
-    <a href="{{ route('accueil') }}" class="logo">
-        MA MARKETPLACE
-    </a>
+        <nav class="hero-nav">
+            <div class="nav-left">
+                <a href="{{ route('accueil') }}">Accueil</a>
+                <a href="#produits">Collections</a>
+            </div>
 
-    <nav>
-        <a href="{{ route('accueil') }}">Accueil</a>
-        <a href="#produits">Produits</a>
-
-        @auth
-            <a href="{{ route('dashboard') }}">Mon espace</a>
-
-            <a href="{{ route('panier.index') }}" class="panier-lien">
-                🛒 Mon panier
-            </a>
-        @else
-            <a href="{{ route('login') }}">Connexion</a>
-
-            <a href="{{ route('register') }}" class="connexion">
-                Créer un compte
-            </a>
-        @endauth
-    </nav>
-
-</header>
-
-
-<!-- BANNIERE PRINCIPALE -->
-
-<section class="hero">
-
-    <div class="hero-contenu">
-
-        <div class="hero-petit-titre">
-            BIENVENUE SUR MA MARKETPLACE
-        </div>
-
-        <h1>
-            Découvrez plusieurs boutiques
-            <span>au même endroit.</span>
-        </h1>
-
-        <p>
-            Retrouvez vos produits préférés, découvrez de nouveaux commerçants
-            et faites vos achats simplement sur une seule plateforme.
-        </p>
-
-        <div class="hero-boutons">
-
-            <a href="#produits" class="bouton-principal">
-                Découvrir les produits
+            <a href="{{ route('accueil') }}" class="brand">
+                MA MARKETPLACE
             </a>
 
-            @guest
-                <a href="{{ route('register') }}" class="bouton-secondaire">
-                    Créer un compte
+            <div class="nav-right">
+                <a href="#categories">Catégories</a>
+                <a href="{{ route('panier.index') }}">Panier</a>
+
+                @auth
+                    <a href="{{ route('dashboard') }}">Mon espace</a>
+                @else
+                    <a href="{{ route('login') }}">Connexion</a>
+                @endauth
+            </div>
+        </nav>
+
+        <div class="hero-content">
+            <div class="hero-text">
+
+                <div class="hero-kicker">L'élégance du shopping</div>
+
+                <h1>
+                    Élevez votre style,<br>
+                    adoptez <span>l'élégance.</span>
+                </h1>
+
+                <p class="hero-description">
+                    Découvrez une sélection de produits et de boutiques
+                    réunis au même endroit. Trouvez vos coups de cœur et
+                    profitez d'une nouvelle expérience shopping sur
+                    MA MARKETPLACE.
+                </p>
+
+                <a href="#produits" class="hero-button">
+                    Découvrir la collection <span>→</span>
                 </a>
-            @endguest
-
+            </div>
         </div>
 
-    </div>
+        <div class="hero-bottom">
+            MA MARKETPLACE — L'élégance du shopping
+        </div>
 
-</section>
-
-
-<!-- AVANTAGES -->
-
-<section class="avantages">
-
-    <div class="avantage">
-        <div class="avantage-icone">🏪</div>
-        <h3>Plusieurs boutiques</h3>
-        <p>Découvrez différents commerçants au même endroit.</p>
-    </div>
-
-    <div class="avantage">
-        <div class="avantage-icone">🛍️</div>
-        <h3>Achats faciles</h3>
-        <p>Retrouvez vos produits et ajoutez-les à votre panier.</p>
-    </div>
-
-    <div class="avantage">
-        <div class="avantage-icone">🤝</div>
-        <h3>Commerçants partenaires</h3>
-        <p>Découvrez les produits proposés par nos vendeurs.</p>
-    </div>
-
-</section>
+    </section>
 
 
-<!-- PRODUITS -->
+    <!-- BOUTIQUES : BARRE HORIZONTALE -->
 
-<section class="section" id="produits">
+    <section class="shops-section">
 
-    <div class="section-titre">
+        <div class="shops-heading">
+            <div class="shops-label">Nos partenaires</div>
+            <h2 class="shops-title">Découvrez nos boutiques</h2>
+        </div>
 
-        <h2>Nos produits</h2>
+        @if(isset($boutiques) && $boutiques->isNotEmpty())
 
+            <div class="shops-list">
+
+                @foreach($boutiques as $boutique)
+
+                    @if($boutique->slug)
+
+                        <a
+                            href="{{ route('boutiques.show', $boutique->slug) }}"
+                            class="shop-pill"
+                        >
+                            <span class="shop-icon">✦</span>
+
+                            <span>{{ $boutique->nom }}</span>
+
+                            <span class="shop-count">
+                                {{ $boutique->produits_count }}
+                                {{ $boutique->produits_count > 1 ? 'produits' : 'produit' }}
+                            </span>
+                        </a>
+
+                    @else
+
+                        <span class="shop-pill">
+                            <span class="shop-icon">✦</span>
+                            <span>{{ $boutique->nom }}</span>
+                        </span>
+
+                    @endif
+
+                @endforeach
+
+            </div>
+
+        @else
+
+            <p class="no-shops">
+                Nos boutiques partenaires arrivent bientôt.
+            </p>
+
+        @endif
+
+    </section>
+
+
+    <!-- INTRODUCTION -->
+
+    <section class="intro">
+        <div class="intro-label">L'univers MA MARKETPLACE</div>
+        <h2>Le goût des belles découvertes.</h2>
         <p>
-            Découvrez les produits proposés par nos commerçants.
+            Plusieurs boutiques, une seule destination.
+            Découvrez les produits de nos commerçants partenaires.
         </p>
+    </section>
+
+
+    <!-- PRODUITS -->
+
+    <section class="products-section" id="produits">
+
+        <div class="section-top">
+            <div>
+                <div class="section-label">Notre sélection</div>
+                <h2 class="section-title">Les collections</h2>
+                <p class="section-subtitle">
+                    Découvrez les produits proposés par nos boutiques.
+                </p>
+            </div>
+
+            <form action="{{ route('accueil') }}" method="GET" class="search-form">
+                <input
+                    type="text"
+                    name="recherche"
+                    placeholder="Rechercher un produit..."
+                    value="{{ request('recherche') }}"
+                >
+
+                @if(request('categorie'))
+                    <input type="hidden" name="categorie" value="{{ request('categorie') }}">
+                @endif
+
+                <button type="submit">Rechercher →</button>
+            </form>
+        </div>
 
         @if(request('recherche'))
-            <p style="margin-top: 15px;">
+            <p style="font-size:13px; margin-bottom:20px; color:#b7b7b7;">
                 Résultats pour :
-                <strong>{{ request('recherche') }}</strong>
-
-                <a href="{{ route('accueil') }}"
-                   style="color:#9b713f; margin-left:10px;">
-                    Voir tous les produits
+                <strong style="color:#ffffff;">{{ request('recherche') }}</strong>
+                <a href="{{ route('accueil') }}" style="color:#bd984e; margin-left:10px;">
+                    Effacer la recherche
                 </a>
             </p>
         @endif
 
-    </div>
+        @if(session('success'))
+            <div class="alert">{{ session('success') }}</div>
+        @endif
 
+        @if(session('erreur'))
+            <div class="alert error">{{ session('erreur') }}</div>
+        @endif
 
-    @if(session('success'))
-        <div class="message">
-            {{ session('success') }}
-        </div>
-    @endif
+        <div class="category-list" id="categories">
 
-    @if(session('erreur'))
-        <div class="message erreur">
-            {{ session('erreur') }}
-        </div>
-    @endif
-
-
-    <!-- BARRE DE RECHERCHE -->
-
-    <form action="{{ route('accueil') }}" method="GET" class="recherche">
-
-        <input
-            type="text"
-            name="recherche"
-            placeholder="Rechercher un produit..."
-            value="{{ request('recherche') }}"
-        >
-
-        <button type="submit">
-            🔍 Rechercher
-        </button>
-
-    </form>
-     <!-- FILTRE PAR CATEGORIE -->
-
-<div class="categories-section">
-
-    <h3>Explorer par catégorie</h3>
-
-    <div class="categories-boutons">
-
-        <a href="{{ route('accueil') }}"
-           class="categorie-bouton {{ !$categorieId ? 'active' : '' }}">
-            Toutes les catégories
-        </a>
-
-        @foreach($categories as $categorie)
-
-            <a href="{{ route('accueil', [
-                'categorie' => $categorie->id,
-                'recherche' => request('recherche')
-            ]) }}"
-               class="categorie-bouton {{ $categorieId == $categorie->id ? 'active' : '' }}">
-
-                {{ $categorie->nom }}
-
+            <a
+                href="{{ route('accueil', ['recherche' => request('recherche')]) }}"
+                class="category-pill {{ !$categorieId ? 'active' : '' }}"
+            >
+                Toutes les catégories
             </a>
 
-        @endforeach
-
-    </div>
-
-</div>
-
-    <div style="height: 35px;"></div>
-
-
-    @if($produits->isNotEmpty())
-
-        <div class="produits">
-
-            @foreach($produits as $produit)
-
-                <div class="produit-card">
-
-                    @if($produit->image)
-
-                        <img
-                            src="{{ asset('storage/' . $produit->image) }}"
-                            alt="{{ $produit->nom }}"
-                            class="produit-image"
-                        >
-
-                    @else
-
-                        <div class="image-vide">
-                            📦
-                        </div>
-
-                    @endif
-
-
-                    <div class="produit-info">
-
-                        <h3>{{ $produit->nom }}</h3>
-                        <a href="{{ route('produits.show', $produit->id) }}"
-   class="voir-produit">
-    Voir le produit →
-</a>
-
-                        @if($produit->categorie)
-                            <div class="categorie-nom">
-                                🗂️ {{ $produit->categorie->nom }}
-                            </div>
-                        @else
-                            <div class="categorie-nom">
-                                🗂️ Non classé
-                            </div>
-                        @endif
-
-                        <p class="description">
-                            {{ $produit->description ?: 'Découvrez ce produit dans notre marketplace.' }}
-                        </p>
-
-                        <div class="prix">
-                            {{ number_format((float) $produit->prix, 2, ',', ' ') }} €
-                        </div>
-
-                        <div class="boutique-nom">
-                            🏪 {{ $produit->boutique->nom ?? 'Boutique partenaire' }}
-                        </div>
-
-
-                        @auth
-
-                            <form
-                                action="{{ route('panier.ajouter', $produit->id) }}"
-                                method="POST"
-                            >
-
-                                @csrf
-
-                                <button
-                                    type="submit"
-                                    class="ajouter-panier"
-                                    @if($produit->stock < 1) disabled @endif
-                                >
-
-                                    @if($produit->stock > 0)
-                                        🛒 Ajouter au panier
-                                    @else
-                                        Rupture de stock
-                                    @endif
-
-                                </button>
-
-                            </form>
-
-                        @else
-
-                            <a
-                                href="{{ route('login') }}"
-                                class="acheter-connexion"
-                            >
-                                Connecte-toi pour acheter
-                            </a>
-
-                        @endauth
-
-                    </div>
-
-                </div>
-
+            @foreach($categories as $categorie)
+                <a
+                    href="{{ route('accueil', [
+                        'categorie' => $categorie->id,
+                        'recherche' => request('recherche')
+                    ]) }}"
+                    class="category-pill {{ $categorieId == $categorie->id ? 'active' : '' }}"
+                >
+                    {{ $categorie->nom }}
+                </a>
             @endforeach
 
         </div>
 
-    @else
+        @if($produits->isNotEmpty())
 
-        <div class="vide">
+            <div class="products-grid">
 
-            <div class="vide-icone">
-                🛍️
+                @foreach($produits as $produit)
+
+                    <article class="product-card">
+
+                        <div class="product-image-wrap">
+
+                            @if($produit->image)
+
+                                <img
+                                    src="{{ asset('storage/' . $produit->image) }}"
+                                    alt="{{ $produit->nom }}"
+                                    class="product-image"
+                                >
+
+                            @else
+
+                                <div class="product-placeholder">◇</div>
+
+                            @endif
+
+                        </div>
+
+                        <div class="product-info">
+
+                            <div class="product-category">
+                                {{ $produit->categorie->nom ?? 'Collection' }}
+                            </div>
+
+                            <h3 class="product-name">
+                                {{ $produit->nom }}
+                            </h3>
+
+                            <p class="product-description">
+                                {{ $produit->description ?: 'Découvrez ce produit dans notre marketplace.' }}
+                            </p>
+
+                            <div class="product-price">
+                                {{ number_format((float) $produit->prix, 2, ',', ' ') }} €
+                            </div>
+
+                            <div class="product-shop">
+                                Boutique : {{ $produit->boutique->nom ?? 'Boutique partenaire' }}
+                            </div>
+
+                            <a
+                                href="{{ route('produits.show', $produit->id) }}"
+                                class="product-link"
+                            >
+                                Découvrir le produit
+                            </a>
+
+                            @auth
+
+                                <form
+                                    action="{{ route('panier.ajouter', $produit->id) }}"
+                                    method="POST"
+                                >
+                                    @csrf
+
+                                    <button
+                                        type="submit"
+                                        class="product-add"
+                                        @if($produit->stock < 1) disabled @endif
+                                    >
+                                        @if($produit->stock > 0)
+                                            Ajouter au panier
+                                        @else
+                                            Rupture de stock
+                                        @endif
+                                    </button>
+                                </form>
+
+                            @else
+
+                                <a
+                                    href="{{ route('login') }}"
+                                    class="product-login"
+                                >
+                                    Se connecter pour acheter
+                                </a>
+
+                            @endauth
+
+                        </div>
+
+                    </article>
+
+                @endforeach
+
             </div>
 
-            <h3>Aucun produit trouvé</h3>
+        @else
 
-            <p style="margin-top: 10px;">
-                Essaie avec un autre nom de produit.
-            </p>
+            <div class="empty-state">
+                <h3>Aucun produit trouvé</h3>
 
+                <p>
+                    Essaie avec un autre nom de produit ou une autre catégorie.
+                </p>
+
+                <a
+                    href="{{ route('accueil') }}"
+                    class="product-link"
+                    style="max-width:220px; margin:25px auto 0;"
+                >
+                    Voir tous les produits
+                </a>
+            </div>
+
+        @endif
+
+    </section>
+
+
+    <!-- PIED DE PAGE -->
+
+    <footer class="site-footer">
+
+        <div class="footer-brand">MA MARKETPLACE</div>
+
+        <p>
+            L'élégance du shopping.<br>
+            Découvrez, explorez et commandez auprès de nos boutiques partenaires.
+        </p>
+
+        <div class="footer-bottom">
+            © {{ date('Y') }} MA MARKETPLACE — Tous droits réservés.
         </div>
 
-    @endif
+    </footer>
 
-</section>
-
-
-<!-- PIED DE PAGE -->
-
-<footer>
-
-    <div class="footer-contenu">
-
-        <div class="footer-description">
-            <div class="footer-logo">🏪 MA MARKETPLACE</div>
-
-            <p>
-                Toutes vos boutiques au même endroit.<br>
-                Découvrez, choisissez et commandez facilement.
-            </p>
-        </div>
-
-        <div class="footer-liens">
-            <strong>Navigation</strong>
-
-            <a href="{{ route('accueil') }}">Accueil</a>
-            <a href="{{ route('accueil') }}#produits">Nos produits</a>
-
-            @auth
-                <a href="{{ route('dashboard') }}">Mon espace</a>
-                <a href="{{ route('panier.index') }}">Mon panier</a>
-                <a href="{{ route('commandes.index') }}">Mes commandes</a>
-            @else
-                <a href="{{ route('login') }}">Connexion</a>
-                <a href="{{ route('register') }}">Créer un compte</a>
-            @endauth
-        </div>
-
-        <div class="footer-liens">
-            <strong>Notre marketplace</strong>
-
-            <a href="{{ route('accueil') }}#produits">Découvrir les produits</a>
-
-            @auth
-                <a href="{{ route('commercant.demande') }}">Devenir commerçant</a>
-            @else
-                <a href="{{ route('register') }}">Rejoindre la marketplace</a>
-            @endauth
-        </div>
-
-    </div>
-
-    <div class="copyright">
-        © {{ date('Y') }} MA MARKETPLACE - Tous droits réservés.
-    </div>
-
-</footer>
-
+</div>
 </body>
 </html>

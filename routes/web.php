@@ -1,9 +1,12 @@
 <?php
-use App\Http\Controllers\LivraisonController;
+
 use Illuminate\Support\Facades\Route;
+
 use App\Models\Produit;
 use App\Models\Categorie;
+use App\Models\Boutique;
 
+use App\Http\Controllers\LivraisonController;
 use App\Http\Controllers\AvisController as AvisClientController;
 use App\Http\Controllers\ProduitDetailController;
 use App\Http\Controllers\ProfileController;
@@ -41,9 +44,24 @@ Route::get('/', function () {
     $recherche = request('recherche');
     $categorieId = request('categorie');
 
+    // CATÉGORIES
+
     $categories = Categorie::where('active', true)
         ->orderBy('nom')
         ->get();
+
+    // BOUTIQUES POSSÉDANT DES PRODUITS ACTIFS
+
+    $boutiques = Boutique::whereHas('produits', function ($query) {
+        $query->where('actif', true);
+    })
+        ->withCount(['produits' => function ($query) {
+            $query->where('actif', true);
+        }])
+        ->orderBy('nom')
+        ->get();
+
+    // PRODUITS
 
     $produits = Produit::with(['boutique', 'categorie'])
         ->where('actif', true)
@@ -66,10 +84,31 @@ Route::get('/', function () {
         'produits',
         'recherche',
         'categories',
-        'categorieId'
+        'categorieId',
+        'boutiques'
     ));
 
 })->name('accueil');
+
+
+// ========================================
+// VITRINE PUBLIQUE D'UNE BOUTIQUE
+// ========================================
+
+Route::get('/boutique/{boutique:slug}', function (Boutique $boutique) {
+
+    $produits = $boutique->produits()
+        ->with('categorie')
+        ->where('actif', true)
+        ->latest()
+        ->get();
+
+    return view('boutique.show', compact(
+        'boutique',
+        'produits'
+    ));
+
+})->name('boutiques.show');
 
 
 // ========================================
@@ -163,7 +202,8 @@ Route::middleware(['auth'])->group(function () {
         ->name('commandes.show');
 
     Route::post('/commandes/{commande}/confirmer-livraison', [LivraisonController::class, 'confirmerClient'])
-    ->name('commandes.confirmer-livraison');
+        ->name('commandes.confirmer-livraison');
+
 
     // ========================================
     // PAIEMENT CLIENT
