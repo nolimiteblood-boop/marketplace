@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -7,6 +6,10 @@
 
     <title>{{ $produit->nom }} - MA MARKETPLACE</title>
 
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500&display=swap" rel="stylesheet">
+
     <style>
         * {
             margin: 0;
@@ -14,349 +17,572 @@
             box-sizing: border-box;
         }
 
+        html {
+            scroll-behavior: smooth;
+        }
+
         body {
-            font-family: Arial, sans-serif;
-            background: #faf8f5;
-            color: #29251f;
+            font-family: 'DM Sans', sans-serif;
+            background: #111111;
+            color: #ffffff;
         }
 
         a {
             text-decoration: none;
         }
 
+        button, input, select, textarea {
+            font-family: inherit;
+        }
+
+        :root {
+            --gold: #bd984e;
+            --black: #111111;
+            --card: #1c1c1c;
+            --muted: #aaaaaa;
+            --border: #333333;
+        }
+
+        /* NAVIGATION */
+
         header {
-            background: white;
-            padding: 20px 8%;
+            min-height: 90px;
+            padding: 20px 6%;
+            background: #151515;
+            border-bottom: 1px solid #292929;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            box-shadow: 0 2px 15px #00000008;
+            gap: 25px;
         }
 
         .logo {
-            color: #9b713f;
-            font-size: 24px;
-            font-weight: bold;
+            color: var(--gold);
+            font-family: 'Playfair Display', serif;
+            font-size: 29px;
+            letter-spacing: 2px;
+            white-space: nowrap;
         }
 
         nav {
             display: flex;
-            gap: 20px;
+            gap: 30px;
             align-items: center;
         }
 
         nav a {
-            color: #38332d;
+            color: #eeeeee;
+            font-size: 13px;
+            transition: .3s;
         }
 
-        .panier {
-            background: #29251f;
-            color: white;
-            padding: 12px 18px;
-            border-radius: 7px;
+        nav a:hover {
+            color: var(--gold);
         }
+
+        nav .panier {
+            padding: 12px 20px;
+            background: var(--gold);
+            color: #111111;
+            font-weight: 700;
+        }
+
+        /* CONTENEUR */
 
         .conteneur {
-            max-width: 1150px;
-            margin: 50px auto;
-            padding: 0 20px;
+            max-width: 1450px;
+            margin: 0 auto;
+            padding: 45px 4%;
         }
 
         .retour {
             display: inline-block;
-            color: #9b713f;
-            margin-bottom: 25px;
-            font-weight: bold;
+            color: var(--gold);
+            margin-bottom: 30px;
+            font-size: 13px;
+            font-weight: 600;
+            transition: .3s;
         }
+
+        .retour:hover {
+            color: white;
+        }
+
+        /* MESSAGES */
+
+        .message-avis {
+            margin: 15px 0;
+            padding: 15px 18px;
+            background: #252116;
+            border: 1px solid #725c32;
+            color: #e4c47d;
+            font-size: 13px;
+            line-height: 1.7;
+        }
+
+        /* FICHE PRODUIT */
 
         .fiche {
             display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 45px;
-            background: white;
+            grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+            gap: 65px;
             padding: 35px;
-            border-radius: 15px;
-            box-shadow: 0 4px 20px #00000008;
+            background: var(--card);
+            border: 1px solid var(--border);
+        }
+
+        .image-conteneur {
+            width: 100%;
+            min-width: 0;
         }
 
         .image-principale {
+            display: block;
             width: 100%;
-            height: 450px;
+            height: 560px;
             object-fit: contain;
-            background: #f5f0e8;
-            border-radius: 12px;
+            background: #252525;
         }
 
         .image-vide {
             width: 100%;
-            height: 450px;
+            height: 560px;
             display: flex;
             align-items: center;
             justify-content: center;
-            background: #f5f0e8;
-            border-radius: 12px;
+            background: #252525;
+            color: var(--gold);
             font-size: 90px;
         }
 
+        .informations {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            min-width: 0;
+        }
+
         .categorie {
-            display: inline-block;
-            background: #f3eadf;
-            color: #79552e;
-            padding: 8px 14px;
-            border-radius: 20px;
-            font-size: 13px;
-            font-weight: bold;
-            margin-bottom: 18px;
+            display: inline-flex;
+            align-self: flex-start;
+            padding: 9px 15px;
+            border: 1px solid #6f5930;
+            color: var(--gold);
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-bottom: 25px;
         }
 
         .informations h1 {
-            font-size: 32px;
-            margin-bottom: 20px;
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(32px, 4vw, 48px);
+            font-weight: 400;
+            line-height: 1.2;
+            color: white;
         }
 
         .prix {
-            color: #9b713f;
-            font-size: 30px;
-            font-weight: bold;
+            color: var(--gold);
+            font-size: 32px;
+            font-weight: 700;
             margin: 25px 0;
         }
 
         .description {
-            color: #666;
-            line-height: 1.8;
-            margin-bottom: 25px;
+            color: #b7b7b7;
+            font-size: 14px;
+            line-height: 1.9;
+            margin-bottom: 30px;
             white-space: pre-line;
         }
 
         .detail {
-            margin-bottom: 14px;
-            color: #555;
+            margin-bottom: 17px;
+            color: #bbbbbb;
+            font-size: 13px;
         }
 
         .detail strong {
-            color: #29251f;
+            color: white;
+            margin-right: 5px;
         }
 
         .ajouter {
             display: block;
             width: 100%;
             margin-top: 30px;
-            padding: 16px;
-            background: #9b713f;
-            color: white;
-            border: none;
-            border-radius: 8px;
-            font-size: 16px;
-            font-weight: bold;
+            padding: 17px;
+            background: var(--gold);
+            color: #111111;
+            border: 1px solid var(--gold);
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
             cursor: pointer;
+            transition: .3s;
         }
 
         .ajouter:hover {
-            background: #76532d;
+            background: white;
+            border-color: white;
+        }
+
+        .acheter-maintenant {
+            display: block;
+            width: 100%;
+            margin-top: 12px;
+            padding: 17px;
+            background: transparent;
+            color: var(--gold);
+            border: 1px solid var(--gold);
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            text-align: center;
+            cursor: pointer;
+            transition: .3s;
+        }
+
+        .acheter-maintenant:hover {
+            background: white;
+            color: #111111;
+            border-color: white;
+        }
+
+        .acheter-maintenant:disabled {
+            background: #444444;
+            border-color: #444444;
+            color: #aaaaaa;
+            cursor: not-allowed;
         }
 
         .ajouter:disabled {
-            background: #999;
+            background: #444444;
+            border-color: #444444;
+            color: #aaaaaa;
             cursor: not-allowed;
         }
 
         .connexion {
             display: block;
             margin-top: 30px;
-            padding: 16px;
+            padding: 17px;
             text-align: center;
-            background: #29251f;
-            color: white;
-            border-radius: 8px;
-            font-weight: bold;
+            background: transparent;
+            color: var(--gold);
+            border: 1px solid var(--gold);
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            transition: .3s;
+        }
+
+        .connexion:hover {
+            background: var(--gold);
+            color: #111111;
         }
 
         .boutique {
-            margin-top: 25px;
-            padding: 18px;
-            background: #faf8f5;
-            border-radius: 8px;
+            margin-top: 30px;
+            padding: 22px;
+            background: #242424;
+            border-left: 2px solid var(--gold);
+        }
+
+        .boutique strong {
+            color: var(--gold);
+            font-size: 13px;
         }
 
         .boutique p {
-            margin-top: 8px;
-            color: #777;
+            margin-top: 10px;
+            color: #aaaaaa;
+            font-size: 12px;
+            line-height: 1.8;
         }
 
-        /* SECTION AVIS */
+        /* AVIS CLIENTS */
 
         .section-avis {
-            margin-top: 50px;
-            padding: 30px;
-            background: white;
-            border-radius: 15px;
-            box-shadow: 0 4px 20px #00000008;
+            margin-top: 65px;
+            padding: 35px;
+            background: var(--card);
+            border: 1px solid var(--border);
         }
 
-        .section-avis h2 {
-            font-size: 27px;
-            margin-bottom: 20px;
-        }
-
-        .note-moyenne {
-            font-size: 25px;
-            color: #9b713f;
-            font-weight: bold;
+        .section-avis h2,
+        .similaires h2 {
+            font-family: 'Playfair Display', serif;
+            font-size: 34px;
+            font-weight: 400;
             margin-bottom: 25px;
         }
 
+        .note-moyenne {
+            color: var(--gold);
+            font-size: 27px;
+            font-weight: 700;
+            margin-bottom: 30px;
+        }
+
         .etoiles {
-            color: #e5a323;
-            font-size: 22px;
-            letter-spacing: 2px;
+            color: var(--gold);
+            font-size: 21px;
+            letter-spacing: 3px;
         }
 
         .avis-carte {
-            padding: 20px 0;
-            border-bottom: 1px solid #eee;
+            padding: 22px 0;
+            border-bottom: 1px solid #383838;
+        }
+
+        .avis-carte strong {
+            color: white;
+            font-size: 14px;
         }
 
         .avis-carte p {
-            margin-top: 10px;
-            line-height: 1.6;
-            color: #666;
+            margin: 12px 0;
+            line-height: 1.8;
+            color: #b7b7b7;
+            font-size: 13px;
         }
 
         .form-avis {
-            margin-top: 30px;
-            padding: 25px;
-            background: #faf8f5;
-            border-radius: 10px;
+            margin-top: 35px;
+            padding: 28px;
+            background: #242424;
+            border: 1px solid #383838;
         }
 
         .form-avis h3 {
+            font-family: 'Playfair Display', serif;
+            font-size: 25px;
+            font-weight: 400;
             margin-bottom: 12px;
+        }
+
+        .form-avis > p {
+            color: #aaaaaa;
+            font-size: 12px;
+            line-height: 1.8;
         }
 
         .form-avis label {
             display: block;
-            font-weight: bold;
-            margin-top: 15px;
+            color: white;
+            font-size: 13px;
+            font-weight: 600;
+            margin-top: 20px;
         }
 
         .form-avis select,
         .form-avis textarea {
+            display: block;
             width: 100%;
-            padding: 12px;
-            margin: 10px 0;
-            border: 1px solid #ddd;
-            border-radius: 7px;
-            font-family: Arial, sans-serif;
+            padding: 14px;
+            margin-top: 10px;
+            background: #151515;
+            border: 1px solid #444444;
+            color: white;
+            font-size: 13px;
+            outline: none;
+        }
+
+        .form-avis select:focus,
+        .form-avis textarea:focus {
+            border-color: var(--gold);
         }
 
         .form-avis textarea {
-            min-height: 120px;
+            min-height: 130px;
             resize: vertical;
         }
 
         .form-avis button {
-            padding: 13px 22px;
-            background: #9b713f;
-            color: white;
-            border: none;
-            border-radius: 7px;
+            padding: 15px 25px;
+            margin-top: 18px;
+            background: var(--gold);
+            color: #111111;
+            border: 1px solid var(--gold);
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
             cursor: pointer;
-            font-weight: bold;
-            margin-top: 10px;
+            transition: .3s;
         }
 
         .form-avis button:hover {
-            background: #76532d;
+            background: white;
+            border-color: white;
         }
 
-        .message-avis {
-            margin: 15px 0;
-            padding: 12px;
-            border-radius: 7px;
-            background: #f3eadf;
-            color: #79552e;
+        .connexion-avis {
+            color: var(--gold);
+            font-weight: 700;
         }
+
+        /* PRODUITS SIMILAIRES */
 
         .similaires {
-            margin-top: 65px;
-        }
-
-        .similaires h2 {
-            font-size: 27px;
-            margin-bottom: 25px;
+            margin-top: 75px;
         }
 
         .grille {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-            gap: 22px;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 23px;
         }
 
         .carte {
-            background: white;
-            border-radius: 12px;
+            background: var(--card);
+            border: 1px solid var(--border);
             overflow: hidden;
-            box-shadow: 0 4px 15px #00000008;
-            color: #29251f;
-            transition: 0.2s;
+            color: white;
+            transition: .3s;
         }
 
         .carte:hover {
             transform: translateY(-5px);
+            border-color: var(--gold);
         }
 
         .carte img {
+            display: block;
             width: 100%;
-            height: 190px;
+            height: 250px;
             object-fit: cover;
-            background: #f5f0e8;
+            background: #252525;
+        }
+
+        .carte .image-vide {
+            height: 250px;
+            font-size: 50px;
         }
 
         .carte-info {
-            padding: 15px;
+            padding: 20px;
         }
 
         .carte-info h3 {
-            margin-bottom: 10px;
-            font-size: 16px;
+            color: white;
+            font-family: 'Playfair Display', serif;
+            font-size: 19px;
+            font-weight: 400;
+            margin-bottom: 13px;
         }
 
         .carte-prix {
-            color: #9b713f;
-            font-weight: bold;
-            font-size: 19px;
+            color: var(--gold);
+            font-weight: 700;
+            font-size: 18px;
         }
 
+        /* PIED DE PAGE */
+
         footer {
-            background: #29251f;
-            color: white;
+            background: #191919;
+            color: #888888;
             text-align: center;
-            padding: 30px;
-            margin-top: 70px;
+            padding: 35px 20px;
+            margin-top: 75px;
+            border-top: 1px solid #333333;
+            font-size: 11px;
+            letter-spacing: 1px;
+        }
+
+        /* RESPONSIVE */
+
+        @media(max-width: 900px) {
+            .fiche {
+                gap: 30px;
+                padding: 25px;
+            }
+
+            .image-principale,
+            .image-vide {
+                height: 430px;
+            }
         }
 
         @media(max-width: 750px) {
             header {
                 flex-direction: column;
                 gap: 18px;
+                padding: 22px 5%;
+            }
+
+            .logo {
+                font-size: 24px;
+            }
+
+            nav {
+                gap: 20px;
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+
+            .conteneur {
+                padding: 30px 4%;
             }
 
             .fiche {
                 grid-template-columns: 1fr;
                 padding: 20px;
+                gap: 30px;
             }
 
             .image-principale,
             .image-vide {
-                height: 300px;
+                height: 360px;
             }
 
             .informations h1 {
-                font-size: 25px;
+                font-size: 32px;
             }
 
             .section-avis {
+                padding: 22px;
+            }
+
+            .form-avis {
                 padding: 20px;
+            }
+
+            .section-avis h2,
+            .similaires h2 {
+                font-size: 29px;
+            }
+        }
+
+        @media(max-width: 420px) {
+            .image-principale,
+            .image-vide {
+                height: 290px;
+            }
+
+            .grille {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 12px;
+            }
+
+            .carte img,
+            .carte .image-vide {
+                height: 175px;
+            }
+
+            .carte-info {
+                padding: 13px;
+            }
+
+            .carte-info h3 {
+                font-size: 16px;
             }
         }
     </style>
@@ -414,7 +640,7 @@
 
     <div class="fiche">
 
-        <div>
+        <div class="image-conteneur">
 
             @if($produit->image)
 
@@ -437,7 +663,7 @@
         <div class="informations">
 
             <div class="categorie">
-                🗂️ {{ $produit->categorie->nom ?? 'Non classé' }}
+                {{ $produit->categorie->nom ?? 'Non classé' }}
             </div>
 
             <h1>{{ $produit->nom }}</h1>
@@ -483,6 +709,25 @@
 
                 </form>
 
+                <form
+                    action="{{ route('panier.acheter-direct', $produit->id) }}"
+                    method="POST"
+                >
+                    @csrf
+
+                    <button
+                        type="submit"
+                        class="acheter-maintenant"
+                        @if($produit->stock < 1) disabled @endif
+                    >
+                        @if($produit->stock > 0)
+                            Acheter maintenant
+                        @else
+                            Rupture de stock
+                        @endif
+                    </button>
+                </form>
+
             @else
 
                 <a href="{{ route('login') }}" class="connexion">
@@ -506,7 +751,7 @@
 
     </div>
 
-    <!-- SECTION DES AVIS -->
+    <!-- AVIS CLIENTS -->
 
     <section class="section-avis">
 
@@ -518,13 +763,11 @@
 
             <span class="etoiles">★</span>
 
-            <span style="font-size:15px;color:#777;">
+            <span style="font-size:14px;color:#999;font-weight:400;">
                 ({{ $totalAvis }} avis)
             </span>
 
         </div>
-
-        <!-- LISTE DES AVIS -->
 
         @forelse($produit->avisValides as $avis)
 
@@ -546,7 +789,7 @@
                     {{ $avis->commentaire ?: 'Aucun commentaire.' }}
                 </p>
 
-                <small style="color:#999;">
+                <small style="color:#888;">
                     {{ $avis->created_at->format('d/m/Y') }}
                 </small>
 
@@ -554,14 +797,14 @@
 
         @empty
 
-            <p>
+            <p style="color:#aaaaaa;font-size:13px;">
                 Aucun avis pour le moment.
                 Sois le premier à donner ton avis !
             </p>
 
         @endforelse
 
-        <!-- FORMULAIRE POUR LAISSER UN AVIS -->
+        <!-- FORMULAIRE AVIS -->
 
         @auth
 
@@ -632,8 +875,8 @@
 
         @else
 
-            <p>
-                <a href="{{ route('login') }}" style="color:#9b713f;font-weight:bold;">
+            <p style="color:#aaaaaa;font-size:13px;">
+                <a href="{{ route('login') }}" class="connexion-avis">
                     Connecte-toi
                 </a>
                 pour donner ton avis.
@@ -669,7 +912,7 @@
 
                         @else
 
-                            <div class="image-vide" style="height:190px;">
+                            <div class="image-vide">
                                 📦
                             </div>
 
@@ -698,7 +941,7 @@
 </div>
 
 <footer>
-    © {{ date('Y') }} MA MARKETPLACE - Tous droits réservés.
+    © {{ date('Y') }} MA MARKETPLACE — Tous droits réservés.
 </footer>
 
 </body>

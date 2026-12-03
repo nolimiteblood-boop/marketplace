@@ -35,23 +35,23 @@
             background: #111111;
         }
 
-        /* GRANDE BANNIÈRE */
+        /* GRANDE BANNIÈRE AVEC TON IMAGE */
 
         .hero {
             position: relative;
             min-height: 820px;
             overflow: hidden;
             border: none;
-            border-radius: 17px;
+            border-radius: 0;
             background:
                 linear-gradient(
                     90deg,
-                    rgba(12,11,10,.96) 0%,
-                    rgba(12,11,10,.82) 42%,
-                    rgba(12,11,10,.15) 100%
+                    rgba(12,11,10,.88) 0%,
+                    rgba(12,11,10,.60) 42%,
+                    rgba(12,11,10,.12) 100%
                 ),
-                url('https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=2000&q=90')
-                center 35% / cover no-repeat;
+                url('{{ asset('images/fond-marketplace.webp') }}')
+                center 40% / cover no-repeat;
             background-color: #171412;
             color: white;
             display: flex;
@@ -173,7 +173,7 @@
             text-transform: uppercase;
         }
 
-        /* BARRE HORIZONTALE DES BOUTIQUES */
+        /* BOUTIQUES */
 
         .shops-section {
             padding: 48px 2% 20px;
@@ -591,6 +591,7 @@
             .hero {
                 min-height: 690px;
                 border: none;
+                border-radius: 0;
                 background-position: 62% center;
             }
 
@@ -715,8 +716,7 @@
 
     </section>
 
-
-    <!-- BOUTIQUES : BARRE HORIZONTALE -->
+    <!-- BOUTIQUES -->
 
     <section class="shops-section">
 
@@ -738,7 +738,6 @@
                             class="shop-pill"
                         >
                             <span class="shop-icon">✦</span>
-
                             <span>{{ $boutique->nom }}</span>
 
                             <span class="shop-count">
@@ -770,7 +769,6 @@
 
     </section>
 
-
     <!-- INTRODUCTION -->
 
     <section class="intro">
@@ -781,7 +779,6 @@
             Découvrez les produits de nos commerçants partenaires.
         </p>
     </section>
-
 
     <!-- PRODUITS -->
 
@@ -969,7 +966,6 @@
         @endif
 
     </section>
-
 
     <!-- PIED DE PAGE -->
 

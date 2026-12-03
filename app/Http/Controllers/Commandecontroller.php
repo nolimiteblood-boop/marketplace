@@ -112,7 +112,6 @@ class CommandeController extends Controller
             }
 
             // Créer la commande.
-            // Le délai initial de réservation est de 60 minutes.
             $commande = Commande::create([
                 'numero' => 'CMD-' . strtoupper(Str::random(10)),
                 'user_id' => auth()->id(),
@@ -140,7 +139,6 @@ class CommandeController extends Controller
             foreach ($produits as $article) {
                 $produit = $article['produit'];
 
-                // Décrémentation conditionnelle et atomique.
                 $stockModifie = Produit::whereKey($produit->id)
                     ->where('actif', true)
                     ->where('stock', '>=', $article['quantite'])
@@ -185,8 +183,26 @@ class CommandeController extends Controller
             return $commande;
         });
 
-        // Vider le panier après validation de la transaction.
-        session()->forget('panier');
+        /*
+         * Après un achat direct :
+         * restaurer le panier qui existait avant l'achat.
+         */
+        if (session()->get('achat_direct', false)) {
+            $ancienPanier = session()->get(
+                'panier_avant_achat_direct',
+                []
+            );
+
+            session()->put('panier', $ancienPanier);
+
+            session()->forget([
+                'achat_direct',
+                'panier_avant_achat_direct',
+            ]);
+        } else {
+            // Achat classique : vider le panier.
+            session()->forget('panier');
+        }
 
         // Rediriger vers le paiement.
         return redirect()

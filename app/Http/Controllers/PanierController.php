@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Http\Controllers;
 
 use App\Models\Produit;
@@ -51,6 +52,38 @@ class PanierController extends Controller
         session()->put('panier', $panier);
 
         return back()->with('success', 'Produit ajouté au panier !');
+    }
+
+    // Acheter directement un produit
+    public function acheterDirect(Produit $produit)
+    {
+        if (!$produit->actif || $produit->stock < 1) {
+            return back()->with('erreur', 'Ce produit n’est pas disponible.');
+        }
+
+        // Sauvegarder le panier habituel une seule fois.
+        if (!session()->get('achat_direct', false)) {
+            session()->put(
+                'panier_avant_achat_direct',
+                session()->get('panier', [])
+            );
+        }
+
+        // Préparer un panier contenant uniquement ce produit.
+        session()->put('achat_direct', true);
+
+        session()->put('panier', [
+            $produit->id => [
+                'id' => $produit->id,
+                'nom' => $produit->nom,
+                'prix' => (float) $produit->prix,
+                'quantite' => 1,
+                'image' => $produit->image,
+                'stock' => $produit->stock,
+            ],
+        ]);
+
+        return redirect()->route('commandes.create');
     }
 
     // Modifier la quantité

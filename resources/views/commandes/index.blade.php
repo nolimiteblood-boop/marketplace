@@ -3,10 +3,10 @@
 
     <x-slot name="header">
         <div>
-            <p style="font-size:11px;letter-spacing:2px;color:#9b713f;font-weight:bold;">
+            <p style="font-size:11px;letter-spacing:2px;color:#bd984e;font-weight:bold;">
                 MA MARKETPLACE
             </p>
-            <h2 style="font-size:22px;font-weight:bold;color:#29251f;">
+            <h2 class="font-semibold text-xl leading-tight" style="color:#ffffff;">
                 🛍️ Mes commandes
             </h2>
         </div>
@@ -14,9 +14,10 @@
 
     <style>
         .commandes-page {
-            background: #faf8f5;
+            background: #111111;
             min-height: 80vh;
             padding: 35px 15px 60px;
+            color: #ffffff;
         }
 
         .commandes-container {
@@ -25,8 +26,9 @@
         }
 
         .commandes-intro {
-            background: linear-gradient(120deg, #f3eadf, #e8d5bd);
+            background: linear-gradient(120deg, #29251f, #3a3023);
             padding: 30px;
+            border: 1px solid #55452e;
             border-radius: 14px;
             margin-bottom: 25px;
         }
@@ -34,28 +36,29 @@
         .commandes-intro h1 {
             font-size: 27px;
             font-weight: bold;
-            color: #29251f;
+            color: #ffffff;
             margin-bottom: 8px;
         }
 
         .commandes-intro p {
-            color: #625442;
+            color: #cccccc;
         }
 
         .message-success {
-            background: #e4f3e5;
-            color: #256029;
+            background: #173d29;
+            color: #8ee0a9;
             padding: 15px;
             border-radius: 8px;
             margin-bottom: 22px;
         }
 
         .commande-card {
-            background: white;
+            background: #1c1c1c;
             padding: 25px;
             margin-bottom: 22px;
+            border: 1px solid #383838;
             border-radius: 13px;
-            box-shadow: 0 4px 18px #00000009;
+            box-shadow: 0 4px 18px #00000030;
         }
 
         .commande-entete {
@@ -64,7 +67,7 @@
             align-items: center;
             gap: 15px;
             flex-wrap: wrap;
-            border-bottom: 1px solid #eee7df;
+            border-bottom: 1px solid #383838;
             padding-bottom: 18px;
             margin-bottom: 18px;
         }
@@ -72,11 +75,11 @@
         .commande-entete h2 {
             font-size: 20px;
             font-weight: bold;
-            color: #29251f;
+            color: #ffffff;
         }
 
         .commande-date {
-            color: #888;
+            color: #aaaaaa;
             font-size: 14px;
             margin-top: 5px;
         }
@@ -85,8 +88,9 @@
             display: inline-block;
             padding: 8px 13px;
             border-radius: 20px;
-            background: #f3eadf;
-            color: #76532d;
+            background: #3a3023;
+            color: #e5bd72;
+            border: 1px solid #725a34;
             font-size: 13px;
             font-weight: bold;
         }
@@ -94,7 +98,7 @@
         .commande-card h3 {
             font-size: 16px;
             font-weight: bold;
-            color: #29251f;
+            color: #ffffff;
             margin-bottom: 12px;
         }
 
@@ -103,14 +107,14 @@
             justify-content: space-between;
             gap: 15px;
             padding: 13px 0;
-            border-bottom: 1px solid #f0ece7;
-            color: #625442;
+            border-bottom: 1px solid #333333;
+            color: #cccccc;
             flex-wrap: wrap;
         }
 
         .produit-nom {
             font-weight: bold;
-            color: #29251f;
+            color: #ffffff;
         }
 
         .commande-total {
@@ -124,20 +128,20 @@
 
         .commande-total span:first-child {
             font-weight: bold;
-            color: #625442;
+            color: #cccccc;
         }
 
         .commande-total strong {
             font-size: 23px;
-            color: #9b713f;
+            color: #bd984e;
         }
 
         .bouton-details {
             display: inline-block;
             margin-top: 18px;
             padding: 12px 18px;
-            background: #29251f;
-            color: white;
+            background: #bd984e;
+            color: #111111;
             text-decoration: none;
             border-radius: 7px;
             font-weight: bold;
@@ -145,15 +149,16 @@
         }
 
         .bouton-details:hover {
-            background: #9b713f;
+            background: #ffffff;
+            color: #111111;
         }
 
         .commandes-vides {
-            background: white;
+            background: #1c1c1c;
             padding: 55px 20px;
             text-align: center;
+            border: 1px solid #383838;
             border-radius: 13px;
-            box-shadow: 0 4px 18px #00000008;
         }
 
         .commandes-vides .icone {
@@ -164,19 +169,19 @@
         .commandes-vides h2 {
             font-size: 21px;
             font-weight: bold;
-            color: #29251f;
+            color: #ffffff;
             margin-bottom: 10px;
         }
 
         .commandes-vides p {
-            color: #888;
+            color: #aaaaaa;
             margin-bottom: 20px;
         }
 
         .bouton-decouvrir {
             display: inline-block;
-            background: #9b713f;
-            color: white;
+            background: #bd984e;
+            color: #111111;
             padding: 13px 20px;
             border-radius: 7px;
             text-decoration: none;
@@ -184,18 +189,19 @@
         }
 
         .bouton-decouvrir:hover {
-            background: #76532d;
+            background: #ffffff;
         }
 
         .retour-dashboard {
             display: inline-block;
             margin-top: 15px;
-            color: #76532d;
+            color: #bd984e;
             text-decoration: none;
             font-weight: bold;
         }
 
         .retour-dashboard:hover {
+            color: #ffffff;
             text-decoration: underline;
         }
 
@@ -263,13 +269,13 @@
                                     {{ $ligne->produit->nom ?? 'Produit indisponible' }}
                                 </span>
 
-                                <p style="font-size:13px;color:#888;margin-top:5px;">
+                                <p style="font-size:13px;color:#aaaaaa;margin-top:5px;">
                                     Quantité : {{ $ligne->quantite }}
                                 </p>
                             </div>
 
-                            <div>
-                                {{ number_format((float) $ligne->prix_unitaire, 2, ',', ' ') }} €
+                            <div style="color:#bd984e;font-weight:600;">
+                                {{ number_format((float) $ligne->prix_unitaire * $ligne->quantite, 2, ',', ' ') }} €
                             </div>
 
                         </div>

@@ -2,125 +2,166 @@
 <x-app-layout>
 
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-[#44352b] leading-tight">
+        <h2 class="font-semibold text-xl leading-tight" style="color: #bd984e;">
             Paiement de ta commande
         </h2>
     </x-slot>
 
-    <div class="max-w-4xl mx-auto px-4 py-8">
+    <div class="min-h-screen py-10 px-4" style="background: #111111;">
 
-        <div class="bg-white shadow-sm rounded-lg overflow-hidden">
+        <div class="max-w-4xl mx-auto">
 
-            <div class="p-6">
+            <div class="rounded-2xl shadow-xl overflow-hidden"
+                 style="background: #1c1c1c; border: 1px solid #333333;">
 
-                @if(session('success'))
-                    <div class="bg-green-100 text-green-800 p-4 rounded mb-4">
-                        {{ session('success') }}
+                <div class="p-6 sm:p-8">
+
+                    @if(session('success'))
+                        <div class="p-4 rounded-xl mb-5"
+                             style="background: #173d29; color: #8ee0a9;">
+                            {{ session('success') }}
+                        </div>
+                    @endif
+
+                    @if(session('error'))
+                        <div class="p-4 rounded-xl mb-5"
+                             style="background: #481f1f; color: #ffaaaa;">
+                            {{ session('error') }}
+                        </div>
+                    @endif
+
+                    <h1 class="text-2xl font-bold mb-6" style="color: #ffffff;">
+                        Récapitulatif de la commande
+                    </h1>
+
+                    <div class="rounded-xl p-5 mb-6"
+                         style="background: #252525; border: 1px solid #3a3a3a;">
+
+                        <p class="mb-3" style="color: #cccccc;">
+                            <strong style="color: #bd984e;">Numéro :</strong>
+                            {{ $commande->numero }}
+                        </p>
+
+                        <p class="mb-3" style="color: #cccccc;">
+                            <strong style="color: #bd984e;">Date :</strong>
+                            {{ $commande->created_at->format('d/m/Y à H:i') }}
+                        </p>
+
+                        <p style="color: #cccccc;">
+                            <strong style="color: #bd984e;">Montant total :</strong>
+                            {{ number_format($commande->total, 2, ',', ' ') }} €
+                        </p>
                     </div>
-                @endif
 
-                @if(session('error'))
-                    <div class="bg-red-100 text-red-800 p-4 rounded mb-4">
-                        {{ session('error') }}
+                    <h2 class="text-lg font-bold mb-4" style="color: #ffffff;">
+                        Produits commandés
+                    </h2>
+
+                    <div class="space-y-3 mb-6">
+
+                        @foreach($commande->lignes as $ligne)
+                            <div class="flex justify-between items-center gap-4 p-4 rounded-xl"
+                                 style="background: #252525; border: 1px solid #333333;">
+
+                                <div>
+                                    <p class="font-semibold" style="color: #ffffff;">
+                                        {{ $ligne->produit->nom ?? 'Produit' }}
+                                    </p>
+
+                                    <p class="text-sm mt-1" style="color: #aaaaaa;">
+                                        Quantité : {{ $ligne->quantite }}
+                                    </p>
+                                </div>
+
+                                <span class="font-bold whitespace-nowrap" style="color: #bd984e;">
+                                    {{ number_format($ligne->prix_unitaire * $ligne->quantite, 2, ',', ' ') }} €
+                                </span>
+
+                            </div>
+                        @endforeach
+
                     </div>
-                @endif
 
-                <h3 class="text-lg font-bold text-[#44352b] mb-4">
-                    Récapitulatif de la commande
-                </h3>
+                    <div class="rounded-xl p-5 mb-6"
+                         style="background: #252525; border: 1px solid #bd984e;">
 
-                <p class="mb-2">
-                    <strong>Numéro :</strong> {{ $commande->numero }}
-                </p>
+                        <div class="flex justify-between items-center gap-4">
+                            <span class="text-lg font-bold" style="color: #ffffff;">
+                                Total à payer
+                            </span>
 
-                <p class="mb-2">
-                    <strong>Date :</strong>
-                    {{ $commande->created_at->format('d/m/Y à H:i') }}
-                </p>
-
-                <p class="mb-4">
-                    <strong>Montant total :</strong>
-                    {{ number_format($commande->total, 2, ',', ' ') }} €
-                </p>
-
-                <hr class="my-4">
-
-                <h3 class="font-bold mb-4">Produits commandés</h3>
-
-                @foreach($commande->lignes as $ligne)
-                    <div class="flex justify-between gap-4 mb-3">
-                        <span>
-                            {{ $ligne->produit->nom ?? 'Produit' }}
-                            × {{ $ligne->quantite }}
-                        </span>
-
-                        <span class="font-medium">
-                            {{ number_format($ligne->prix_unitaire * $ligne->quantite, 2, ',', ' ') }} €
-                        </span>
-                    </div>
-                @endforeach
-
-                <hr class="my-4">
-
-                <div class="flex justify-between text-lg font-bold mb-6">
-                    <span>Total à payer</span>
-                    <span>
-                        {{ number_format($commande->total, 2, ',', ' ') }} €
-                    </span>
-                </div>
-
-                @if($commande->statut_paiement === 'en_attente')
-
-                    @if(config('services.stripe.secret'))
-
-                        <div class="bg-blue-100 text-blue-800 p-4 rounded mb-4">
-                            Tu vas être redirigé vers la page de paiement sécurisé Stripe.
+                            <span class="text-2xl font-bold" style="color: #bd984e;">
+                                {{ number_format($commande->total, 2, ',', ' ') }} €
+                            </span>
                         </div>
 
-                        <form action="{{ route('paiements.checkout', $commande) }}"
-                              method="POST">
-                            @csrf
+                    </div>
 
-                            <button type="submit"
-                                    class="w-full bg-[#76533b] hover:bg-[#44352b] text-white font-bold py-3 px-4 rounded">
-                                Confirmer et payer
+                    @if($commande->statut_paiement === 'en_attente')
+
+                        @if(config('services.stripe.secret'))
+
+                            <div class="p-4 rounded-xl mb-5"
+                                 style="background: #252d38; color: #c5d9f0;">
+                                Tu vas être redirigé vers la page de paiement sécurisée Stripe.
+                            </div>
+
+                            <form action="{{ route('paiements.checkout', $commande) }}"
+                                  method="POST">
+                                @csrf
+
+                                <button type="submit"
+                                        class="w-full font-bold py-4 px-4 rounded-xl transition"
+                                        style="background: #bd984e; color: #111111;">
+                                    Confirmer et payer →
+                                </button>
+                            </form>
+
+                        @else
+
+                            <div class="p-4 rounded-xl mb-5"
+                                 style="background: #42351d; color: #f3d58b;">
+                                <strong>Stripe n'est pas encore configuré.</strong>
+                                <p class="mt-1">
+                                    Aucun paiement ne peut être effectué pour le moment.
+                                </p>
+                            </div>
+
+                            <button type="button"
+                                    disabled
+                                    class="w-full font-bold py-4 px-4 rounded-xl cursor-not-allowed"
+                                    style="background: #555555; color: #aaaaaa;">
+                                Paiement bientôt disponible
                             </button>
-                        </form>
+
+                        @endif
+
+                    @elseif($commande->statut_paiement === 'paye')
+
+                        <div class="p-4 rounded-xl"
+                             style="background: #173d29; color: #8ee0a9;">
+                            <strong>✓ Commande déjà payée</strong>
+                            <p class="mt-1">
+                                Le paiement de cette commande a bien été enregistré.
+                            </p>
+                        </div>
 
                     @else
 
-                        <div class="bg-yellow-100 text-yellow-800 p-4 rounded mb-4">
-                            Stripe n'est pas encore configuré.
-                            Aucun paiement ne peut être effectué pour le moment.
+                        <div class="p-4 rounded-xl"
+                             style="background: #42351d; color: #f3d58b;">
+                            Cette commande ne peut plus être payée.
                         </div>
-
-                        <button type="button"
-                                disabled
-                                class="w-full bg-gray-400 text-white font-bold py-3 px-4 rounded cursor-not-allowed">
-                            Paiement bientôt disponible
-                        </button>
 
                     @endif
 
-                @elseif($commande->statut_paiement === 'paye')
+                    <a href="{{ route('commandes.show', $commande) }}"
+                       class="inline-block mt-6 px-5 py-3 rounded-xl font-semibold transition"
+                       style="border: 1px solid #bd984e; color: #bd984e;">
+                        ← Retour à ma commande
+                    </a>
 
-                    <div class="bg-green-100 text-green-800 p-4 rounded">
-                        Cette commande a déjà été payée.
-                    </div>
-
-                @else
-
-                    <div class="bg-yellow-100 text-yellow-800 p-4 rounded">
-                        Cette commande ne peut plus être payée.
-                    </div>
-
-                @endif
-
-                <a href="{{ route('commandes.show', $commande) }}"
-                   class="inline-block mt-5 border border-[#76533b] text-[#76533b] px-4 py-2 rounded hover:bg-[#f5f0e8]">
-                    Retour à ma commande
-                </a>
-
+                </div>
             </div>
         </div>
     </div>

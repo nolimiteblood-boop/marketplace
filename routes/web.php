@@ -184,6 +184,13 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('/panier/supprimer/{id}', [PanierController::class, 'supprimer'])
         ->name('panier.supprimer');
 
+    
+    Route::post(
+    '/panier/acheter-direct/{produit}',
+    [PanierController::class, 'acheterDirect'])        
+        ->name('panier.acheter-direct');
+
+
 
     // ========================================
     // COMMANDES CLIENT
@@ -254,6 +261,8 @@ Route::middleware(['auth'])->group(function () {
                 \App\Http\Controllers\Commercant\CommandeController::class,
                 'show'
             ])->name('commandes.show');
+
+            
 
         });
 
