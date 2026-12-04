@@ -449,6 +449,23 @@
             main table {
                 min-width: 620px;
             }
+
+            main .flex.justify-between {
+                flex-wrap: wrap;
+            }
+
+            main [style*="display:flex; justify-content:space-between; gap:15px;"],
+            main [style*="display:flex; justify-content:space-between; align-items:center; gap:15px;"],
+            main [style*="display:flex; justify-content:space-between; gap:10px;"] {
+                flex-wrap: wrap;
+                align-items: flex-start;
+            }
+
+            main .whitespace-nowrap,
+            main p[style*="white-space:nowrap"],
+            main p[style*="white-space: nowrap"] {
+                white-space: normal !important;
+            }
         }
     </style>
 </head>

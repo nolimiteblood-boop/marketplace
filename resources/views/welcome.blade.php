@@ -732,6 +732,33 @@
             .products-section { padding: 25px 1% 65px; }
         }
 
+        @media (max-width: 480px) {
+            .hero-nav {
+                grid-template-columns: minmax(0, 1fr);
+                gap: 12px;
+                padding: 14px 12px;
+            }
+
+            .brand {
+                grid-column: 1;
+                grid-row: 1;
+                font-size: 21px !important;
+                letter-spacing: 1px;
+            }
+
+            .nav-right {
+                grid-column: 1;
+                grid-row: 2;
+                justify-content: flex-start;
+                gap: 18px;
+            }
+
+            .hero-search {
+                grid-column: 1;
+                grid-row: 3;
+            }
+        }
+
         @media (max-width: 390px) {
             .products-grid { grid-template-columns: 1fr; }
             .product-image-wrap { height: 260px; }
