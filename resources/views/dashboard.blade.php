@@ -10,10 +10,10 @@
 
     <style>
         .dashboard-page {
-            background: #f7f6f3;
+            background: #111111;
             min-height: 100vh;
             padding: 45px 22px 70px;
-            color: #191919;
+            color: #ffffff;
         }
 
         .dashboard-container {
@@ -29,7 +29,7 @@
         }
 
         .dashboard-header h2 {
-            color: #171717;
+            color: #ffffff;
             font-family: 'Playfair Display', Georgia, serif;
             font-size: 25px;
             margin-top: 5px;
@@ -80,8 +80,8 @@
         }
 
         .dashboard-section {
-            background: white;
-            border: 1px solid #eae8e3;
+            background: #202020;
+            border: 1px solid #333333;
             padding: 30px;
             margin-bottom: 25px;
             border-radius: 5px;
@@ -97,8 +97,8 @@
         .section-icon {
             width: 43px;
             height: 43px;
-            background: #f4f0e8;
-            color: #a17b40;
+            background: #332a1b;
+            color: #bd984e;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -111,12 +111,12 @@
             font-family: 'Playfair Display', Georgia, serif;
             font-size: 22px;
             font-weight: 500;
-            color: #191919;
+            color: #ffffff;
             margin: 0;
         }
 
         .section-description {
-            color: #858585;
+            color: #afafaf;
             font-size: 13px;
             margin-bottom: 25px;
         }
@@ -133,9 +133,9 @@
             justify-content: center;
             gap: 8px;
             padding: 13px 20px;
-            background: #191919;
-            border: 1px solid #191919;
-            color: white !important;
+            background: #bd984e;
+            border: 1px solid #bd984e;
+            color: #111111 !important;
             text-decoration: none;
             font-size: 11px;
             font-weight: 700;
@@ -146,32 +146,32 @@
         }
 
         .dashboard-button:hover {
-            background: #b18b4b;
-            border-color: #b18b4b;
-            color: white !important;
+            background: #d6b36a;
+            border-color: #d6b36a;
+            color: #111111 !important;
             transform: translateY(-2px);
         }
 
         .button-gold {
-            background: #b18b4b;
-            border-color: #b18b4b;
+            background: #bd984e;
+            border-color: #bd984e;
         }
 
         .button-outline {
-            background: white;
-            color: #191919 !important;
-            border-color: #d9d5cd;
+            background: #202020;
+            color: #ffffff !important;
+            border-color: #444444;
         }
 
         .button-outline:hover {
-            background: #191919;
-            color: white !important;
-            border-color: #191919;
+            background: #bd984e;
+            color: #111111 !important;
+            border-color: #bd984e;
         }
 
         .admin-section {
-            background: #191919;
-            border-color: #191919;
+            background: #1c1c1c;
+            border-color: #333333;
         }
 
         .admin-section h3 {
@@ -179,46 +179,46 @@
         }
 
         .admin-section .section-description {
-            color: #b9b9b9;
+            color: #afafaf;
         }
 
         .admin-section .section-icon {
-            background: #30291f;
-            color: #d0ad70;
+            background: #332a1b;
+            color: #d6b36a;
         }
 
         .notification-item {
             padding: 18px;
-            border-bottom: 1px solid #eeece8;
-            background: white;
+            border-bottom: 1px solid #333333;
+            background: #202020;
             margin-bottom: 8px;
         }
 
         .notification-item.unread {
-            background: #faf7f0;
-            border-left: 3px solid #b18b4b;
+            background: #292116;
+            border-left: 3px solid #bd984e;
         }
 
         .notification-item strong {
-            color: #222;
+            color: #ffffff;
             font-size: 14px;
         }
 
         .notification-item p {
-            color: #777;
+            color: #afafaf;
             font-size: 13px;
             margin: 7px 0;
         }
 
         .notification-date {
-            color: #999;
+            color: #888888;
             font-size: 11px;
         }
 
         .notification-link {
             display: inline-block;
             margin-top: 10px;
-            color: #a17b40;
+            color: #bd984e;
             font-size: 12px;
             font-weight: 700;
             text-decoration: none;
@@ -229,7 +229,7 @@
         }
 
         .notification-count {
-            background: #b18b4b;
+            background: #bd984e;
             color: white;
             border-radius: 30px;
             padding: 3px 9px;
@@ -244,7 +244,7 @@
         }
 
         .empty-message {
-            color: #999;
+            color: #afafaf;
             font-size: 13px;
             padding: 15px 0;
         }

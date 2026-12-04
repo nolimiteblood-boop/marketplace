@@ -141,7 +141,7 @@
         }
 
         .product-card {
-            background: #1c1c1c;
+            background: #202020;
             border: 1px solid #303030;
             overflow: hidden;
             transition: .3s;
@@ -272,7 +272,7 @@
         .empty-state {
             padding: 65px 20px;
             text-align: center;
-            background: #1c1c1c;
+            background: #202020;
             border: 1px solid #333;
         }
 

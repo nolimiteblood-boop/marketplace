@@ -39,20 +39,14 @@
 
         .hero {
             position: relative;
-            min-height: 820px;
+            min-height: 700px;
             overflow: hidden;
             border: none;
             border-radius: 0;
             background:
-                linear-gradient(
-                    90deg,
-                    rgba(12,11,10,.88) 0%,
-                    rgba(12,11,10,.60) 42%,
-                    rgba(12,11,10,.12) 100%
-                ),
-                url('{{ asset('images/fond-marketplace.webp') }}')
-                center 40% / cover no-repeat;
-            background-color: #171412;
+                radial-gradient(ellipse at 76% 34%, rgba(189,152,78,.30), transparent 31%),
+                linear-gradient(100deg, rgba(12,11,10,.97) 0%, rgba(12,11,10,.78) 44%, rgba(12,11,10,.32) 100%),
+                linear-gradient(145deg, #171412 0%, #332817 55%, #111111 100%);
             color: white;
             display: flex;
             flex-direction: column;
@@ -65,8 +59,9 @@
             min-height: 105px;
             padding: 0 5%;
             display: grid;
-            grid-template-columns: 1fr auto 1fr;
+            grid-template-columns: minmax(100px, 1fr) auto minmax(220px, 320px) minmax(100px, 1fr);
             align-items: center;
+            gap: 20px;
             position: relative;
             z-index: 3;
             border-bottom: 1px solid rgba(255,255,255,.13);
@@ -97,6 +92,42 @@
             letter-spacing: 2px;
             white-space: nowrap;
         }
+
+        .hero-search {
+            display: flex;
+            min-width: 0;
+            height: 44px;
+            border: 1px solid rgba(255,255,255,.2);
+            border-radius: 999px;
+            background: rgba(22,22,22,.86);
+            overflow: hidden;
+        }
+
+        .hero-search input {
+            flex: 1;
+            min-width: 0;
+            padding: 0 16px;
+            border: 0;
+            outline: 0;
+            background: transparent;
+            color: #ffffff;
+            font: inherit;
+            font-size: 12px;
+        }
+
+        .hero-search input::placeholder { color: #afafaf; }
+
+        .hero-search button {
+            width: 48px;
+            border: 0;
+            background: #bd984e;
+            color: #111111;
+            font-size: 20px;
+            cursor: pointer;
+            transition: .2s;
+        }
+
+        .hero-search button:hover { background: #d6b36a; }
 
         /* TEXTE PRINCIPAL */
 
@@ -352,24 +383,44 @@
 
         .category-list {
             display: flex;
-            flex-wrap: wrap;
-            gap: 10px;
+            gap: 14px;
             margin: 30px 0 38px;
+            padding: 2px 2px 12px;
+            overflow-x: auto;
         }
 
         .category-pill {
-            border: 1px solid #444444;
+            display: flex;
+            flex: 0 0 145px;
+            min-height: 118px;
+            flex-direction: column;
+            align-items: flex-start;
+            justify-content: center;
+            gap: 10px;
+            border: 1px solid #333333;
+            border-radius: 11px;
             color: #dddddd;
-            padding: 11px 20px;
+            background: #202020;
+            padding: 15px 17px;
             font-size: 11px;
-            border-radius: 30px;
             transition: .25s;
+        }
+
+        .category-pill::before {
+            content: "✦";
+            color: #bd984e;
+            font-size: 21px;
         }
 
         .category-pill:hover,
         .category-pill.active {
             background: #bd984e;
             border-color: #bd984e;
+            color: #111111;
+        }
+
+        .category-pill:hover::before,
+        .category-pill.active::before {
             color: #111111;
         }
 
@@ -380,7 +431,7 @@
         }
 
         .product-card {
-            background: #1c1c1c;
+            background: #202020;
             border: 1px solid #303030;
             overflow: hidden;
             border-radius: 7px;
@@ -583,6 +634,27 @@
             .products-grid { grid-template-columns: repeat(3, 1fr); }
             .hero { min-height: 720px; }
             .nav-left, .nav-right { gap: 18px; }
+            .hero-nav {
+                grid-template-columns: minmax(0, 1fr) auto minmax(180px, 220px) minmax(0, 1fr);
+                gap: 12px;
+            }
+            .nav-left, .nav-right { gap: 12px; }
+            .hero-nav a { font-size: 11px; }
+        }
+
+        @media (max-width: 800px) and (min-width: 701px) {
+            .hero-nav {
+                grid-template-columns: auto minmax(160px, 1fr) auto;
+            }
+
+            .nav-left { display: none; }
+
+            .hero-search {
+                grid-column: 2;
+                grid-row: 1;
+            }
+
+            .nav-right { grid-column: 3; }
         }
 
         @media (max-width: 700px) {
@@ -609,11 +681,18 @@
             .nav-left { display: none; }
 
             .nav-right {
-                gap: 10px;
+                gap: 14px;
                 grid-column: 2;
             }
 
             .nav-right a { font-size: 10px; }
+            .nav-right a[href="#categories"] { display: none; }
+
+            .hero-search {
+                grid-column: 1 / -1;
+                grid-row: 2;
+                width: 100%;
+            }
 
             .hero-content {
                 padding: 95px 22px 110px;
@@ -674,6 +753,22 @@
             <a href="{{ route('accueil') }}" class="brand">
                 MA MARKETPLACE
             </a>
+
+            <form action="{{ route('accueil') }}" method="GET" class="hero-search">
+                <input
+                    type="search"
+                    name="recherche"
+                    value="{{ $recherche }}"
+                    placeholder="Rechercher un produit..."
+                    aria-label="Rechercher un produit"
+                >
+
+                @if($categorieId)
+                    <input type="hidden" name="categorie" value="{{ $categorieId }}">
+                @endif
+
+                <button type="submit" aria-label="Lancer la recherche">⌕</button>
+            </form>
 
             <div class="nav-right">
                 <a href="#categories">Catégories</a>

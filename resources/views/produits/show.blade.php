@@ -38,7 +38,7 @@
         :root {
             --gold: #bd984e;
             --black: #111111;
-            --card: #1c1c1c;
+            --card: #202020;
             --muted: #aaaaaa;
             --border: #333333;
         }

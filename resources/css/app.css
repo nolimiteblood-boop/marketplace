@@ -2,26 +2,37 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Style général */
+:root {
+    color-scheme: dark;
+    --ma-background: #111111;
+    --ma-surface: #1c1c1c;
+    --ma-card: #202020;
+    --ma-text: #ffffff;
+    --ma-muted: #afafaf;
+    --ma-gold: #bd984e;
+    --ma-gold-hover: #d6b36a;
+    --ma-border: #333333;
+}
+
 @layer base {
     body {
-        background-color: #f5f0e8;
-        color: #44352b;
+        background-color: var(--ma-background);
+        color: var(--ma-text);
         font-family: 'Figtree', sans-serif;
     }
 
     h1, h2, h3, h4 {
-        color: #44352b;
+        color: var(--ma-text);
     }
 
     input, select, textarea {
-        border-color: #d8c8b6 !important;
-        border-radius: 8px !important;
+        border-color: var(--ma-border) !important;
+        border-radius: 10px !important;
     }
 
     input:focus, select:focus, textarea:focus {
-        border-color: #76533b !important;
-        --tw-ring-color: #76533b !important;
+        border-color: var(--ma-gold) !important;
+        --tw-ring-color: var(--ma-gold) !important;
     }
 
     button {
@@ -29,17 +40,25 @@
     }
 }
 
-/* Composants réutilisables */
 @layer components {
     .bouton-principal {
-        @apply bg-[#76533b] text-white font-semibold px-5 py-3 rounded-lg;
+        @apply text-[#111111] font-semibold px-5 py-3 rounded-lg;
+        background-color: var(--ma-gold);
     }
 
     .bouton-principal:hover {
-        @apply bg-[#44352b];
+        background-color: var(--ma-gold-hover);
     }
 
     .carte-marketplace {
-        @apply bg-white rounded-2xl shadow-sm border border-[#e8ded0];
+        @apply rounded-2xl shadow-sm;
+        background-color: var(--ma-card);
+        border: 1px solid var(--ma-border);
     }
+}
+
+body.ma-guest-layout {
+    min-height: 100vh;
+    background: var(--ma-background);
+    color: var(--ma-text);
 }

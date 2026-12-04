@@ -12,31 +12,97 @@
     <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700&display=swap" rel="stylesheet" />
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <style>
+        body.ma-guest-layout {
+            background: #111111 !important;
+            color: #ffffff;
+        }
+
+        .ma-guest-page {
+            background:
+                radial-gradient(ellipse at top, #292116 0, #111111 48rem) !important;
+            color: #ffffff;
+        }
+
+        .ma-guest-brand {
+            color: #bd984e !important;
+        }
+
+        .ma-guest-card {
+            background: #202020 !important;
+            border: 1px solid #333333;
+            box-shadow: 0 24px 70px #00000055 !important;
+        }
+
+        .ma-guest-page h2,
+        .ma-guest-page label,
+        .ma-guest-page .text-\[\#44352b\] {
+            color: #ffffff !important;
+        }
+
+        .ma-guest-page p,
+        .ma-guest-page .text-gray-500,
+        .ma-guest-page .text-gray-600 {
+            color: #afafaf !important;
+        }
+
+        .ma-guest-page a,
+        .ma-guest-page .text-\[\#9b713f\] {
+            color: #bd984e !important;
+        }
+
+        .ma-guest-page input:not([type="checkbox"]) {
+            background: #151515 !important;
+            border-color: #333333 !important;
+            color: #ffffff !important;
+        }
+
+        .ma-guest-page input::placeholder {
+            color: #afafaf !important;
+        }
+
+        .ma-guest-page input[type="checkbox"] {
+            accent-color: #bd984e;
+        }
+
+        .ma-guest-page button[type="submit"] {
+            background: #bd984e !important;
+            color: #111111 !important;
+        }
+
+        .ma-guest-page button[type="submit"]:hover {
+            background: #d6b36a !important;
+        }
+
+        .ma-guest-page .border-gray-200 {
+            border-color: #333333 !important;
+        }
+    </style>
 </head>
 
-<body class="font-sans antialiased bg-[#f5f0e8] text-[#44352b]">
+<body class="ma-guest-layout font-sans antialiased">
 
-    <div class="min-h-screen flex flex-col items-center justify-center px-4 py-10">
+    <div class="min-h-screen flex flex-col items-center justify-center px-4 py-10 ma-guest-page">
 
         <!-- Logo et accueil -->
         <div class="mb-8 text-center">
             <a href="{{ route('accueil') }}" class="inline-block">
                 <div class="text-4xl mb-2">🏪</div>
 
-                <h1 class="text-2xl font-bold text-[#76533b]">
+                <h1 class="text-2xl font-bold ma-guest-brand">
                     MA MARKETPLACE
                 </h1>
             </a>
 
-            <p class="text-sm text-[#806d5c] mt-2">
+            <p class="text-sm mt-2">
                 Votre marketplace, vos commerces, vos envies.
             </p>
         </div>
 
         <!-- Carte principale -->
-        <div class="w-full sm:max-w-md bg-white shadow-xl rounded-2xl border border-[#e8ded0] overflow-hidden">
+        <div class="w-full sm:max-w-md shadow-xl rounded-2xl overflow-hidden ma-guest-card">
 
-            <div class="h-2 bg-[#76533b]"></div>
+            <div class="h-1 bg-[#bd984e]"></div>
 
             <div class="px-6 py-8 sm:px-8">
                 {{ $slot }}
@@ -47,13 +113,13 @@
         <!-- Retour à l'accueil -->
         <div class="mt-6 text-center">
             <a href="{{ route('accueil') }}"
-               class="text-sm font-semibold text-[#76533b] hover:text-[#44352b]">
+               class="text-sm font-semibold">
                 ← Retour à l'accueil
             </a>
         </div>
 
         <!-- Copyright -->
-        <p class="text-xs text-[#8b7968] mt-6">
+        <p class="text-xs mt-6">
             © {{ date('Y') }} Ma Marketplace. Tous droits réservés.
         </p>
 

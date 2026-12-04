@@ -108,6 +108,71 @@
                 padding: 15px;
             }
         }
+
+        body {
+            background: #111111;
+            color: #ffffff;
+            font-family: 'Figtree', Arial, sans-serif;
+        }
+
+        h1,
+        .carte h3 {
+            color: #ffffff;
+        }
+
+        .retour {
+            color: #bd984e;
+        }
+
+        .message {
+            background: #173d29;
+            border: 1px solid #285a3b;
+            color: #8ee0a9;
+        }
+
+        .carte,
+        .vide {
+            background: #202020;
+            border: 1px solid #333333;
+            color: #ffffff;
+            box-shadow: 0 16px 38px #00000030;
+        }
+
+        .carte p:not(.etoiles) {
+            color: #afafaf;
+        }
+
+        .etoiles {
+            color: #bd984e;
+        }
+
+        .valide {
+            background: #173d29;
+            color: #8ee0a9;
+        }
+
+        .masque {
+            background: #481f1f;
+            color: #ffaaaa;
+        }
+
+        .bouton-statut {
+            background: #bd984e;
+            color: #111111;
+        }
+
+        .bouton-statut:hover {
+            background: #d6b36a;
+        }
+
+        .bouton-supprimer {
+            background: #592a28;
+            color: #ffd1ce;
+        }
+
+        .bouton-supprimer:hover {
+            background: #743431;
+        }
     </style>
 </head>
 

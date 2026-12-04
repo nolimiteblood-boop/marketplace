@@ -19,9 +19,12 @@
         :root {
             --ma-black: #111111;
             --ma-dark: #1c1c1c;
+            --ma-card: #202020;
             --ma-gold: #bd984e;
+            --ma-gold-hover: #d6b36a;
             --ma-white: #ffffff;
-            --ma-border: #353535;
+            --ma-muted: #afafaf;
+            --ma-border: #333333;
         }
 
         html, body {
@@ -60,13 +63,15 @@
         main .bg-white,
         main .card,
         main .dashboard-section,
-        main .notification-item {
-            background: var(--ma-dark) !important;
+        main .notification-item,
+        main .categories-card,
+        main .category-card,
+        main .formulaire {
+            background: var(--ma-card) !important;
             color: var(--ma-white) !important;
             border-color: var(--ma-border) !important;
         }
 
-        /* Textes */
         main h1,
         main h2,
         main h3,
@@ -86,10 +91,9 @@
         main .text-gray-700,
         main .text-gray-800,
         main .text-gray-900 {
-            color: #d0d0d0 !important;
+            color: var(--ma-muted) !important;
         }
 
-        /* Liens */
         main a {
             transition: .2s ease;
         }
@@ -99,29 +103,27 @@
         }
 
         main a:hover {
-            color: #e0bd79;
+            color: var(--ma-gold-hover);
         }
 
-        /* Champs de formulaire */
         main input,
         main select,
         main textarea {
-            background: #222222 !important;
+            background: #151515 !important;
             color: white !important;
-            border: 1px solid #444444 !important;
+            border: 1px solid var(--ma-border) !important;
         }
 
         main input::placeholder,
         main textarea::placeholder {
-            color: #999999 !important;
+            color: var(--ma-muted) !important;
         }
 
         main option {
-            background: #222222;
+            background: #151515;
             color: white;
         }
 
-        /* Tableaux */
         main table {
             color: white;
             border-color: var(--ma-border);
@@ -132,16 +134,14 @@
             border-color: var(--ma-border);
         }
 
-        /* Séparateurs */
         main hr {
             border-color: var(--ma-border);
         }
 
-        /* Pied de page */
         .ma-footer {
-            background: #080808;
+            background: #0b0b0b;
             color: white;
-            border-top: 1px solid #333333;
+            border-top: 1px solid var(--ma-border);
             margin-top: 50px;
         }
 
@@ -161,8 +161,294 @@
             margin-top: 20px;
         }
 
+        main .dashboard-page,
+        main .categories-page,
+        main .category-page,
+        main .produits-page,
+        main .ajout-page,
+        main [style*="background:#faf8f5"],
+        main [style*="background: #faf8f5"],
+        main [style*="background:#f5f0e8"],
+        main [style*="background: #f5f0e8"],
+        main [style*="background-color: #f5f0e8"],
+        main [style*="background: #f7f6f3"] {
+            background: var(--ma-black) !important;
+            color: var(--ma-white) !important;
+        }
+
+        main .dashboard-section,
+        main .category-card,
+        main .categories-card,
+        main .produit-card,
+        main .produits-vide,
+        main .formulaire,
+        main [style*="background:white"],
+        main [style*="background: white"],
+        main [style*="background: #fff"],
+        main [style*="background:#fff"] {
+            background: var(--ma-card) !important;
+            color: var(--ma-white) !important;
+            border-color: var(--ma-border) !important;
+        }
+
+        main .produits-intro,
+        main .ajout-intro {
+            background: linear-gradient(120deg, #1c1c1c, #292116) !important;
+            border: 1px solid #55452e;
+        }
+
+        main .produits-intro h1,
+        main .produits-intro p,
+        main .ajout-intro h1,
+        main .ajout-intro p,
+        main .category-title,
+        main .categories-title,
+        main .produits-entete h3,
+        main .produit-contenu h4,
+        main .champ label,
+        main .form-group label,
+        main [style*="color:#44352b"],
+        main [style*="color: #44352b"],
+        main [style*="color:#29251f"],
+        main [style*="color: #29251f"],
+        main [style*="color:#51402c"],
+        main [style*="color: #51402c"],
+        main [class*="text-[#44352b]"],
+        main [class*="text-[#76533b]"],
+        main [class*="text-[#29251f]"] {
+            color: var(--ma-white) !important;
+        }
+
+        main .category-description,
+        main .categories-description,
+        main .section-description,
+        main .produits-intro p,
+        main .ajout-intro p,
+        main .champ .aide,
+        main .form-group .category-description {
+            color: var(--ma-muted) !important;
+        }
+
+        main .dashboard-header span,
+        main .dashboard-header h2,
+        main .dashboard-section h3,
+        main .section-icon,
+        main .notification-link,
+        main .produit-prix,
+        main .produit-stock,
+        main .categories-page .edit-button,
+        main .category-page .back-button,
+        main .bouton-annuler,
+        main [style*="color:#76533b"],
+        main [style*="color: #76533b"],
+        main [style*="color:#76533b;"],
+        main [style*="color: #76533b;"],
+        main [style*="color:#9b713f"],
+        main [style*="color: #9b713f"],
+        main [class*="text-[#76533b]"],
+        main [class*="text-[#9b713f]"] {
+            color: var(--ma-gold) !important;
+        }
+
+        main .dashboard-button,
+        main .button-gold,
+        main .bouton-ajouter,
+        main .bouton-enregistrer,
+        main .save-button,
+        main .add-button,
+        main [style*="background:#76533b"],
+        main [style*="background: #76533b"],
+        main [style*="background:#9b713f"],
+        main [style*="background: #9b713f"],
+        main [style*="background-color: #76533b"],
+        main [style*="background-color:#76533b"] {
+            background: var(--ma-gold) !important;
+            border-color: var(--ma-gold) !important;
+            color: #111111 !important;
+        }
+
+        main .dashboard-button:hover,
+        main .bouton-ajouter:hover,
+        main .bouton-enregistrer:hover,
+        main .save-button:hover,
+        main [style*="background:#76533b"]:hover,
+        main [style*="background: #76533b"]:hover {
+            background: var(--ma-gold-hover) !important;
+            border-color: var(--ma-gold-hover) !important;
+            color: #111111 !important;
+        }
+
+        main .admin-section {
+            background: var(--ma-surface) !important;
+            border-color: var(--ma-border) !important;
+        }
+
+        main .admin-section h3 {
+            color: var(--ma-white) !important;
+        }
+
+        main .section-icon {
+            background: #332a1b !important;
+        }
+
+        main .notification-item,
+        main .notification-item.unread {
+            background: var(--ma-card) !important;
+            border-color: var(--ma-border) !important;
+        }
+
+        main .notification-item.unread {
+            border-left-color: var(--ma-gold) !important;
+        }
+
+        main .notification-item strong,
+        main .notification-item p {
+            color: var(--ma-white) !important;
+        }
+
+        main .produits-grille .produit-card,
+        main .produits-vide,
+        main .category-card,
+        main .categories-card,
+        main .formulaire {
+            border: 1px solid var(--ma-border) !important;
+            box-shadow: 0 16px 38px #00000030 !important;
+        }
+
+        main .produit-photo,
+        main .photo-vide {
+            background: #252525 !important;
+        }
+
+        main .produit-stock {
+            background: #332a1b !important;
+        }
+
+        main .bouton-modifier {
+            background: #29251f !important;
+            color: var(--ma-white) !important;
+        }
+
+        main .bouton-modifier:hover {
+            background: var(--ma-gold) !important;
+            color: #111111 !important;
+        }
+
+        main .bouton-supprimer {
+            background: #592a28 !important;
+            color: #ffd1ce !important;
+        }
+
+        main .categories-table th {
+            background: #292116 !important;
+            color: var(--ma-gold-hover) !important;
+        }
+
+        main [class*="bg-[#76533b]"] {
+            background: var(--ma-gold) !important;
+        }
+
+        main [style*="background:#fff3cd"],
+        main [style*="background: #fff3cd"] {
+            background: #332a1b !important;
+            color: var(--ma-gold-hover) !important;
+            border: 1px solid #6f5930;
+        }
+
+        main [style*="background:#252525"],
+        main [style*="background: #252525"] {
+            background: var(--ma-card) !important;
+        }
+
+        main [style*="color:#856404"],
+        main [style*="color: #856404"] {
+            color: var(--ma-gold-hover) !important;
+        }
+
+        main .categories-table td,
+        main .categories-table th {
+            border-color: var(--ma-border) !important;
+        }
+
+        main .categories-table tr:hover,
+        main .categories-table tr:hover td {
+            background: #292929 !important;
+        }
+
+        main .category-page .back-button {
+            background: #292929 !important;
+            color: var(--ma-white) !important;
+        }
+
+        main .category-page .back-button:hover {
+            border-color: var(--ma-gold) !important;
+            color: var(--ma-gold) !important;
+        }
+
+        main .produits-vide h3,
+        main .produits-vide p,
+        main .categories-page .empty-message {
+            color: var(--ma-muted) !important;
+        }
+
+        main .produits-vide h3 {
+            color: var(--ma-white) !important;
+        }
+
+        main [style*="background:#f3eadf"],
+        main [style*="background: #f3eadf"],
+        main [style*="background: #f8f3ed"],
+        main [style*="background:#f8f3ed"],
+        main [style*="background: #fffdfa"] {
+            background: #252525 !important;
+            color: var(--ma-white) !important;
+        }
+
+        main [style*="border-bottom:1px solid #eee"],
+        main [style*="border-top:1px solid #eee"] {
+            border-color: var(--ma-border) !important;
+        }
+
+        main [style*="color:#76533b"],
+        main [style*="color: #76533b"],
+        main [style*="color:#76533b;"],
+        main [style*="color: #76533b;"],
+        main [style*="color:#9b713f"],
+        main [style*="color: #9b713f"],
+        main [class*="text-[#76533b]"],
+        main [class*="text-[#9b713f]"] {
+            color: var(--ma-gold) !important;
+        }
+
+        main [style*="color:#aaaaaa"],
+        main [style*="color: #aaaaaa"],
+        main [style*="color:#555"],
+        main [style*="color: #555"],
+        main [style*="color:#777"],
+        main [style*="color: #777"],
+        main [style*="color:#b7b7b7"],
+        main [style*="color: #b7b7b7"] {
+            color: var(--ma-muted) !important;
+        }
+
+        main .overflow-x-auto {
+            max-width: 100%;
+        }
+
         [x-cloak] {
             display: none !important;
+        }
+
+        @media (max-width: 700px) {
+            main .categories-card,
+            main .category-card,
+            main .formulaire {
+                padding: 20px !important;
+            }
+
+            main table {
+                min-width: 620px;
+            }
         }
     </style>
 </head>
