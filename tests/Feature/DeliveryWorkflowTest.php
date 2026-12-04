@@ -8,13 +8,18 @@ use App\Models\DeliveryDestination;
 use App\Models\DeliveryPackage;
 use App\Models\DeliveryPackageLine;
 use App\Models\DeliveryRate;
+use App\Models\DeliverySetting;
 use App\Models\LigneCommande;
 use App\Models\PaiementBoutique;
 use App\Models\Produit;
 use App\Models\User;
 use App\Services\DeliveryQuoteService;
+use App\Services\ExchangeRateService;
 use App\Services\TransfertStripeService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request as HttpRequest;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -130,11 +135,13 @@ class DeliveryWorkflowTest extends TestCase
                 'destination_code' => 'MQ',
                 'delivery_mode' => 'normal',
                 'ville' => 'Fort-de-France',
+                'code_postal' => '97200',
             ])
             ->assertOk()
             ->assertJsonPath('delivery_fee', 3)
             ->assertJsonPath('total', 27);
 
+        $this->travel(2)->seconds();
         $this->actingAs($client)
             ->post(route('commandes.store'), [
                 'nom_complet' => 'Client Test',
@@ -167,6 +174,7 @@ class DeliveryWorkflowTest extends TestCase
                 'destination_code' => 'MQ',
                 'delivery_mode' => 'normal',
                 'ville' => 'Fort-de-France',
+                'code_postal' => '97200',
             ])
             ->assertOk();
         $product->update(['prix' => 201]);
@@ -278,6 +286,7 @@ class DeliveryWorkflowTest extends TestCase
                 'destination_code' => 'MQ',
                 'delivery_mode' => 'normal',
                 'ville' => 'Fort-de-France',
+                'code_postal' => '97200',
             ])
             ->assertOk()
             ->assertJsonPath('delivery_fee', 5)
@@ -332,6 +341,199 @@ class DeliveryWorkflowTest extends TestCase
 
         $this->assertSame('tr_already_transferred', $result);
         $this->assertSame('tr_already_transferred', $payment->fresh()->stripe_transfer_id);
+    }
+
+    public function test_fedex_sandbox_quote_uses_official_api_response_and_ecb_conversion(): void
+    {
+        Cache::forget('delivery.fx.ecb.USD');
+        $product = $this->product();
+        $destination = DeliveryDestination::where('code', 'MQ')->firstOrFail();
+        $destination->update(['active' => true]);
+        $rate = $this->rate($destination, 'normal');
+
+        DeliverySetting::updateOrCreate(['key' => 'fedex_enabled'], ['value' => '1']);
+        DeliverySetting::updateOrCreate(['key' => 'fedex_test_mode'], ['value' => '1']);
+        DeliverySetting::updateOrCreate(['key' => 'fedex_margin_percent'], ['value' => '0']);
+        DeliverySetting::updateOrCreate([
+            'key' => 'fedex_normal_service_types',
+        ], ['value' => '["INTERNATIONAL_ECONOMY"]']);
+        DeliverySetting::updateOrCreate(['key' => 'fx_enabled'], ['value' => '1']);
+
+        config([
+            'services.stripe.currency' => 'eur',
+            'services.fedex.sandbox.client_id' => 'sandbox-client-test',
+            'services.fedex.sandbox.client_secret' => 'sandbox-secret-test',
+            'services.fedex.sandbox.account_number' => '123456789',
+            'services.delivery.fedex_origin_postal_code' => '97200',
+            'services.delivery.fedex_origin_city' => 'Fort-de-France',
+            'services.delivery.fedex_pickup_type' => 'DROPOFF_AT_FEDEX_LOCATION',
+        ]);
+
+        $ecbDate = now('UTC')->format('Y-m-d');
+        $ecbXml = '<Envelope><Cube><Cube time="'.$ecbDate.'"><Cube currency="USD" rate="1.1"/></Cube></Cube></Envelope>';
+        Http::fake([
+            'https://apis-sandbox.fedex.com/oauth/token' => Http::response([
+                'access_token' => 'sandbox-access-token',
+                'expires_in' => 3600,
+            ]),
+            'https://apis-sandbox.fedex.com/rate/v1/rates/quotes' => Http::response([
+                'output' => [
+                    'rateReplyDetails' => [[
+                        'serviceType' => 'INTERNATIONAL_ECONOMY',
+                        'serviceName' => 'FedEx International Economy',
+                        'ratedShipmentDetails' => [[
+                            'rateType' => 'ACCOUNT',
+                            'totalNetCharge' => 110,
+                            'currency' => 'USD',
+                            'quoteNumber' => 'test-quote-123',
+                        ]],
+                    ]],
+                ],
+            ]),
+            'https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml' => Http::response($ecbXml),
+        ]);
+
+        $quote = app(DeliveryQuoteService::class)->quote(
+            'MQ',
+            'Fort-de-France',
+            'normal',
+            [['produit' => $product, 'quantite' => 1]],
+            null,
+            1200,
+            '97200',
+            [[
+                'weight_grams' => 1200,
+                'length_cm' => 20,
+                'width_cm' => 10,
+                'height_cm' => 8,
+            ]]
+        );
+
+        $this->assertSame('fedex', $quote['provider']);
+        $this->assertSame('INTERNATIONAL_ECONOMY', $quote['service_code']);
+        $this->assertSame('USD', $quote['provider_currency']);
+        $this->assertSame('0.9090909091', $quote['provider_fx_rate_to_eur']);
+        $this->assertSame('100.00', number_format($quote['fee'], 2, '.', ''));
+        $this->assertSame($rate->id, $quote['rate']->id);
+        Http::assertSent(fn (HttpRequest $request) => str_ends_with(
+            $request->url(),
+            '/rate/v1/rates/quotes'
+        ) && $request->data()['requestedShipment']['requestedPackageLineItems'][0]['weight']['value'] === 1.2);
+    }
+
+    public function test_fedex_without_a_matching_rate_fails_closed_instead_of_using_manual_price(): void
+    {
+        $product = $this->product();
+        $destination = DeliveryDestination::where('code', 'MQ')->firstOrFail();
+        $destination->update(['active' => true]);
+        $this->rate($destination, 'normal', ['base_fee' => 1]);
+        DeliverySetting::updateOrCreate(['key' => 'fedex_enabled'], ['value' => '1']);
+        DeliverySetting::updateOrCreate(['key' => 'fedex_test_mode'], ['value' => '1']);
+        DeliverySetting::updateOrCreate([
+            'key' => 'fedex_normal_service_types',
+        ], ['value' => '["INTERNATIONAL_ECONOMY"]']);
+        config([
+            'services.fedex.sandbox.client_id' => 'sandbox-client-no-rate',
+            'services.fedex.sandbox.client_secret' => 'sandbox-secret-test',
+            'services.fedex.sandbox.account_number' => '123456789',
+            'services.delivery.fedex_origin_postal_code' => '97200',
+            'services.delivery.fedex_origin_city' => 'Fort-de-France',
+            'services.delivery.fedex_pickup_type' => 'DROPOFF_AT_FEDEX_LOCATION',
+        ]);
+        Http::fake([
+            'https://apis-sandbox.fedex.com/oauth/token' => Http::response([
+                'access_token' => 'sandbox-access-token',
+                'expires_in' => 3600,
+            ]),
+            'https://apis-sandbox.fedex.com/rate/v1/rates/quotes' => Http::response([
+                'output' => ['rateReplyDetails' => []],
+            ]),
+        ]);
+
+        try {
+            app(DeliveryQuoteService::class)->quote(
+                'MQ',
+                'Fort-de-France',
+                'normal',
+                [['produit' => $product, 'quantite' => 1]],
+                null,
+                null,
+                '97200'
+            );
+            $this->fail('A missing carrier quote must not fall back to the manual rate.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('livraison', $exception->errors());
+        }
+    }
+
+    public function test_ecb_rate_must_be_fresh_and_enabled_for_non_eur_checkout(): void
+    {
+        Cache::forget('delivery.fx.ecb.USD');
+        DeliverySetting::updateOrCreate(['key' => 'fx_enabled'], ['value' => '1']);
+        config(['services.delivery.fx_max_age_hours' => 120]);
+        Http::fake([
+            'https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml' => Http::response(
+                '<Envelope><Cube><Cube time="'.now('UTC')->subDays(10)->format('Y-m-d')
+                    .'"><Cube currency="USD" rate="1.1"/></Cube></Cube></Envelope>'
+            ),
+        ]);
+
+        try {
+            app(ExchangeRateService::class)->rateToEur('USD');
+            $this->fail('A stale ECB rate must not be used to calculate a checkout price.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('livraison', $exception->errors());
+        }
+    }
+
+    public function test_free_delivery_threshold_converts_non_eur_subtotal_using_the_ecb_rate(): void
+    {
+        Cache::forget('delivery.fx.ecb.USD');
+        DeliverySetting::updateOrCreate(['key' => 'fx_enabled'], ['value' => '1']);
+        config([
+            'services.stripe.currency' => 'usd',
+            'services.delivery.fx_max_age_hours' => 120,
+        ]);
+        $ecbDate = now('UTC')->format('Y-m-d');
+        Http::fake([
+            'https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml' => Http::response(
+                '<Envelope><Cube><Cube time="'.$ecbDate.'"><Cube currency="USD" rate="1.1"/></Cube></Cube></Envelope>'
+            ),
+        ]);
+
+        $product = $this->product(['prix' => 165]);
+        $destination = DeliveryDestination::where('code', 'MQ')->firstOrFail();
+        $destination->update(['active' => true]);
+        $this->rate($destination, 'normal');
+
+        $quote = app(DeliveryQuoteService::class)->quote(
+            'MQ',
+            'Fort-de-France',
+            'normal',
+            [['produit' => $product, 'quantite' => 1]]
+        );
+
+        $this->assertSame(0.0, $quote['fee']);
+        $this->assertSame('USD', $quote['fx']['currency']);
+        $this->assertSame('0.9090909091', $quote['fx']['rate_to_eur']);
+    }
+
+    public function test_non_eur_quote_is_blocked_when_exchange_conversion_is_disabled(): void
+    {
+        DeliverySetting::updateOrCreate(['key' => 'fx_enabled'], ['value' => '0']);
+        config(['services.stripe.currency' => 'usd']);
+
+        try {
+            app(DeliveryQuoteService::class)->quote(
+                'MQ',
+                'Fort-de-France',
+                'normal',
+                []
+            );
+            $this->fail('A non-EUR quote must require a reliable exchange-rate source.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('livraison', $exception->errors());
+        }
     }
 
     private function rate(DeliveryDestination $destination, string $mode, array $overrides = []): DeliveryRate

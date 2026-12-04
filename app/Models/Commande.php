@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -39,6 +39,20 @@ class Commande extends Model
         'delivery_estimate_min_days',
         'delivery_estimate_max_days',
         'delivery_quote_expires_at',
+        'currency',
+        'fx_rate_to_eur',
+        'fx_rate_at',
+        'fx_source',
+        'delivery_provider',
+        'delivery_carrier_name',
+        'delivery_service_code',
+        'delivery_service_name',
+        'delivery_provider_quote_id',
+        'delivery_provider_amount',
+        'delivery_provider_currency',
+        'delivery_provider_fx_rate_to_eur',
+        'delivery_provider_fx_at',
+        'delivery_estimate_at',
     ];
 
     protected $casts = [
@@ -57,6 +71,12 @@ class Commande extends Model
         'delivery_estimate_min_days' => 'integer',
         'delivery_estimate_max_days' => 'integer',
         'delivery_quote_expires_at' => 'datetime',
+        'fx_rate_to_eur' => 'decimal:10',
+        'fx_rate_at' => 'datetime',
+        'delivery_provider_amount' => 'decimal:2',
+        'delivery_provider_fx_rate_to_eur' => 'decimal:10',
+        'delivery_provider_fx_at' => 'datetime',
+        'delivery_estimate_at' => 'datetime',
     ];
 
     public function utilisateur(): BelongsTo
@@ -73,7 +93,6 @@ class Commande extends Model
     {
         return $this->hasOne(AdresseLivraison::class);
     }
-
 
     public function paiementsBoutiques(): HasMany
     {

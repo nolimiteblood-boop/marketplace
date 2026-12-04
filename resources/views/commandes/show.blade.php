@@ -7,6 +7,10 @@
         </h2>
     </x-slot>
 
+    @php
+        $deviseCommande = strtoupper($commande->currency ?: config('services.stripe.currency', 'eur'));
+    @endphp
+
     <div class="py-12 px-4" style="background: #111111; min-height: 80vh;">
         <div class="max-w-4xl mx-auto">
 
@@ -108,7 +112,15 @@
                             délai estimé {{ $commande->delivery_estimate_min_days }}–{{ $commande->delivery_estimate_max_days }} jours
                         </p>
                         <p style="color:#aaa;margin-top:6px;">
-                            {{ $commande->deliveryRate?->label }} — tarif manuel Marketplace.
+                            @if($commande->delivery_carrier_name)
+                                Devis {{ $commande->delivery_carrier_name }}
+                                @if($commande->delivery_service_name) · {{ $commande->delivery_service_name }}@endif
+                            @else
+                                {{ $commande->deliveryRate?->label }} — tarif manuel Marketplace
+                            @endif
+                            @if($commande->delivery_estimate_at)
+                                · livraison estimée le {{ $commande->delivery_estimate_at->format('d/m/Y') }}
+                            @endif
                             Les droits de douane et taxes éventuels ne sont pas inclus.
                         </p>
                         @php
@@ -192,7 +204,7 @@
                         </div>
 
                         <p class="font-bold whitespace-nowrap" style="color: #bd984e;">
-                            {{ number_format((float) $ligne->prix_unitaire * $ligne->quantite, 2, ',', ' ') }} €
+                            {{ number_format((float) $ligne->prix_unitaire * $ligne->quantite, 2, ',', ' ') }} {{ $deviseCommande }}
                         </p>
 
                     </div>
@@ -215,7 +227,7 @@
                     </span>
 
                     <span class="text-2xl font-bold" style="color: #bd984e;">
-                        {{ number_format((float) $commande->total, 2, ',', ' ') }} €
+                        {{ number_format((float) $commande->total, 2, ',', ' ') }} {{ $deviseCommande }}
                     </span>
 
                 </div>

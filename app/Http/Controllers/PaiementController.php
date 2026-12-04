@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Commande;
 use App\Services\DeliveryQuoteService;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
@@ -31,7 +32,7 @@ class PaiementController extends Controller
         if (
             $commande->statut_paiement !== 'en_attente' ||
             $commande->stock_restitue ||
-            !$commande->payment_expires_at ||
+            ! $commande->payment_expires_at ||
             $commande->payment_expires_at->isPast()
         ) {
             return redirect()
@@ -59,11 +60,11 @@ class PaiementController extends Controller
         );
 
         $verrou = Cache::lock(
-            'paiement-commande-' . $commande->id,
+            'paiement-commande-'.$commande->id,
             120
         );
 
-        if (!$verrou->get()) {
+        if (! $verrou->get()) {
             return redirect()
                 ->route('paiements.create', $commande)
                 ->with(
@@ -78,7 +79,7 @@ class PaiementController extends Controller
             if (
                 $commande->statut_paiement !== 'en_attente' ||
                 $commande->stock_restitue ||
-                !$commande->payment_expires_at ||
+                ! $commande->payment_expires_at ||
                 $commande->payment_expires_at->isPast()
             ) {
                 return redirect()
@@ -110,17 +111,14 @@ class PaiementController extends Controller
                     }
 
                     $existingSession = $ancienneSession;
-                }
-
-                elseif ($ancienneSession->status === 'complete') {
+                } elseif ($ancienneSession->status === 'complete') {
                     return redirect()
                         ->route('commandes.show', $commande)
                         ->with(
                             'info',
                             'Ton paiement est en cours de confirmation.'
                         );
-                }
-                else {
+                } else {
                     return redirect()
                         ->route('commandes.show', $commande)
                         ->with(
@@ -131,7 +129,7 @@ class PaiementController extends Controller
             }
 
             $expireExistingSession = function () use ($existingSession, $commande, $stripe): void {
-                if (!$existingSession) {
+                if (! $existingSession) {
                     return;
                 }
 
@@ -162,12 +160,12 @@ class PaiementController extends Controller
 
             if ($commande->delivery_mode !== null) {
                 if (
-                    $commande->delivery_quote_status !== 'confirmed_manual' ||
-                    !$commande->delivery_quote_expires_at ||
+                    ! in_array($commande->delivery_quote_status, ['confirmed_manual', 'confirmed_carrier'], true) ||
+                    ! $commande->delivery_quote_expires_at ||
                     $commande->delivery_quote_expires_at->isPast() ||
-                    !$commande->deliveryDestination ||
-                    !$commande->deliveryRate ||
-                    !$commande->adresseLivraison
+                    ! $commande->deliveryDestination ||
+                    ! $commande->deliveryRate ||
+                    ! $commande->adresseLivraison
                 ) {
                     $expireExistingSession();
 
@@ -177,6 +175,16 @@ class PaiementController extends Controller
                 }
 
                 try {
+                    $packageOverrides = $commande->deliveryPackages->every(
+                        fn ($package) => $package->length_cm && $package->width_cm && $package->height_cm
+                    )
+                        ? $commande->deliveryPackages->map(fn ($package) => [
+                            'weight_grams' => (int) $package->weight_grams,
+                            'length_cm' => (float) $package->length_cm,
+                            'width_cm' => (float) $package->width_cm,
+                            'height_cm' => (float) $package->height_cm,
+                        ])->all()
+                        : null;
                     $quote = $deliveryQuoteService->quote(
                         $commande->deliveryDestination->code,
                         $commande->adresseLivraison->ville,
@@ -187,7 +195,9 @@ class PaiementController extends Controller
                             'prix_unitaire' => (float) $line->prix_unitaire,
                         ]),
                         $commande->id,
-                        $commande->deliveryPackages->sum('weight_grams')
+                        $commande->deliveryPackages->sum('weight_grams'),
+                        $commande->adresseLivraison->code_postal,
+                        $packageOverrides
                     );
                 } catch (ValidationException $exception) {
                     $expireExistingSession();
@@ -205,7 +215,23 @@ class PaiementController extends Controller
 
                 if (
                     $quote['rate']->id !== $commande->delivery_rate_id ||
+                    $quote['provider'] !== $commande->delivery_provider ||
+                    $quote['service_code'] !== $commande->delivery_service_code ||
+                    $quote['service_name'] !== $commande->delivery_service_name ||
                     $quoteFeeCentimes !== (int) round((float) $commande->delivery_fee * 100) ||
+                    $quote['minimum_days'] !== $commande->delivery_estimate_min_days ||
+                    $quote['maximum_days'] !== $commande->delivery_estimate_max_days ||
+                    ($quote['delivery_date']
+                        ? Carbon::parse($quote['delivery_date'])->toDateString()
+                        : null) !== $commande->delivery_estimate_at?->toDateString() ||
+                    $quote['fx']['currency'] !== strtoupper((string) $commande->currency) ||
+                    $quote['fx']['rate_to_eur'] !== (string) $commande->fx_rate_to_eur ||
+                    $quote['fx']['source'] !== $commande->fx_source ||
+                    $quote['provider_currency'] !== $commande->delivery_provider_currency ||
+                    ($quote['provider_amount'] === null
+                        ? $commande->delivery_provider_amount !== null
+                        : number_format($quote['provider_amount'], 2, '.', '') !== number_format((float) $commande->delivery_provider_amount, 2, '.', '')) ||
+                    $quote['provider_fx_rate_to_eur'] !== $commande->delivery_provider_fx_rate_to_eur ||
                     $subtotalCurrentCentimes !== $subtotalStoredCentimes ||
                     $quoteFeeCentimes + $subtotalCurrentCentimes !== (int) round((float) $commande->total * 100)
                 ) {
@@ -254,7 +280,9 @@ class PaiementController extends Controller
                         'currency' => config('services.stripe.currency', 'eur'),
                         'product_data' => [
                             'name' => 'Frais de livraison Marketplace',
-                            'description' => $commande->deliveryRate?->label ?? 'Livraison',
+                            'description' => $commande->delivery_service_name
+                                ?? $commande->deliveryRate?->label
+                                ?? 'Livraison',
                         ],
                         'unit_amount' => $quoteFeeCentimes,
                     ],
@@ -327,13 +355,13 @@ class PaiementController extends Controller
                             'commande_id' => (string) $commande->id,
                             'numero_commande' => $commande->numero,
                         ],
-                        'transfer_group' => 'COMMANDE_' . $commande->id,
+                        'transfer_group' => 'COMMANDE_'.$commande->id,
                     ],
 
                     'success_url' => route(
                         'commandes.show',
                         $commande
-                    ) . '?paiement=retour',
+                    ).'?paiement=retour',
 
                     'cancel_url' => route(
                         'paiements.create',
@@ -344,8 +372,8 @@ class PaiementController extends Controller
                 ],
                 [
                     'idempotency_key' => 'checkout-commande-'
-                        . $commande->id . '-'
-                        . $expiration->timestamp,
+                        .$commande->id.'-'
+                        .$expiration->timestamp,
                 ]
             );
 
@@ -356,7 +384,7 @@ class PaiementController extends Controller
             return redirect()->away($session->url);
 
         } catch (ApiErrorException $e) {
-            Log::error('Erreur API Stripe : ' . $e->getMessage(), [
+            Log::error('Erreur API Stripe : '.$e->getMessage(), [
                 'commande_id' => $commande->id,
             ]);
 
@@ -368,7 +396,7 @@ class PaiementController extends Controller
                 );
 
         } catch (\Throwable $e) {
-            Log::error('Erreur paiement : ' . $e->getMessage(), [
+            Log::error('Erreur paiement : '.$e->getMessage(), [
                 'commande_id' => $commande->id,
             ]);
 

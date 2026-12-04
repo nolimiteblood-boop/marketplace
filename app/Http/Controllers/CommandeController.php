@@ -2,17 +2,18 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Commande;
-use App\Models\LigneCommande;
 use App\Models\AdresseLivraison;
+use App\Models\Commande;
 use App\Models\DeliveryDestination;
 use App\Models\DeliveryEvent;
 use App\Models\DeliveryPackage;
 use App\Models\DeliveryPackageLine;
+use App\Models\LigneCommande;
 use App\Models\Produit;
 use App\Services\CommissionService;
 use App\Services\DeliveryQuoteService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -48,6 +49,7 @@ class CommandeController extends Controller
             'destination_code' => 'required|string|max:8',
             'delivery_mode' => 'required|in:normal,express',
             'ville' => 'required|string|max:100',
+            'code_postal' => 'required|string|max:20',
         ]);
 
         $panier = session()->get('panier', []);
@@ -68,7 +70,7 @@ class CommandeController extends Controller
             $product = $products->get($id);
             $quantity = (int) ($article['quantite'] ?? 0);
 
-            if (!$product || $quantity < 1 || $quantity > $product->stock) {
+            if (! $product || $quantity < 1 || $quantity > $product->stock) {
                 throw ValidationException::withMessages([
                     'panier' => 'Un produit ou une quantité de ton panier n’est plus disponible.',
                 ]);
@@ -82,7 +84,10 @@ class CommandeController extends Controller
             $data['destination_code'],
             $data['ville'],
             $data['delivery_mode'],
-            $items
+            $items,
+            null,
+            null,
+            $data['code_postal']
         );
         $subtotalCentimes = (int) round($subtotal * 100);
         $feeCentimes = (int) round($quote['fee'] * 100);
@@ -91,14 +96,31 @@ class CommandeController extends Controller
                 $data['destination_code'],
                 $data['delivery_mode'],
                 $data['ville'],
-                $items
+                $items,
+                $data['code_postal']
             ),
             'destination_code' => strtoupper($data['destination_code']),
             'mode' => $data['delivery_mode'],
             'commune' => mb_strtolower(trim($data['ville'])),
+            'postal_code' => mb_strtolower(trim($data['code_postal'])),
             'rate_id' => $quote['rate']->id,
             'fee_centimes' => $feeCentimes,
             'subtotal_centimes' => $subtotalCentimes,
+            'provider' => $quote['provider'],
+            'service_code' => $quote['service_code'],
+            'provider_quote_id' => $quote['provider_quote_id'],
+            'fx' => $quote['fx'],
+            'provider_fx' => $quote['provider_fx_rate_to_eur'] ? [
+                'rate_to_eur' => $quote['provider_fx_rate_to_eur'],
+                'observed_at' => $quote['provider_fx_observed_at'],
+            ] : null,
+            'carrier_amount' => $quote['provider_amount'],
+            'carrier_currency' => $quote['provider_currency'],
+            'minimum_days' => $quote['minimum_days'],
+            'maximum_days' => $quote['maximum_days'],
+            'service_name' => $quote['service_name'],
+            'carrier_name' => $quote['carrier_name'],
+            'delivery_date' => $quote['delivery_date'],
             'expires_at' => now()->addMinutes(60)->timestamp,
         ]);
 
@@ -108,12 +130,14 @@ class CommandeController extends Controller
             'items_subtotal' => round($subtotal, 2),
             'delivery_fee' => $quote['fee'],
             'total' => round($subtotal + $quote['fee'], 2),
-            'currency' => 'EUR',
-            'manual_rate' => true,
-            'carrier' => null,
-            'service' => $quote['rate']->label,
+            'currency' => strtoupper((string) config('services.stripe.currency', 'eur')),
+            'manual_rate' => $quote['provider'] === 'manual',
+            'provider' => $quote['provider'],
+            'carrier' => $quote['carrier_name'],
+            'service' => $quote['service_name'] ?? $quote['rate']->label,
             'minimum_days' => $quote['minimum_days'],
             'maximum_days' => $quote['maximum_days'],
+            'delivery_date' => $quote['delivery_date'],
         ]);
     }
 
@@ -145,7 +169,7 @@ class CommandeController extends Controller
 
         $devisEnSession = session()->get('delivery_quote');
         if (
-            !$devisEnSession ||
+            ! $devisEnSession ||
             (int) ($devisEnSession['expires_at'] ?? 0) < now()->timestamp
         ) {
             throw ValidationException::withMessages([
@@ -167,7 +191,7 @@ class CommandeController extends Controller
             foreach ($panier as $id => $article) {
                 $produit = Produit::whereKey($id)->lockForUpdate()->first();
 
-                if (!$produit || !$produit->actif) {
+                if (! $produit || ! $produit->actif) {
                     throw ValidationException::withMessages([
                         'panier' => 'Un produit de ton panier n’est plus disponible.',
                     ]);
@@ -181,7 +205,7 @@ class CommandeController extends Controller
                     ]);
                 }
 
-                if (!$produit->boutique_id) {
+                if (! $produit->boutique_id) {
                     throw ValidationException::withMessages([
                         'panier' => 'Un produit ne possède pas de boutique valide.',
                     ]);
@@ -216,7 +240,10 @@ class CommandeController extends Controller
                 $donnees['destination_code'],
                 $donnees['ville'],
                 $donnees['delivery_mode'],
-                $produits
+                $produits,
+                null,
+                null,
+                $donnees['code_postal']
             );
             $itemsSubtotal = $totalCentimes / 100;
             $deliveryFeeCentimes = (int) round($deliveryQuote['fee'] * 100);
@@ -224,7 +251,8 @@ class CommandeController extends Controller
                 $donnees['destination_code'],
                 $donnees['delivery_mode'],
                 $donnees['ville'],
-                $produits
+                $produits,
+                $donnees['code_postal']
             );
 
             if (
@@ -232,9 +260,23 @@ class CommandeController extends Controller
                 $devisEnSession['destination_code'] !== strtoupper($donnees['destination_code']) ||
                 $devisEnSession['mode'] !== $donnees['delivery_mode'] ||
                 $devisEnSession['commune'] !== mb_strtolower(trim($donnees['ville'])) ||
+                $devisEnSession['postal_code'] !== mb_strtolower(trim($donnees['code_postal'])) ||
                 $devisEnSession['rate_id'] !== $deliveryQuote['rate']->id ||
                 $devisEnSession['fee_centimes'] !== $deliveryFeeCentimes ||
-                $devisEnSession['subtotal_centimes'] !== $totalCentimes
+                $devisEnSession['subtotal_centimes'] !== $totalCentimes ||
+                $devisEnSession['provider'] !== $deliveryQuote['provider'] ||
+                $devisEnSession['service_code'] !== $deliveryQuote['service_code'] ||
+                ($devisEnSession['fx']['currency'] ?? null) !== $deliveryQuote['fx']['currency'] ||
+                ($devisEnSession['fx']['rate_to_eur'] ?? null) !== $deliveryQuote['fx']['rate_to_eur'] ||
+                ($devisEnSession['fx']['source'] ?? null) !== $deliveryQuote['fx']['source'] ||
+                $devisEnSession['carrier_amount'] !== $deliveryQuote['provider_amount'] ||
+                $devisEnSession['carrier_currency'] !== $deliveryQuote['provider_currency'] ||
+                $devisEnSession['minimum_days'] !== $deliveryQuote['minimum_days'] ||
+                $devisEnSession['maximum_days'] !== $deliveryQuote['maximum_days'] ||
+                $devisEnSession['service_name'] !== $deliveryQuote['service_name'] ||
+                $devisEnSession['carrier_name'] !== $deliveryQuote['carrier_name'] ||
+                $devisEnSession['delivery_date'] !== $deliveryQuote['delivery_date'] ||
+                ($devisEnSession['provider_fx']['rate_to_eur'] ?? null) !== $deliveryQuote['provider_fx_rate_to_eur']
             ) {
                 throw ValidationException::withMessages([
                     'livraison' => 'Le tarif, le panier ou les conditions ont changé. Recalcule le devis avant de confirmer.',
@@ -245,7 +287,7 @@ class CommandeController extends Controller
 
             // Créer la commande.
             $commande = Commande::create([
-                'numero' => 'CMD-' . strtoupper(Str::random(10)),
+                'numero' => 'CMD-'.strtoupper(Str::random(10)),
                 'user_id' => auth()->id(),
                 'total' => $payableTotalCentimes / 100,
                 'items_subtotal' => $itemsSubtotal,
@@ -253,10 +295,26 @@ class CommandeController extends Controller
                 'delivery_mode' => $donnees['delivery_mode'],
                 'delivery_destination_id' => $deliveryQuote['destination']->id,
                 'delivery_rate_id' => $deliveryQuote['rate']->id,
-                'delivery_quote_status' => 'confirmed_manual',
+                'delivery_quote_status' => $deliveryQuote['provider'] === 'manual'
+                    ? 'confirmed_manual'
+                    : 'confirmed_carrier',
                 'delivery_estimate_min_days' => $deliveryQuote['minimum_days'],
                 'delivery_estimate_max_days' => $deliveryQuote['maximum_days'],
-                'delivery_quote_expires_at' => \Illuminate\Support\Carbon::createFromTimestamp(
+                'currency' => strtolower((string) config('services.stripe.currency', 'eur')),
+                'fx_rate_to_eur' => $deliveryQuote['fx']['rate_to_eur'],
+                'fx_rate_at' => $deliveryQuote['fx']['observed_at'],
+                'fx_source' => $deliveryQuote['fx']['source'],
+                'delivery_provider' => $deliveryQuote['provider'],
+                'delivery_carrier_name' => $deliveryQuote['carrier_name'],
+                'delivery_service_code' => $deliveryQuote['service_code'],
+                'delivery_service_name' => $deliveryQuote['service_name'],
+                'delivery_provider_quote_id' => $deliveryQuote['provider_quote_id'],
+                'delivery_provider_amount' => $deliveryQuote['provider_amount'],
+                'delivery_provider_currency' => $deliveryQuote['provider_currency'],
+                'delivery_provider_fx_rate_to_eur' => $deliveryQuote['provider_fx_rate_to_eur'],
+                'delivery_provider_fx_at' => $deliveryQuote['provider_fx_observed_at'],
+                'delivery_estimate_at' => $deliveryQuote['delivery_date'],
+                'delivery_quote_expires_at' => Carbon::createFromTimestamp(
                     (int) $devisEnSession['expires_at']
                 ),
                 'statut' => 'en_attente',
@@ -291,7 +349,7 @@ class CommandeController extends Controller
                 if ($stockModifie === 0) {
                     throw ValidationException::withMessages([
                         'panier' => 'Le stock est insuffisant pour le produit : '
-                            . $produit->nom,
+                            .$produit->nom,
                     ]);
                 }
 
@@ -356,15 +414,13 @@ class CommandeController extends Controller
             $commande->load('paiementsBoutiques');
 
             $commande->update([
-                'commission_plateforme' =>
-                    $commande->paiementsBoutiques->sum(
-                        'commission_plateforme'
-                    ),
+                'commission_plateforme' => $commande->paiementsBoutiques->sum(
+                    'commission_plateforme'
+                ),
 
-                'montant_commercants' =>
-                    $commande->paiementsBoutiques->sum(
-                        'montant_net'
-                    ),
+                'montant_commercants' => $commande->paiementsBoutiques->sum(
+                    'montant_net'
+                ),
             ]);
 
             return $commande;
@@ -443,7 +499,8 @@ class CommandeController extends Controller
         string $destinationCode,
         string $mode,
         string $commune,
-        iterable $items
+        iterable $items,
+        string $postalCode
     ): string {
         $lines = collect($items)
             ->map(function ($item) {
@@ -475,6 +532,7 @@ class CommandeController extends Controller
             strtoupper($destinationCode),
             $mode,
             mb_strtolower(trim($commune)),
+            mb_strtolower(trim($postalCode)),
             $lines,
         ], JSON_THROW_ON_ERROR));
     }

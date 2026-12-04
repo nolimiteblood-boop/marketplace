@@ -19,13 +19,26 @@ DELIVERY_TIMEZONE=America/Martinique
 STRIPE_CURRENCY=eur
 ```
 
-`DELIVERY_FREE_THRESHOLD_EUR` sert à initialiser le seuil persistant à la première migration; ensuite, la valeur enregistrée en base et modifiée dans **Administration → Tarifs livraison** est prioritaire. Le seuil s'applique au sous-total des produits en EUR, une seule fois, hors transport, douane et taxes. Le paiement livraison est bloqué si `STRIPE_CURRENCY` n'est pas `eur`, car aucun fournisseur FX fiable n'est branché.
+`DELIVERY_FREE_THRESHOLD_EUR` sert à initialiser le seuil persistant à la première migration; ensuite, la valeur enregistrée en base et modifiée dans **Administration → Tarifs livraison** est prioritaire. Le seuil s'applique au sous-total des produits converti en EUR, une seule fois, hors transport, douane et taxes. Les seuils sont convertis avec le taux quotidien de référence de la Banque centrale européenne lorsque `fx_enabled` est activé dans l'administration. Le taux, sa date, sa source et la devise de paiement sont enregistrés avec la commande. Devises non couvertes, taux trop anciens et indisponibilité BCE bloquent la création du devis; aucune conversion approximative n'est utilisée.
 
 ## Destinations et tarifs
 
 Toutes les destinations européennes et caribéennes initiales sont enregistrées comme inactives. Un pays/territoire n'est proposé au checkout que si l'administrateur l'active et qu'un tarif actif correspondant existe. Les tarifs présents dans l'interface sont explicitement des **grilles manuelles Marketplace** (forfait + prix/kg + marge), par destination, commune facultative, tranche de poids, jours, heure limite, capacité quotidienne et délai estimé. La capacité doit être définie; une zone ou une tranche sans capacité et horaires configurés n'est pas considérée disponible.
 
-L'origine configurée par défaut est la Martinique (`MQ`). Il n'y a pas de couverture préchargée, aucun transporteur n'est activé, et aucune API de La Poste/Colissimo, Chronopost, DHL, UPS ou FedEx n'est actuellement implémentée ou appelée. Il n'existe donc pas de variable de clé transporteur à renseigner dans cette version; inventer des noms de secrets donnerait une fausse impression de connexion. Il faut un contrat/compte transporteur et un adaptateur officiel testé avant toute intégration réelle. Les notifications de transit, incident, remise et retour sont pour l'instant saisies manuellement par un administrateur; aucun test de tarif HTTP transporteur ou contrôle live n'a été exécuté.
+L'origine configurée par défaut est la Martinique (`MQ`). Il n'y a pas de couverture préchargée et aucun provider n'est activé par défaut. Un adaptateur FedEx Rate API est disponible, fondé sur OAuth Client Credentials et `POST /rate/v1/rates/quotes` (FedEx Express, codes `FDXE`). Il recherche un tarif de compte pour chaque colis dimensionné et n'accepte que les services sélectionnés par l'admin; FedEx présente ses réponses comme des estimations. Les tarifs sans réponse valide, sans credentials ou sans taux de change sont refusés. Les services La Poste/Colissimo, Chronopost, DHL et UPS ne sont pas intégrés.
+
+Les appels réels FedEx restent désactivés tant qu'un administrateur ne les active pas avec des credentials correspondants au mode sélectionné. Ne pas renseigner ou committer de secrets dans le dépôt. Pré-requis FedEx : compte/projet développeur, droits Rates and Transit Times, numéro de compte rattaché au projet, et données d'expédition réelles. Variables :
+
+| Variable | Usage |
+|---|---|
+| `FEDEX_SANDBOX_CLIENT_ID`, `FEDEX_SANDBOX_CLIENT_SECRET`, `FEDEX_SANDBOX_ACCOUNT_NUMBER` | OAuth et compte sandbox |
+| `FEDEX_PRODUCTION_CLIENT_ID`, `FEDEX_PRODUCTION_CLIENT_SECRET`, `FEDEX_PRODUCTION_ACCOUNT_NUMBER` | OAuth et compte de production |
+| `DELIVERY_FEDEX_ORIGIN_POSTAL_CODE`, `DELIVERY_FEDEX_ORIGIN_CITY` | Adresse d'origine réelle du compte |
+| `DELIVERY_FEDEX_PICKUP_TYPE` | Valeur FedEx PickupType, par exemple `DROPOFF_AT_FEDEX_LOCATION` ou `USE_SCHEDULED_PICKUP` |
+| `DELIVERY_ECB_FX_ENABLED` | Repli de configuration pour l'activation du fournisseur BCE; la valeur admin persistée prévaut |
+| `DELIVERY_FX_MAX_AGE_HOURS` | Âge maximal du taux BCE (défaut 120 heures) |
+
+Le panneau admin affiche si les champs d'environnement sont présents sans révéler leurs valeurs. Il configure le mode sandbox/production, la marge, et les services FedEx normaux/express; les codes doivent être ceux disponibles dans le compte et testés contre les destinations réelles. Les identifiants sandbox et production sont distincts. Il ne faut passer en production qu'après validation du projet et de l'origine dans le portail FedEx. Aucune validation live ou disponibilité de comptes n'est revendiquée par ce dépôt. Les notifications de transit, incident, remise et retour sont saisies manuellement par un administrateur; l'API de suivi n'est pas implémentée.
 
 ## Produits, commandes et colis
 
@@ -40,4 +53,4 @@ Le commerçant ne voit que ses lignes et colis. Il peut passer ses colis de l'at
 1. Après migration, un admin configure une grille manuelle réelle dans `/admin/livraisons/configuration`; cela active explicitement la destination.
 2. Les marchands complètent les dimensions et poids de leurs produits.
 3. Le checkout calcule un devis serveur; le navigateur n'envoie ni prix ni tarif. Le serveur compare le panier et le devis affiché avant de créer la commande, puis revalide le tarif, la disponibilité, le montant et l'expiration avant Stripe.
-4. Les tests `DeliveryWorkflowTest` vérifient les seuils 100/149,99/150/200 en normal/express pour Martinique, Europe et Caraïbes, l'incompatibilité express, les délais de préparation, le blocage sans tarif, les frais/commissions, les commandes multi-boutiques, le split de colis, le contrôle pickup et l'idempotence de transfert.
+4. Les tests `DeliveryWorkflowTest` couvrent les seuils 100/149,99/150/200 en normal/express pour Martinique, Europe et Caraïbes, l'incompatibilité express, les délais de préparation, le blocage sans tarif, les frais/commissions, les commandes multi-boutiques, le split de colis, le contrôle pickup et l'idempotence de transfert. Les tests d'adaptateur doivent simuler les réponses HTTP uniquement dans l'environnement de test. L'activation n'établit pas à elle seule une connexion live.

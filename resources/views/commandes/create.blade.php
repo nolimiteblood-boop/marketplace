@@ -217,7 +217,8 @@
                         const currentKey = () => [
                             form.elements.destination_code.value,
                             form.elements.delivery_mode.value,
-                            form.elements.ville.value.trim().toLowerCase()
+                            form.elements.ville.value.trim().toLowerCase(),
+                            form.elements.code_postal.value.trim().toLowerCase()
                         ].join('|');
 
                         const invalidateQuote = () => {
@@ -228,7 +229,7 @@
                             quoteMessage.textContent = 'Le devis doit être recalculé après toute modification de destination, commune ou mode.';
                         };
 
-                        ['destination_code', 'delivery_mode', 'ville'].forEach((name) => {
+                        ['destination_code', 'delivery_mode', 'ville', 'code_postal'].forEach((name) => {
                             form.elements[name].addEventListener('change', invalidateQuote);
                             form.elements[name].addEventListener('input', invalidateQuote);
                         });
@@ -247,17 +248,29 @@
                                     body: JSON.stringify({
                                         destination_code: form.elements.destination_code.value,
                                         delivery_mode: form.elements.delivery_mode.value,
-                                        ville: form.elements.ville.value
+                                        ville: form.elements.ville.value,
+                                        code_postal: form.elements.code_postal.value
                                     })
                                 });
                                 const result = await response.json();
                                 if (!response.ok) {
                                     throw new Error(Object.values(result.errors || {}).flat().join(' '));
                                 }
+                                const currency = result.currency.toUpperCase();
+                                const formatAmount = (amount) => new Intl.NumberFormat(undefined, {
+                                    style: 'currency',
+                                    currency
+                                }).format(Number(amount));
+                                const deliveryLabel = result.manual_rate
+                                    ? 'Tarif manuel Marketplace'
+                                    : `Devis transporteur${result.carrier ? ` ${result.carrier}` : ''}`;
+                                const deliveryDate = result.delivery_date
+                                    ? ` · livraison estimée ${new Date(result.delivery_date).toLocaleDateString()}`
+                                    : '';
                                 quoteMessage.textContent =
-                                    `Tarif manuel Marketplace : ${Number(result.delivery_fee).toFixed(2)} € · ` +
-                                    `${result.service} · délai estimé ${result.minimum_days}–${result.maximum_days} jours. ` +
-                                    `Sous-total produits ${Number(result.items_subtotal).toFixed(2)} € · total ${Number(result.total).toFixed(2)} €.`;
+                                    `${deliveryLabel} : ${formatAmount(result.delivery_fee)} · ` +
+                                    `${result.service} · délai estimé ${result.minimum_days}–${result.maximum_days} jours${deliveryDate}. ` +
+                                    `Sous-total produits ${formatAmount(result.items_subtotal)} · total ${formatAmount(result.total)}.`;
                                 quoteKey = currentKey();
                                 submitButton.disabled = false;
                                 submitButton.style.background = '#bd984e';

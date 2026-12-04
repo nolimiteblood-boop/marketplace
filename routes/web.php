@@ -413,6 +413,8 @@ Route::middleware(['auth'])->group(function () {
             Route::patch('/livraisons/configuration/seuil-gratuit', [CommandeController::class, 'updateSeuilGratuit'])
                 ->name('livraisons.seuil-gratuit.update');
 
+            Route::patch('/livraisons/configuration/providers', [CommandeController::class, 'updateProviderConfiguration'])
+                ->name('livraisons.providers.update');
 
             // CATÉGORIES
 

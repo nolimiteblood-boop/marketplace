@@ -11,12 +11,13 @@ use App\Models\DeliveryPackageLine;
 use App\Models\DeliveryRate;
 use App\Models\DeliverySetting;
 use App\Notifications\DeliveryMilestoneNotification;
-use App\Services\DeliveryQuoteService;
 use App\Notifications\StatutCommandeModifie;
+use App\Services\DeliveryQuoteService;
+use App\Services\FedExRateService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class CommandeController extends Controller
 {
@@ -26,7 +27,7 @@ class CommandeController extends Controller
         $commandes = Commande::with([
             'utilisateur',
             'lignes',
-            'adresseLivraison'
+            'adresseLivraison',
         ])->latest()->get();
 
         return view('admin.commandes.index', compact('commandes'));
@@ -62,7 +63,7 @@ class CommandeController extends Controller
         return view('admin.livraisons.index', compact('packages'));
     }
 
-    public function configurationLivraison()
+    public function configurationLivraison(FedExRateService $fedExRateService)
     {
         $destinations = DeliveryDestination::with('rates')
             ->orderBy('region')
@@ -72,8 +73,27 @@ class CommandeController extends Controller
         $freeThreshold = (float) DeliverySetting::query()
             ->where('key', 'free_threshold_eur')
             ->value('value');
+        $deliverySettings = DeliverySetting::query()
+            ->whereIn('key', [
+                'fx_enabled',
+                'fedex_enabled',
+                'fedex_test_mode',
+                'fedex_margin_percent',
+                'fedex_normal_service_types',
+                'fedex_express_service_types',
+            ])
+            ->pluck('value', 'key');
+        $fedexConfigured = [
+            'sandbox' => $fedExRateService->isConfigured(true),
+            'production' => $fedExRateService->isConfigured(false),
+        ];
 
-        return view('admin.livraisons.configuration', compact('destinations', 'freeThreshold'));
+        return view('admin.livraisons.configuration', compact(
+            'destinations',
+            'freeThreshold',
+            'deliverySettings',
+            'fedexConfigured'
+        ));
     }
 
     public function updateSeuilGratuit(Request $request)
@@ -88,6 +108,65 @@ class CommandeController extends Controller
         );
 
         return back()->with('success', 'Seuil de livraison gratuite mis à jour. Il porte uniquement sur le sous-total des produits en EUR.');
+    }
+
+    public function updateProviderConfiguration(Request $request, FedExRateService $fedExRateService)
+    {
+        $data = $request->validate([
+            'fx_enabled' => ['required', 'boolean'],
+            'fedex_enabled' => ['required', 'boolean'],
+            'fedex_test_mode' => ['required', 'boolean'],
+            'fedex_margin_percent' => ['required', 'numeric', 'min:0', 'max:100'],
+            'fedex_normal_service_types' => ['nullable', 'string', 'max:500'],
+            'fedex_express_service_types' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $normalServices = $this->parseFedexServiceTypes($data['fedex_normal_service_types'] ?? '');
+        $expressServices = $this->parseFedexServiceTypes($data['fedex_express_service_types'] ?? '');
+        $testMode = (bool) $data['fedex_test_mode'];
+
+        if ($data['fedex_enabled'] && ! $fedExRateService->isConfigured($testMode)) {
+            throw ValidationException::withMessages([
+                'fedex_enabled' => 'Le mode FedEx choisi n’est pas entièrement configuré dans les variables d’environnement.',
+            ]);
+        }
+
+        if ($data['fedex_enabled'] && $normalServices === [] && $expressServices === []) {
+            throw ValidationException::withMessages([
+                'fedex_normal_service_types' => 'Sélectionne au moins un service FedEx avant d’activer l’adaptateur.',
+            ]);
+        }
+
+        foreach ([
+            'fx_enabled' => $data['fx_enabled'] ? '1' : '0',
+            'fedex_enabled' => $data['fedex_enabled'] ? '1' : '0',
+            'fedex_test_mode' => $testMode ? '1' : '0',
+            'fedex_margin_percent' => number_format((float) $data['fedex_margin_percent'], 2, '.', ''),
+            'fedex_normal_service_types' => json_encode($normalServices, JSON_THROW_ON_ERROR),
+            'fedex_express_service_types' => json_encode($expressServices, JSON_THROW_ON_ERROR),
+        ] as $key => $value) {
+            DeliverySetting::updateOrCreate(['key' => $key], ['value' => $value]);
+        }
+
+        return back()->with('success', 'Configuration du change et de FedEx enregistrée. Les identifiants restent uniquement dans l’environnement.');
+    }
+
+    private function parseFedexServiceTypes(string $serviceTypes): array
+    {
+        $types = array_values(array_unique(array_filter(array_map(
+            static fn (string $type): string => strtoupper(trim($type)),
+            explode(',', $serviceTypes)
+        ))));
+
+        foreach ($types as $type) {
+            if (! preg_match('/^[A-Z0-9_]{2,50}$/', $type)) {
+                throw ValidationException::withMessages([
+                    'fedex_normal_service_types' => 'Les codes de services FedEx doivent être des identifiants séparés par des virgules.',
+                ]);
+            }
+        }
+
+        return $types;
     }
 
     public function updateDestination(Request $request, DeliveryDestination $destination)
@@ -205,7 +284,7 @@ class CommandeController extends Controller
         $package->update($data);
 
         $events = [];
-        if (!$wasPacked) {
+        if (! $wasPacked) {
             $events[] = $package->commande->deliveryEvents()->create([
                 'package_id' => $package->id,
                 'stage' => 'packed',
@@ -261,7 +340,7 @@ class CommandeController extends Controller
             default => false,
         };
 
-        if (!$valid) {
+        if (! $valid) {
             throw ValidationException::withMessages([
                 'stage' => 'Cette étape de suivi ne respecte pas l’ordre des événements du colis.',
             ]);
@@ -300,7 +379,7 @@ class CommandeController extends Controller
             $orderLine = $line->ligneCommande;
 
             if (
-                !in_array($source->status, ['waiting', 'preparing'], true) ||
+                ! in_array($source->status, ['waiting', 'preparing'], true) ||
                 $data['quantity'] >= $line->quantity ||
                 $orderLine->boutique_id !== $source->boutique_id
             ) {
@@ -369,10 +448,10 @@ class CommandeController extends Controller
             }
 
             if (
-                !$commande->deliveryDestination ||
-                !$commande->adresseLivraison ||
+                ! $commande->deliveryDestination ||
+                ! $commande->adresseLivraison ||
                 $commande->deliveryPackages->isEmpty() ||
-                $commande->deliveryPackages->contains(fn ($package) => !$package->weight_grams)
+                $commande->deliveryPackages->contains(fn ($package) => ! $package->weight_grams)
             ) {
                 throw ValidationException::withMessages([
                     'livraison' => 'Tous les colis doivent être pesés avant le recalcul.',
@@ -380,6 +459,19 @@ class CommandeController extends Controller
             }
 
             $weightGrams = (int) $commande->deliveryPackages->sum('weight_grams');
+            $fedexEnabled = DeliverySetting::query()
+                ->where('key', 'fedex_enabled')
+                ->value('value') === '1';
+            $packagesAreDimensioned = $commande->deliveryPackages->every(
+                fn ($package) => $package->length_cm && $package->width_cm && $package->height_cm
+            );
+
+            if ($fedexEnabled && ! $packagesAreDimensioned) {
+                throw ValidationException::withMessages([
+                    'livraison' => 'Tous les colis doivent avoir leurs dimensions réelles avant un devis transporteur.',
+                ]);
+            }
+
             $quote = $deliveryQuoteService->quote(
                 $commande->deliveryDestination->code,
                 $commande->adresseLivraison->ville,
@@ -390,7 +482,16 @@ class CommandeController extends Controller
                     'prix_unitaire' => (float) $line->prix_unitaire,
                 ]),
                 $commande->id,
-                $weightGrams
+                $weightGrams,
+                $commande->adresseLivraison->code_postal,
+                $packagesAreDimensioned
+                    ? $commande->deliveryPackages->map(fn ($package) => [
+                        'weight_grams' => (int) $package->weight_grams,
+                        'length_cm' => (float) $package->length_cm,
+                        'width_cm' => (float) $package->width_cm,
+                        'height_cm' => (float) $package->height_cm,
+                    ])->all()
+                    : null
             );
             $fee = round($quote['fee'], 2);
 
@@ -398,10 +499,26 @@ class CommandeController extends Controller
                 'delivery_rate_id' => $quote['rate']->id,
                 'delivery_fee' => $fee,
                 'total' => round((float) $commande->items_subtotal + $fee, 2),
-                'delivery_quote_status' => 'confirmed_manual',
+                'delivery_quote_status' => $quote['provider'] === 'manual'
+                    ? 'confirmed_manual'
+                    : 'confirmed_carrier',
                 'delivery_estimate_min_days' => $quote['minimum_days'],
                 'delivery_estimate_max_days' => $quote['maximum_days'],
                 'delivery_quote_expires_at' => now()->addMinutes(60),
+                'currency' => strtolower((string) config('services.stripe.currency', 'eur')),
+                'fx_rate_to_eur' => $quote['fx']['rate_to_eur'],
+                'fx_rate_at' => $quote['fx']['observed_at'],
+                'fx_source' => $quote['fx']['source'],
+                'delivery_provider' => $quote['provider'],
+                'delivery_carrier_name' => $quote['carrier_name'],
+                'delivery_service_code' => $quote['service_code'],
+                'delivery_service_name' => $quote['service_name'],
+                'delivery_provider_quote_id' => $quote['provider_quote_id'],
+                'delivery_provider_amount' => $quote['provider_amount'],
+                'delivery_provider_currency' => $quote['provider_currency'],
+                'delivery_provider_fx_rate_to_eur' => $quote['provider_fx_rate_to_eur'],
+                'delivery_provider_fx_at' => $quote['provider_fx_observed_at'],
+                'delivery_estimate_at' => $quote['delivery_date'],
             ]);
 
             return DeliveryEvent::create([
@@ -409,7 +526,8 @@ class CommandeController extends Controller
                 'stage' => 'delivery_quote_recalculated',
                 'actor_id' => auth()->id(),
                 'actor_label' => 'Marketplace',
-                'details' => 'Devis manuel recalculé après pesée/colisage réel : '.number_format($fee, 2, ',', ' ').' EUR.',
+                'details' => 'Devis '.$quote['provider'].' recalculé après pesée/colisage réel : '
+                    .number_format($fee, 2, ',', ' ').' '.strtoupper((string) config('services.stripe.currency', 'eur')).'.',
                 'occurred_at' => now(),
             ]);
         });
