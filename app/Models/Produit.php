@@ -5,6 +5,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Produit extends Model
 {
@@ -50,5 +51,11 @@ class Produit extends Model
     public function avisValides(): HasMany
     {
         return $this->hasMany(Avis::class)->where('valide', true);
+    }
+
+    public function favoris(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'favoris', 'produit_id', 'user_id')
+            ->withTimestamps();
     }
 }

@@ -684,6 +684,9 @@
         <div class="informations">
 
             <div class="categorie">
+                @if($produit->categorie?->parent)
+                    {{ $produit->categorie->parent->nom }} ›
+                @endif
                 {{ $produit->categorie->nom ?? 'Non classé' }}
             </div>
 
@@ -749,10 +752,42 @@
                     </button>
                 </form>
 
+                <form action="{{ $estFavori
+                    ? route('favoris.destroy', $produit)
+                    : route('favoris.store', $produit) }}"
+                    method="POST"
+                    style="margin-top:12px;">
+                    @csrf
+                    @if($estFavori)
+                        @method('DELETE')
+                    @endif
+                    <button type="submit"
+                            class="ajouter"
+                            style="background:#252525;color:#bd984e;border-color:#bd984e;">
+                        {{ $estFavori ? '♥ Retirer des favoris' : '♡ Ajouter aux favoris' }}
+                    </button>
+                </form>
+
+                @if($produit->boutique && (int) $produit->boutique->user_id !== (int) auth()->id())
+                    <form action="{{ route('boutiques.messages.store', $produit->boutique) }}"
+                          method="POST"
+                          style="margin-top:22px;">
+                        @csrf
+                        <label for="message-boutique" class="detail">Une question pour la boutique ?</label>
+                        <textarea id="message-boutique" name="body" required maxlength="5000"
+                                  placeholder="Écris ton message..."
+                                  style="display:block;width:100%;min-height:90px;padding:12px;background:#151515;color:white;border:1px solid #444;margin:8px 0;"></textarea>
+                        <button type="submit" class="acheter-maintenant">Contacter la boutique</button>
+                    </form>
+                @endif
+
             @else
 
                 <a href="{{ route('login') }}" class="connexion">
                     Connecte-toi pour acheter
+                </a>
+                <a href="{{ route('login') }}" class="connexion" style="margin-top:12px;">
+                    Connecte-toi pour ajouter ce produit à tes favoris
                 </a>
 
             @endauth
@@ -765,6 +800,14 @@
                     Découvrez les produits proposés par
                     {{ $produit->boutique->nom ?? 'notre commerçant partenaire' }}.
                 </p>
+                @if($produit->boutique?->categorie_boutique)
+                    <p style="margin-top:8px;color:#bd984e;">
+                        {{ $produit->boutique->categorie_boutique }}
+                        @if($produit->boutique->specialites->isNotEmpty())
+                            · {{ $produit->boutique->specialites->pluck('nom')->join(', ') }}
+                        @endif
+                    </p>
+                @endif
 
             </div>
 

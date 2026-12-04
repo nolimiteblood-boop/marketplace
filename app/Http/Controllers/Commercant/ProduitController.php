@@ -37,21 +37,48 @@ class ProduitController extends Controller
     {
         $this->boutique();
 
-        $categories = Categorie::where('active', true)
+        $categories = Categorie::whereNull('parent_id')
+            ->where('active', true)
+            ->with(['sousCategories' => function ($query) {
+                $query->where('active', true)->orderBy('nom');
+            }])
             ->orderBy('nom')
             ->get();
 
         return view('commercant.produits.create', compact('categories'));
     }
 
+    public function sousCategories(Categorie $categorie)
+    {
+        abort_unless($categorie->active && $categorie->parent_id === null, 404);
+
+        return response()->json(
+            $categorie->sousCategories()
+                ->where('active', true)
+                ->orderBy('nom')
+                ->get(['id', 'nom'])
+        );
+    }
+
     // Enregistrer un produit
     public function store(Request $request)
     {
-        $request->validate([
+        $donnees = $request->validate([
             'nom' => 'required|string|max:255',
+            'categorie_parent_id' => [
+                'required',
+                'integer',
+                Rule::exists('categories', 'id')->where(function ($query) {
+                    $query->whereNull('parent_id')->where('active', true);
+                }),
+            ],
             'categorie_id' => [
-                'nullable',
-                Rule::exists('categories', 'id')->where('active', true),
+                'required',
+                'integer',
+                Rule::exists('categories', 'id')->where(function ($query) use ($request) {
+                    $query->where('parent_id', $request->input('categorie_parent_id'))
+                        ->where('active', true);
+                }),
             ],
             'description' => 'nullable|string',
             'prix' => 'required|numeric|min:0',
@@ -68,12 +95,12 @@ class ProduitController extends Controller
         }
 
         $boutique->produits()->create([
-            'categorie_id' => $request->categorie_id,
-            'nom' => $request->nom,
-            'slug' => Str::slug($request->nom) . '-' . Str::uuid(),
-            'description' => $request->description,
-            'prix' => $request->prix,
-            'stock' => $request->stock,
+            'categorie_id' => $donnees['categorie_id'],
+            'nom' => $donnees['nom'],
+            'slug' => Str::slug($donnees['nom']).'-'.Str::uuid(),
+            'description' => $donnees['description'] ?? null,
+            'prix' => $donnees['prix'],
+            'stock' => $donnees['stock'],
             'image' => $image,
             'actif' => true,
         ]);
@@ -90,7 +117,11 @@ class ProduitController extends Controller
             ->produits()
             ->findOrFail($produit->id);
 
-        $categories = Categorie::where('active', true)
+        $categories = Categorie::whereNull('parent_id')
+            ->where('active', true)
+            ->with(['sousCategories' => function ($query) {
+                $query->where('active', true)->orderBy('nom');
+            }])
             ->orderBy('nom')
             ->get();
 
@@ -104,11 +135,22 @@ class ProduitController extends Controller
             ->produits()
             ->findOrFail($produit->id);
 
-        $request->validate([
+        $donnees = $request->validate([
             'nom' => 'required|string|max:255',
+            'categorie_parent_id' => [
+                'required',
+                'integer',
+                Rule::exists('categories', 'id')->where(function ($query) {
+                    $query->whereNull('parent_id')->where('active', true);
+                }),
+            ],
             'categorie_id' => [
-                'nullable',
-                Rule::exists('categories', 'id')->where('active', true),
+                'required',
+                'integer',
+                Rule::exists('categories', 'id')->where(function ($query) use ($request) {
+                    $query->where('parent_id', $request->input('categorie_parent_id'))
+                        ->where('active', true);
+                }),
             ],
             'description' => 'nullable|string',
             'prix' => 'required|numeric|min:0',
@@ -127,11 +169,11 @@ class ProduitController extends Controller
         }
 
         $produit->update([
-            'categorie_id' => $request->categorie_id,
-            'nom' => $request->nom,
-            'description' => $request->description,
-            'prix' => $request->prix,
-            'stock' => $request->stock,
+            'categorie_id' => $donnees['categorie_id'],
+            'nom' => $donnees['nom'],
+            'description' => $donnees['description'] ?? null,
+            'prix' => $donnees['prix'],
+            'stock' => $donnees['stock'],
             'image' => $image,
         ]);
 

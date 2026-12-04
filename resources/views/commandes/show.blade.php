@@ -44,6 +44,61 @@
 
                 {{-- STATUT DE LA COMMANDE --}}
 
+                @php
+                    $etapes = [
+                        [
+                            'titre' => 'Commande créée',
+                            'date' => $commande->created_at,
+                            'terminee' => true,
+                        ],
+                        [
+                            'titre' => 'Paiement confirmé',
+                            'date' => $commande->paid_at,
+                            'terminee' => $commande->statut_paiement === 'paye',
+                        ],
+                        [
+                            'titre' => 'Préparation',
+                            'date' => $commande->preparation_started_at,
+                            'terminee' => $commande->preparation_started_at
+                                || in_array($commande->statut, ['en_preparation', 'expediee', 'livree']),
+                        ],
+                        [
+                            'titre' => 'Expédition',
+                            'date' => $commande->shipped_at,
+                            'terminee' => $commande->shipped_at
+                                || in_array($commande->statut, ['expediee', 'livree']),
+                        ],
+                        [
+                            'titre' => 'Livraison',
+                            'date' => $commande->livraison_confirmee_le,
+                            'terminee' => $commande->livraison_confirmee,
+                        ],
+                    ];
+                @endphp
+
+                <section class="rounded-xl p-5 mb-7"
+                         style="background:#1c1c1c;border:1px solid #bd984e;">
+                    <h2 class="text-lg font-bold mb-5" style="color:#bd984e;">Suivi de la commande</h2>
+                    <ol style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;">
+                        @foreach($etapes as $etape)
+                            <li style="padding:14px;background:#252525;border:1px solid {{ $etape['terminee'] ? '#725a34' : '#383838' }};">
+                                <strong style="color:{{ $etape['terminee'] ? '#bd984e' : '#aaa' }};">
+                                    {{ $etape['terminee'] ? '✓' : '○' }} {{ $etape['titre'] }}
+                                </strong>
+                                <p style="margin-top:8px;color:#aaa;font-size:13px;">
+                                    @if($etape['date'])
+                                        {{ $etape['date']->format('d/m/Y à H:i') }}
+                                    @elseif($etape['terminee'])
+                                        Confirmée
+                                    @else
+                                        À venir
+                                    @endif
+                                </p>
+                            </li>
+                        @endforeach
+                    </ol>
+                </section>
+
                 <div class="rounded-xl p-5 mb-7"
                      style="background: #252525; border: 1px solid #444444;">
 

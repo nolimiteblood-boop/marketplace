@@ -9,7 +9,7 @@
 
     <style>
         .category-page {
-            background: #faf8f5;
+            background: #111;
             min-height: 80vh;
             padding: 35px 20px;
         }
@@ -20,21 +20,21 @@
         }
 
         .category-card {
-            background: white;
+            background: #1c1c1c;
             padding: 30px;
             border-radius: 13px;
-            box-shadow: 0 4px 18px #00000008;
+            box-shadow: 0 4px 18px #00000044;
         }
 
         .category-title {
             font-size: 24px;
             font-weight: bold;
-            color: #29251f;
+            color: #fff;
             margin-bottom: 8px;
         }
 
         .category-description {
-            color: #888;
+            color: #aaa;
             margin-bottom: 25px;
         }
 
@@ -45,7 +45,7 @@
         .form-group label {
             display: block;
             font-weight: bold;
-            color: #51402c;
+            color: #bd984e;
             margin-bottom: 8px;
         }
 
@@ -54,8 +54,10 @@
         .form-group select {
             width: 100%;
             padding: 12px;
-            border: 1px solid #ddd;
+            border: 1px solid #444;
             border-radius: 7px;
+            background: #111;
+            color: #fff;
         }
 
         .error-message {
@@ -80,13 +82,14 @@
         }
 
         .save-button {
-            background: #9b713f;
+            background: #bd984e;
+            color: #111;
             border: none;
             cursor: pointer;
         }
 
         .back-button {
-            background: #29251f;
+            background: #333;
         }
     </style>
 
@@ -122,6 +125,20 @@
                         @error('nom')
                             <p class="error-message">{{ $message }}</p>
                         @enderror
+                    </div>
+
+                    <div class="form-group">
+                        <label for="parent_id">Catégorie parente</label>
+                        <select id="parent_id" name="parent_id">
+                            <option value="">Catégorie principale</option>
+                            @foreach($parents as $parent)
+                                <option value="{{ $parent->id }}"
+                                    @selected((string) old('parent_id', $categorie->parent_id) === (string) $parent->id)>
+                                    {{ $parent->nom }}
+                                </option>
+                            @endforeach
+                        </select>
+                        @error('parent_id')<p class="error-message">{{ $message }}</p>@enderror
                     </div>
 
                     <div class="form-group">

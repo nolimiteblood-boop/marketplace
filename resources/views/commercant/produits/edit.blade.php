@@ -14,7 +14,7 @@
 
     <style>
         .ajout-page {
-            background: #faf8f5;
+            background: #111;
             min-height: 80vh;
             padding: 35px 15px 60px;
         }
@@ -25,7 +25,7 @@
         }
 
         .ajout-intro {
-            background: linear-gradient(120deg, #f3eadf, #e8d5bd);
+            background: linear-gradient(120deg, #1c1c1c, #292116);
             padding: 27px;
             border-radius: 14px;
             margin-bottom: 25px;
@@ -34,16 +34,16 @@
         .ajout-intro h1 {
             font-size: 25px;
             font-weight: bold;
-            color: #29251f;
+            color: #fff;
             margin-bottom: 8px;
         }
 
         .ajout-intro p {
-            color: #625442;
+            color: #bbb;
         }
 
         .formulaire {
-            background: white;
+            background: #1c1c1c;
             padding: 30px;
             border-radius: 13px;
             box-shadow: 0 4px 18px #00000009;
@@ -55,7 +55,7 @@
 
         .champ label {
             display: block;
-            color: #29251f;
+            color: #fff;
             font-weight: bold;
             margin-bottom: 8px;
         }
@@ -64,19 +64,19 @@
         .champ textarea,
         .champ select {
             width: 100%;
-            border: 1px solid #ded5ca;
+            border: 1px solid #444;
             border-radius: 8px;
             padding: 12px 14px;
-            color: #29251f;
-            background: #fffdfa;
+            color: #fff;
+            background: #111;
             outline: none;
         }
 
         .champ input:focus,
         .champ textarea:focus,
         .champ select:focus {
-            border-color: #9b713f;
-            box-shadow: 0 0 0 2px #9b713f20;
+            border-color: #bd984e;
+            box-shadow: 0 0 0 2px #bd984e20;
         }
 
         .champ textarea {
@@ -86,7 +86,7 @@
 
         .aide {
             font-size: 13px;
-            color: #888;
+            color: #aaa;
             margin-top: 6px;
         }
 
@@ -105,7 +105,8 @@
         }
 
         .bouton-enregistrer {
-            background: #9b713f;
+            background: #bd984e;
+            color: #111;
             color: white;
             padding: 13px 21px;
             border: none;
@@ -119,7 +120,7 @@
         }
 
         .bouton-annuler {
-            color: #76532d;
+            color: #bd984e;
             text-decoration: none;
             font-weight: bold;
         }
@@ -177,28 +178,10 @@
                         @enderror
                     </div>
 
-                    <div class="champ">
-                        <label for="categorie_id">Catégorie</label>
-
-                        <select id="categorie_id" name="categorie_id">
-                            <option value="">Choisir une catégorie</option>
-
-                            @foreach($categories as $categorie)
-                                <option value="{{ $categorie->id }}"
-                                    {{ old('categorie_id', $produit->categorie_id) == $categorie->id ? 'selected' : '' }}>
-                                    {{ $categorie->nom }}
-                                </option>
-                            @endforeach
-                        </select>
-
-                        <p class="aide">
-                            Tu peux changer la catégorie de ton produit ici.
-                        </p>
-
-                        @error('categorie_id')
-                            <p class="erreur">{{ $message }}</p>
-                        @enderror
-                    </div>
+                    @include('commercant.produits._category-fields', [
+                        'selectedParentId' => old('categorie_parent_id', $produit->categorie?->parent_id ?? ''),
+                        'selectedChildId' => old('categorie_id', $produit->categorie_id),
+                    ])
 
                     <div class="champ">
                         <label for="description">Description</label>

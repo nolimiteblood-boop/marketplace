@@ -15,9 +15,11 @@ use App\Http\Controllers\DemandeCommercantController;
 use App\Http\Controllers\Admin\DemandeController;
 use App\Http\Controllers\Admin\CommandeController;
 use App\Http\Controllers\Admin\CategorieController;
+use App\Http\Controllers\Admin\BoutiqueController as AdminBoutiqueController;
 use App\Http\Controllers\Admin\AvisController;
 
 use App\Http\Controllers\Commercant\ProduitController;
+use App\Http\Controllers\Commercant\BoutiqueController as CommercantBoutiqueController;
 use App\Http\Controllers\Commercant\StripeConnectController;
 
 use App\Http\Controllers\PanierController;
@@ -25,6 +27,9 @@ use App\Http\Controllers\CommandeController as ClientCommandeController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PaiementController;
 use App\Http\Controllers\StripeWebhookController;
+use App\Http\Controllers\FavoriController;
+use App\Http\Controllers\ConversationController;
+use App\Http\Controllers\DashboardController;
 
 
 // ========================================
@@ -46,15 +51,34 @@ Route::get('/', function () {
 
     // CATÉGORIES
 
-    $categories = Categorie::where('active', true)
+    $categories = Categorie::whereNull('parent_id')
+        ->where('active', true)
+        ->with(['sousCategories' => function ($query) {
+            $query->where('active', true)->orderBy('nom');
+        }])
         ->orderBy('nom')
         ->get();
+
+    $categorieSelectionnee = $categorieId
+        ? Categorie::selectable()->with('parent')->find($categorieId)
+        : null;
+    $idsCategorie = collect();
+
+    if ($categorieSelectionnee) {
+        $idsCategorie = $categorieSelectionnee->parent_id
+            ? collect([$categorieSelectionnee->id])
+            : $categorieSelectionnee->sousCategories()
+                ->where('active', true)
+                ->pluck('id')
+                ->push($categorieSelectionnee->id);
+    }
 
     // BOUTIQUES POSSÉDANT DES PRODUITS ACTIFS
 
     $boutiques = Boutique::whereHas('produits', function ($query) {
         $query->where('actif', true);
     })
+        ->with('specialites')
         ->withCount(['produits' => function ($query) {
             $query->where('actif', true);
         }])
@@ -63,11 +87,15 @@ Route::get('/', function () {
 
     // PRODUITS
 
-    $produits = Produit::with(['boutique', 'categorie'])
+    $produits = Produit::with(['boutique', 'categorie.parent'])
         ->where('actif', true)
 
-        ->when($categorieId, function ($query) use ($categorieId) {
-            $query->where('categorie_id', $categorieId);
+        ->when($categorieId, function ($query) use ($categorieSelectionnee, $idsCategorie) {
+            if ($categorieSelectionnee) {
+                $query->whereIn('categorie_id', $idsCategorie);
+            } else {
+                $query->whereRaw('1 = 0');
+            }
         })
 
         ->when($recherche, function ($query) use ($recherche) {
@@ -85,6 +113,7 @@ Route::get('/', function () {
         'recherche',
         'categories',
         'categorieId',
+        'categorieSelectionnee',
         'boutiques'
     ));
 
@@ -97,8 +126,10 @@ Route::get('/', function () {
 
 Route::get('/boutique/{boutique:slug}', function (Boutique $boutique) {
 
+    $boutique->load('specialites');
+
     $produits = $boutique->produits()
-        ->with('categorie')
+        ->with('categorie.parent')
         ->where('actif', true)
         ->latest()
         ->get();
@@ -133,6 +164,32 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/notifications/tout-lire', [NotificationController::class, 'toutLire'])
         ->name('notifications.toutLire');
 
+    // FAVORIS
+
+    Route::get('/mes-favoris', [FavoriController::class, 'index'])
+        ->name('favoris.index');
+
+    Route::post('/favoris/{produit}', [FavoriController::class, 'store'])
+        ->name('favoris.store');
+
+    Route::delete('/favoris/{produit}', [FavoriController::class, 'destroy'])
+        ->name('favoris.destroy');
+
+
+    // MESSAGERIE PRIVÉE
+
+    Route::get('/messages', [ConversationController::class, 'index'])
+        ->name('messages.index');
+
+    Route::get('/messages/{conversation}', [ConversationController::class, 'show'])
+        ->name('messages.show');
+
+    Route::post('/messages/{conversation}', [ConversationController::class, 'store'])
+        ->name('messages.store');
+
+    Route::post('/boutique/{boutique}/messages', [ConversationController::class, 'start'])
+        ->name('boutiques.messages.store');
+
 
     // AVIS
 
@@ -142,9 +199,8 @@ Route::middleware(['auth'])->group(function () {
 
     // TABLEAU DE BORD
 
-    Route::get('/dashboard', function () {
-        return view('dashboard');
-    })->name('dashboard');
+    Route::get('/dashboard', [DashboardController::class, 'index'])
+        ->name('dashboard');
 
 
     // PROFIL
@@ -232,6 +288,9 @@ Route::middleware(['auth'])->group(function () {
         ->name('commercant.')
         ->group(function () {
 
+            Route::get('/dashboard', [DashboardController::class, 'index'])
+                ->name('dashboard');
+
             // STRIPE CONNECT
 
             Route::get('/stripe/connect', [StripeConnectController::class, 'connect'])
@@ -249,6 +308,15 @@ Route::middleware(['auth'])->group(function () {
             Route::resource('produits', ProduitController::class)
                 ->except(['show']);
 
+            Route::get('/categories/{categorie}/sous-categories', [ProduitController::class, 'sousCategories'])
+                ->name('categories.sous-categories');
+
+            Route::get('/boutique/modifier', [CommercantBoutiqueController::class, 'edit'])
+                ->name('boutique.edit');
+
+            Route::patch('/boutique', [CommercantBoutiqueController::class, 'update'])
+                ->name('boutique.update');
+
 
             // COMMANDES COMMERÇANT
 
@@ -262,7 +330,10 @@ Route::middleware(['auth'])->group(function () {
                 'show'
             ])->name('commandes.show');
 
-            
+            Route::patch('/commandes/{commande}/statut', [
+                \App\Http\Controllers\Commercant\CommandeController::class,
+                'updateStatut'
+            ])->name('commandes.updateStatut');
 
         });
 
@@ -306,7 +377,11 @@ Route::middleware(['auth'])->group(function () {
             // CATÉGORIES
 
             Route::resource('categories', CategorieController::class)
+                ->parameters(['categories' => 'categorie'])
                 ->except(['show']);
+
+            Route::get('/boutiques', [AdminBoutiqueController::class, 'index'])
+                ->name('boutiques.index');
 
 
             // AVIS

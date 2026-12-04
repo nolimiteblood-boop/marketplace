@@ -1,6 +1,22 @@
 
 <nav x-data="{ open: false }" class="ma-navigation">
-    @php($nombreArticlesPanier = collect(session('panier', []))->sum('quantite'))
+    @php
+        $nombreArticlesPanier = collect(session('panier', []))->sum('quantite');
+    @endphp
+    @auth
+        @php
+            $nombreMessagesNonLus = \App\Models\Message::query()
+                ->whereNull('read_at')
+                ->where('sender_id', '!=', auth()->id())
+                ->whereHas('conversation', function ($query) {
+                    $query->where('client_id', auth()->id())
+                        ->orWhereHas('boutique', fn ($boutique) => $boutique
+                            ->where('user_id', auth()->id()));
+                })
+                ->count();
+            $nombreNotificationsNonLues = auth()->user()->unreadNotifications()->count();
+        @endphp
+    @endauth
 
     <style>
         .ma-navigation {
@@ -131,7 +147,8 @@
             gap: 7px;
         }
 
-        .ma-cart-count {
+        .ma-cart-count,
+        .ma-message-count {
             display: inline-flex;
             align-items: center;
             justify-content: center;
@@ -503,6 +520,17 @@
                         Mes commandes
                     </a>
 
+                    <a href="{{ route('favoris.index') }}" class="ma-nav-link">
+                        Favoris
+                    </a>
+
+                    <a href="{{ route('messages.index') }}" class="ma-nav-link" title="Messagerie privée">
+                        Messages
+                        @if($nombreMessagesNonLus > 0)
+                            <span class="ma-message-count">{{ $nombreMessagesNonLus }}</span>
+                        @endif
+                    </a>
+
                     <a href="{{ route('dashboard') }}#notifications"
                        class="ma-notification"
                        title="Notifications">
@@ -513,10 +541,8 @@
                             <path stroke-width="1.6" stroke-linecap="round" d="M10 21h4"/>
                         </svg>
 
-                        @if(auth()->user()->unreadNotifications()->count() > 0)
-                            <span class="ma-notification-count">
-                                {{ auth()->user()->unreadNotifications()->count() }}
-                            </span>
+                        @if($nombreNotificationsNonLues > 0)
+                            <span class="ma-notification-count">{{ $nombreNotificationsNonLues }}</span>
                         @endif
                     </a>
 
@@ -625,13 +651,24 @@
                 Mes commandes
             </a>
 
+            <a @click="open = false" href="{{ route('favoris.index') }}">
+                Mes favoris
+            </a>
+
+            <a @click="open = false" href="{{ route('messages.index') }}">
+                Messages
+                @if($nombreMessagesNonLus > 0)
+                    <span class="ma-message-count" style="margin-left:7px;">
+                        {{ $nombreMessagesNonLus }}
+                    </span>
+                @endif
+            </a>
+
             <a @click="open = false" href="{{ route('dashboard') }}#notifications">
                 Notifications
 
-                @if(auth()->user()->unreadNotifications()->count() > 0)
-                    <span class="ma-notification-count" style="position:static;display:inline-flex;margin-left:7px;">
-                        {{ auth()->user()->unreadNotifications()->count() }}
-                    </span>
+                @if($nombreNotificationsNonLues > 0)
+                    <span class="ma-notification-count" style="position:static;display:inline-flex;margin-left:7px;">{{ $nombreNotificationsNonLues }}</span>
                 @endif
             </a>
 

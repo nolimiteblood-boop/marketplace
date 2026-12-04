@@ -10,36 +10,44 @@ use Illuminate\Validation\Rule;
 
 class CategorieController extends Controller
 {
-    // Afficher toutes les catégories
     public function index()
     {
-        $categories = Categorie::withCount('produits')
+        $categories = Categorie::with(['parent', 'sousCategories'])
+            ->withCount(['produits', 'boutiques', 'demandesCommercant'])
+            ->orderByRaw('COALESCE(parent_id, id)')
+            ->orderBy('parent_id')
             ->orderBy('nom')
             ->get();
 
         return view('admin.categories.index', compact('categories'));
     }
 
-    // Afficher le formulaire de création
     public function create()
     {
-        return view('admin.categories.create');
+        $parents = Categorie::whereNull('parent_id')->orderBy('nom')->get();
+
+        return view('admin.categories.create', compact('parents'));
     }
 
-    // Enregistrer une nouvelle catégorie
     public function store(Request $request)
     {
-        $request->validate([
+        $donnees = $request->validate([
             'nom' => 'required|string|max:255|unique:categories,nom',
             'description' => 'nullable|string',
             'active' => 'required|boolean',
+            'parent_id' => ['nullable', 'integer', Rule::exists('categories', 'id')],
         ]);
 
+        if ($donnees['parent_id'] ?? null) {
+            $parent = Categorie::findOrFail($donnees['parent_id']);
+            if ($parent->parent_id !== null) {
+                return back()->withErrors(['parent_id' => 'Une sous-catégorie ne peut pas avoir de sous-catégorie.'])->withInput();
+            }
+        }
+
         Categorie::create([
-            'nom' => $request->nom,
-            'slug' => Str::slug($request->nom) . '-' . Str::uuid(),
-            'description' => $request->description,
-            'active' => $request->active,
+            ...$donnees,
+            'slug' => Str::slug($donnees['nom']).'-'.Str::uuid(),
         ]);
 
         return redirect()
@@ -47,16 +55,19 @@ class CategorieController extends Controller
             ->with('success', 'Catégorie ajoutée avec succès !');
     }
 
-    // Afficher le formulaire de modification
     public function edit(Categorie $categorie)
     {
-        return view('admin.categories.edit', compact('categorie'));
+        $parents = Categorie::whereNull('parent_id')
+            ->where('id', '!=', $categorie->id)
+            ->orderBy('nom')
+            ->get();
+
+        return view('admin.categories.edit', compact('categorie', 'parents'));
     }
 
-    // Enregistrer les modifications
     public function update(Request $request, Categorie $categorie)
     {
-        $request->validate([
+        $donnees = $request->validate([
             'nom' => [
                 'required',
                 'string',
@@ -65,13 +76,27 @@ class CategorieController extends Controller
             ],
             'description' => 'nullable|string',
             'active' => 'required|boolean',
+            'parent_id' => ['nullable', 'integer', Rule::exists('categories', 'id')],
         ]);
 
+        if (($donnees['parent_id'] ?? null) == $categorie->id) {
+            return back()->withErrors(['parent_id' => 'Une catégorie ne peut pas être son propre parent.'])->withInput();
+        }
+
+        if ($donnees['parent_id'] ?? null) {
+            $parent = Categorie::findOrFail($donnees['parent_id']);
+            if ($parent->parent_id !== null) {
+                return back()->withErrors(['parent_id' => 'Une sous-catégorie ne peut pas avoir de sous-catégorie.'])->withInput();
+            }
+        }
+
+        if ($categorie->sousCategories()->exists() && ($donnees['parent_id'] ?? null)) {
+            return back()->withErrors(['parent_id' => 'Une catégorie ayant des sous-catégories doit rester une catégorie principale.'])->withInput();
+        }
+
         $categorie->update([
-            'nom' => $request->nom,
-            'slug' => Str::slug($request->nom) . '-' . Str::uuid(),
-            'description' => $request->description,
-            'active' => $request->active,
+            ...$donnees,
+            'slug' => Str::slug($donnees['nom']).'-'.Str::uuid(),
         ]);
 
         return redirect()
@@ -79,9 +104,17 @@ class CategorieController extends Controller
             ->with('success', 'Catégorie modifiée avec succès !');
     }
 
-    // Supprimer une catégorie
     public function destroy(Categorie $categorie)
     {
+        if (
+            $categorie->produits()->exists()
+            || $categorie->sousCategories()->exists()
+            || $categorie->boutiques()->exists()
+            || $categorie->demandesCommercant()->exists()
+        ) {
+            return back()->with('error', 'Cette catégorie est utilisée et ne peut pas être supprimée.');
+        }
+
         $categorie->delete();
 
         return redirect()

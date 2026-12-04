@@ -27,6 +27,9 @@ class Commande extends Model
         'livraison_confirmee',
         'livraison_confirmee_par',
         'livraison_confirmee_le',
+        'paid_at',
+        'preparation_started_at',
+        'shipped_at',
     ];
 
     protected $casts = [
@@ -37,6 +40,9 @@ class Commande extends Model
         'stock_restitue' => 'boolean',
         'livraison_confirmee' => 'boolean',
         'livraison_confirmee_le' => 'datetime',
+        'paid_at' => 'datetime',
+        'preparation_started_at' => 'datetime',
+        'shipped_at' => 'datetime',
     ];
 
     public function utilisateur(): BelongsTo

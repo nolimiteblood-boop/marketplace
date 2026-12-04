@@ -13,7 +13,7 @@ class ProduitDetailController extends Controller
         // Charger le produit, sa boutique, sa catégorie et ses avis
         $produit->load([
             'boutique',
-            'categorie',
+            'categorie.parent',
             'avisValides.utilisateur'
         ]);
 
@@ -24,7 +24,7 @@ class ProduitDetailController extends Controller
         $totalAvis = $produit->avisValides()->count();
 
         // Récupérer les produits similaires
-        $produitsSimilaires = Produit::with(['boutique', 'categorie'])
+        $produitsSimilaires = Produit::with(['boutique', 'categorie.parent'])
             ->where('boutique_id', $produit->boutique_id)
             ->where('actif', true)
             ->where('id', '!=', $produit->id)
@@ -32,11 +32,17 @@ class ProduitDetailController extends Controller
             ->take(4)
             ->get();
 
+        $estFavori = auth()->check()
+            && auth()->user()->favoris()
+                ->where('produits.id', $produit->id)
+                ->exists();
+
         return view('produits.show', compact(
             'produit',
             'produitsSimilaires',
             'noteMoyenne',
-            'totalAvis'
+            'totalAvis',
+            'estFavori'
         ));
     }
 }

@@ -32,6 +32,33 @@
                     {{ str_replace('_', ' ', ucfirst($commande->statut_paiement)) }}
                 </p>
 
+                @if($commande->statut_paiement === 'paye')
+                    <div style="margin-top:20px;display:flex;gap:10px;flex-wrap:wrap;">
+                        @if(in_array($commande->statut, ['en_attente', 'confirmee'], true))
+                            <form method="POST" action="{{ route('commercant.commandes.updateStatut', $commande) }}">
+                                @csrf
+                                @method('PATCH')
+                                <input type="hidden" name="statut" value="en_preparation">
+                                <button type="submit" style="padding:12px 16px;background:#bd984e;color:#111;border:0;font-weight:bold;cursor:pointer;">
+                                    Démarrer la préparation
+                                </button>
+                            </form>
+                        @elseif($commande->statut === 'en_preparation')
+                            <form method="POST" action="{{ route('commercant.commandes.updateStatut', $commande) }}">
+                                @csrf
+                                @method('PATCH')
+                                <input type="hidden" name="statut" value="expediee">
+                                <button type="submit" style="padding:12px 16px;background:#bd984e;color:#111;border:0;font-weight:bold;cursor:pointer;">
+                                    Marquer comme expédiée
+                                </button>
+                            </form>
+                        @endif
+                    </div>
+                    @if(session('success'))
+                        <p style="margin-top:14px;color:#398052;">{{ session('success') }}</p>
+                    @endif
+                @endif
+
             </div>
 
             <!-- CLIENT -->

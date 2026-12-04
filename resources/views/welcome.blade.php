@@ -391,11 +391,58 @@
         }
 
         .category-list {
-            display: flex;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
             gap: 14px;
             margin: 30px 0 38px;
-            padding: 2px 2px 12px;
-            overflow-x: auto;
+        }
+
+        .category-group {
+            padding: 16px;
+            border: 1px solid #333333;
+            border-radius: 11px;
+            background: #1c1c1c;
+        }
+
+        .category-parent-link {
+            display: block;
+            margin-bottom: 12px;
+            color: #bd984e;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .category-all,
+        .category-subpill {
+            display: inline-block;
+            margin: 4px 4px 0 0;
+            padding: 6px 9px;
+            border: 1px solid #3b3b3b;
+            border-radius: 999px;
+            color: #ddd;
+            font-size: 11px;
+            transition: .2s;
+        }
+
+        .category-all {
+            margin-bottom: 12px;
+            border-color: #bd984e;
+        }
+
+        .category-all.active,
+        .category-subpill.active,
+        .category-subpill:hover,
+        .category-parent-link.active {
+            color: #bd984e;
+        }
+
+        .category-subpill:hover,
+        .category-all:hover {
+            border-color: #bd984e;
+        }
+
+        @media (max-width: 600px) {
+            .category-list { grid-template-columns: 1fr; }
         }
 
         .category-pill {
@@ -883,6 +930,9 @@
                                 {{ $boutique->produits_count }}
                                 {{ $boutique->produits_count > 1 ? 'produits' : 'produit' }}
                             </span>
+                            @if($boutique->categorie_boutique)
+                                <span class="shop-count">{{ $boutique->categorie_boutique }}</span>
+                            @endif
                         </a>
 
                     @else
@@ -976,23 +1026,26 @@
 
         <div class="category-list" id="categories">
 
-            <a
-                href="{{ route('accueil', ['recherche' => request('recherche')]) }}"
-                class="category-pill {{ !$categorieId ? 'active' : '' }}"
-            >
-                Toutes les catégories
-            </a>
+            <div class="category-group">
+                <a
+                    href="{{ route('accueil', ['recherche' => request('recherche')]) }}"
+                    class="category-all {{ !$categorieId ? 'active' : '' }}"
+                >Toutes les catégories</a>
+            </div>
 
             @foreach($categories as $categorie)
-                <a
-                    href="{{ route('accueil', [
-                        'categorie' => $categorie->id,
-                        'recherche' => request('recherche')
-                    ]) }}"
-                    class="category-pill {{ $categorieId == $categorie->id ? 'active' : '' }}"
-                >
-                    {{ $categorie->nom }}
-                </a>
+                <div class="category-group">
+                    <a
+                        href="{{ route('accueil', ['categorie' => $categorie->id, 'recherche' => request('recherche')]) }}"
+                        class="category-parent-link {{ $categorieId == $categorie->id ? 'active' : '' }}"
+                    >{{ $categorie->nom }}</a>
+                    @foreach($categorie->sousCategories as $sousCategorie)
+                        <a
+                            href="{{ route('accueil', ['categorie' => $sousCategorie->id, 'recherche' => request('recherche')]) }}"
+                            class="category-subpill {{ $categorieId == $sousCategorie->id ? 'active' : '' }}"
+                        >{{ $sousCategorie->nom }}</a>
+                    @endforeach
+                </div>
             @endforeach
 
         </div>
@@ -1026,6 +1079,9 @@
                         <div class="product-info">
 
                             <div class="product-category">
+                                @if($produit->categorie?->parent)
+                                    {{ $produit->categorie->parent->nom }} ›
+                                @endif
                                 {{ $produit->categorie->nom ?? 'Collection' }}
                             </div>
 

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class DemandeCommercant extends Model
 {
@@ -14,10 +15,17 @@ class DemandeCommercant extends Model
         'telephone',
         'logo',
         'statut',
+        'type_boutique',
+        'categorie_boutique',
     ];
 
     public function utilisateur(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function specialites(): BelongsToMany
+    {
+        return $this->belongsToMany(Categorie::class, 'demande_commercant_specialites');
     }
 }
