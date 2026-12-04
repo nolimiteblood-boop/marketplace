@@ -1,16 +1,24 @@
 
 <x-app-layout>
+    <style>
+        .classification-admin input:not([type="checkbox"]),
+        .classification-admin select {
+            background: #111 !important;
+            border-color: #444 !important;
+            color: #fff !important;
+        }
+    </style>
     <x-slot name="header">
         <h2 class="font-semibold text-xl leading-tight" style="color: #76533b;">
             ⚙️ Administration
         </h2>
     </x-slot>
 
-    <div class="py-12" style="background: #f5f0e8; min-height: 80vh;">
+    <div class="py-12" style="background: #111; min-height: 80vh;color:#fff;">
         <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
 
             <div class="mb-8">
-                <h1 class="text-2xl font-bold" style="color: #76533b;">
+                <h1 class="text-2xl font-bold" style="color: #bd984e;">
                     Gestion des demandes commerçants
                 </h1>
 
@@ -35,10 +43,10 @@
 
             @forelse($demandes as $demande)
 
-                <div class="bg-white rounded-2xl shadow-sm p-6 mb-5">
+                <div class="rounded-2xl shadow-sm p-6 mb-5" style="background:#1c1c1c;border:1px solid #333;">
 
                     <div class="flex flex-wrap justify-between items-center gap-3 mb-5">
-                        <h2 class="text-xl font-bold" style="color: #76533b;">
+                        <h2 class="text-xl font-bold" style="color: #bd984e;">
                             🏪 {{ $demande->nom_boutique }}
                         </h2>
 
@@ -48,54 +56,72 @@
                         </span>
                     </div>
 
-                    <div class="space-y-3 text-gray-600">
+                    <div class="space-y-3" style="color:#aaa;">
 
                         <div>
-                            <span class="font-semibold" style="color: #44352b;">
+                            <span class="font-semibold" style="color: #bd984e;">
                                 Commerçant :
                             </span>
                             {{ $demande->utilisateur->name ?? 'Utilisateur inconnu' }}
                         </div>
 
                         <div>
-                            <span class="font-semibold" style="color: #44352b;">
+                            <span class="font-semibold" style="color: #bd984e;">
                                 Email :
                             </span>
                             {{ $demande->utilisateur->email ?? 'Non disponible' }}
                         </div>
 
                         <div>
-                            <span class="font-semibold" style="color: #44352b;">
+                            <span class="font-semibold" style="color: #bd984e;">
                                 Description :
                             </span>
                             {{ $demande->description ?? 'Aucune description' }}
                         </div>
 
                         <div>
-                            <span class="font-semibold" style="color: #44352b;">
+                            <span class="font-semibold" style="color: #bd984e;">
                                 Téléphone :
                             </span>
                             {{ $demande->telephone ?? 'Non renseigné' }}
+                        </div>
+
+                        <div>
+                            <span class="font-semibold" style="color: #bd984e;">Classification actuelle :</span>
+                            {{ $typesBoutique[$demande->type_boutique] ?? 'À renseigner' }}
+                            · {{ $demande->categorie_boutique ?? 'À renseigner' }}
+                        </div>
+
+                        <div>
+                            <span class="font-semibold" style="color: #bd984e;">Spécialités :</span>
+                            {{ $demande->specialites->pluck('nom')->join(', ') ?: 'À renseigner' }}
                         </div>
 
                     </div>
 
                     @if($demande->statut === 'en_attente')
 
-                        <div class="flex flex-wrap gap-3 mt-6 pt-5 border-t">
-
-                            <form method="POST"
-                                  action="{{ route('admin.demandes.accepter', $demande) }}"
-                                  onsubmit="return confirm('Confirmer l’acceptation de cette demande ?')">
+                        <form method="POST"
+                              action="{{ route('admin.demandes.accepter', $demande) }}"
+                              onsubmit="return confirm('Confirmer l’acceptation de cette demande ?')"
+                              class="classification-admin mt-6 pt-5 border-t">
                                 @csrf
+
+                                @include('commercant._classification-boutique', [
+                                    'selectedSpecialites' => $demande->specialites->modelKeys(),
+                                    'typeBoutique' => $demande->type_boutique,
+                                    'categorieBoutiqueSelectionnee' => $demande->categorie_boutique,
+                                ])
 
                                 <button type="submit"
                                         class="px-5 py-3 rounded-xl text-white font-semibold"
                                         style="background: #39845b;">
                                     ✓ Accepter la demande
                                 </button>
-                            </form>
 
+                        </form>
+
+                        <div class="flex flex-wrap gap-3 mt-3">
                             <form method="POST"
                                   action="{{ route('admin.demandes.refuser', $demande) }}"
                                   onsubmit="return confirm('Confirmer le refus de cette demande ?')">
@@ -122,11 +148,11 @@
 
             @empty
 
-                <div class="bg-white rounded-2xl shadow-sm p-10 text-center">
+                <div class="rounded-2xl shadow-sm p-10 text-center" style="background:#1c1c1c;border:1px solid #333;">
 
                     <div class="text-5xl mb-4">📋</div>
 
-                    <h2 class="text-xl font-bold" style="color: #76533b;">
+                    <h2 class="text-xl font-bold" style="color: #bd984e;">
                         Aucune demande pour le moment
                     </h2>
 

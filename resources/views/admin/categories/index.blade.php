@@ -9,7 +9,7 @@
 
     <style>
         .categories-page {
-            background: #faf8f5;
+            background: #111;
             min-height: 80vh;
             padding: 35px 20px;
         }
@@ -20,27 +20,28 @@
         }
 
         .categories-card {
-            background: white;
+            background: #1c1c1c;
             padding: 28px;
             border-radius: 13px;
-            box-shadow: 0 4px 18px #00000008;
+            box-shadow: 0 4px 18px #00000044;
         }
 
         .categories-title {
             font-size: 24px;
             font-weight: bold;
-            color: #29251f;
+            color: #fff;
             margin-bottom: 8px;
         }
 
         .categories-description {
-            color: #888;
+            color: #aaa;
             margin-bottom: 25px;
         }
 
         .add-button {
             display: inline-block;
-            background: #9b713f;
+            background: #bd984e;
+            color: #111;
             color: white;
             padding: 12px 18px;
             border-radius: 7px;
@@ -49,7 +50,7 @@
         }
 
         .add-button:hover {
-            background: #79552e;
+            background: #d6b36a;
         }
 
         .categories-table {
@@ -61,12 +62,13 @@
         .categories-table td {
             padding: 15px 12px;
             text-align: left;
-            border-bottom: 1px solid #eee;
+            border-bottom: 1px solid #333;
+            color: #eee;
         }
 
         .categories-table th {
-            background: #f3eadf;
-            color: #51402c;
+            background: #292929;
+            color: #bd984e;
         }
 
         .status-active {
@@ -124,8 +126,13 @@
                 </p>
 
                 @if(session('success'))
-                    <div style="background:#e8f5e9;color:#276738;padding:12px;border-radius:7px;margin-bottom:20px;">
+                    <div style="background:#17351f;color:#b8e3c2;padding:12px;border-radius:7px;margin-bottom:20px;">
                         {{ session('success') }}
+                    </div>
+                @endif
+                @if(session('error'))
+                    <div style="background:#421f1f;color:#ffc9c9;padding:12px;border-radius:7px;margin-bottom:20px;">
+                        {{ session('error') }}
                     </div>
                 @endif
 
@@ -137,8 +144,8 @@
 
                     <thead>
                         <tr>
-                            <th>Nom</th>
-                            <th>Nombre de produits</th>
+                            <th>Catégorie</th>
+                            <th>Produits et usages</th>
                             <th>Statut</th>
                             <th>Actions</th>
                         </tr>
@@ -151,10 +158,15 @@
                             <tr>
                                 <td>
                                     <strong>{{ $categorie->nom }}</strong>
+                                    <div style="font-size:12px;color:#aaa;margin-top:4px;">
+                                        {{ $categorie->parent?->nom ?? 'Catégorie principale' }}
+                                    </div>
                                 </td>
 
                                 <td>
-                                    {{ $categorie->produits_count }}
+                                    {{ $categorie->produits_count }} produit(s)
+                                    · {{ $categorie->boutiques_count }} spécialité(s) boutique
+                                    · {{ $categorie->demandes_commercant_count }} demande(s)
                                 </td>
 
                                 <td>
@@ -171,6 +183,8 @@
                                         Modifier
                                     </a>
 
+                                    @if($categorie->produits_count === 0 && $categorie->boutiques_count === 0
+                                        && $categorie->demandes_commercant_count === 0 && $categorie->sousCategories->isEmpty())
                                     <form action="{{ route('admin.categories.destroy', $categorie) }}"
                                           method="POST"
                                           style="display:inline;margin-left:12px;"
@@ -183,6 +197,9 @@
                                             Supprimer
                                         </button>
                                     </form>
+                                    @else
+                                        <span style="display:inline-block;margin-left:12px;color:#888;" title="Catégorie liée à des données existantes">Utilisée</span>
+                                    @endif
                                 </td>
                             </tr>
 

@@ -420,8 +420,50 @@
                 {{ $boutique->description ?: 'Bienvenue dans notre boutique. Découvrez notre sélection de produits.' }}
             </p>
 
+            <p style="margin-top:15px;color:#bd984e;font-size:12px;">
+                {{ $boutique->categorie_boutique ?? 'Boutique partenaire' }}
+                @if($boutique->type_boutique)
+                    · {{ config('marketplace.store_types.'.$boutique->type_boutique) ?? $boutique->type_boutique }}
+                @endif
+            </p>
+            @if($boutique->specialites->isNotEmpty())
+                <div style="display:flex;flex-wrap:wrap;gap:7px;margin-top:12px;">
+                    @foreach($boutique->specialites as $specialite)
+                        <span style="padding:5px 9px;border:1px solid #5a4a2d;border-radius:20px;color:#ddd;font-size:11px;">
+                            {{ $specialite->nom }}
+                        </span>
+                    @endforeach
+                </div>
+            @endif
+
         </div>
 
+    </section>
+
+    <section style="margin-top:24px;padding:25px;background:#1c1c1c;border:1px solid #333;">
+        <h2 style="font-family:'Playfair Display',serif;font-size:24px;margin-bottom:12px;">
+            Contacter la boutique
+        </h2>
+        @auth
+            @if((int) $boutique->user_id !== (int) auth()->id())
+                <form action="{{ route('boutiques.messages.store', $boutique) }}" method="POST">
+                    @csrf
+                    <label for="message-boutique" style="display:block;color:#bbb;margin-bottom:8px;">
+                        Pose une question à {{ $boutique->nom }}
+                    </label>
+                    <textarea id="message-boutique" name="body" required maxlength="5000"
+                              style="width:100%;min-height:100px;padding:12px;background:#151515;color:white;border:1px solid #444;"></textarea>
+                    <button type="submit"
+                            style="margin-top:12px;padding:12px 18px;background:#bd984e;color:#111;border:0;font-weight:700;cursor:pointer;">
+                        Envoyer un message
+                    </button>
+                </form>
+            @else
+                <p style="color:#aaa;">C’est ta boutique.</p>
+            @endif
+        @else
+            <a href="{{ route('login') }}" style="color:#bd984e;">Connecte-toi pour écrire à la boutique.</a>
+        @endauth
     </section>
 
     <!-- PRODUITS DE LA BOUTIQUE -->
@@ -463,6 +505,9 @@
                         <div class="product-info">
 
                             <div class="product-category">
+                                @if($produit->categorie?->parent)
+                                    {{ $produit->categorie->parent->nom }} ›
+                                @endif
                                 {{ $produit->categorie->nom ?? 'Collection' }}
                             </div>
 

@@ -305,18 +305,6 @@
             <!-- NOTIFICATIONS -->
             <div class="dashboard-section" id="notifications">
 
-                @php
-                    $notifications = auth()->user()
-                        ->notifications()
-                        ->latest()
-                        ->take(10)
-                        ->get();
-
-                    $unreadCount = auth()->user()
-                        ->unreadNotifications()
-                        ->count();
-                @endphp
-
                 <div class="section-heading">
                     <div class="section-icon">♧</div>
 
@@ -384,6 +372,11 @@
                                href="{{ route('commandes.show', $notification->data['commande_id']) }}">
                                 Voir ma commande →
                             </a>
+                        @elseif(isset($notification->data['conversation_id']))
+                            <a class="notification-link"
+                               href="{{ route('messages.show', $notification->data['conversation_id']) }}">
+                                Voir la conversation →
+                            </a>
                         @endif
 
                     </div>
@@ -422,7 +415,47 @@
                         Mes commandes
                     </a>
 
+                    <a href="{{ route('favoris.index') }}" class="dashboard-button button-outline">
+                        Mes favoris
+                    </a>
+
+                    <a href="{{ route('messages.index') }}" class="dashboard-button button-outline">
+                        Ma messagerie
+                    </a>
+
                 </div>
+            </div>
+
+            <div class="dashboard-section">
+                <div class="section-heading">
+                    <div class="section-icon">▣</div>
+                    <h3>Commandes récentes</h3>
+                </div>
+                @forelse($commandesRecentes as $commande)
+                    <div class="notification-item">
+                        <strong>Commande {{ $commande->numero }}</strong>
+                        <p>{{ ucfirst(str_replace('_', ' ', $commande->statut)) }} · {{ number_format((float) $commande->total, 2, ',', ' ') }} €</p>
+                        <a class="notification-link" href="{{ route('commandes.show', $commande) }}">Suivre la commande →</a>
+                    </div>
+                @empty
+                    <p class="empty-message">Tes commandes récentes apparaîtront ici.</p>
+                @endforelse
+            </div>
+
+            <div class="dashboard-section">
+                <div class="section-heading">
+                    <div class="section-icon">♡</div>
+                    <h3>Favoris récents</h3>
+                </div>
+                @forelse($favorisRecents as $produit)
+                    <div class="notification-item">
+                        <strong>{{ $produit->nom }}</strong>
+                        <p>{{ $produit->boutique?->nom ?? 'Boutique partenaire' }} · {{ number_format((float) $produit->prix, 2, ',', ' ') }} €</p>
+                        <a class="notification-link" href="{{ route('produits.show', $produit) }}">Voir le produit →</a>
+                    </div>
+                @empty
+                    <p class="empty-message">Ajoute des produits à tes favoris pour les retrouver ici.</p>
+                @endforelse
             </div>
 
             <!-- ESPACE COMMERCANT -->
@@ -441,12 +474,22 @@
 
                     <div class="dashboard-buttons">
 
+                        @if($donneesCommercant)
+                            <a href="{{ route('commercant.dashboard') }}" class="dashboard-button button-gold">
+                                Tableau de bord commerçant
+                            </a>
+                        @endif
+
                         <a href="{{ route('commercant.produits.index') }}" class="dashboard-button button-outline">
                             Mes produits
                         </a>
 
                         <a href="{{ route('commercant.produits.create') }}" class="dashboard-button button-gold">
                             + Ajouter un produit
+                        </a>
+
+                        <a href="{{ route('commercant.boutique.edit') }}" class="dashboard-button button-outline">
+                            Catégorie et spécialités de ma boutique
                         </a>
 
                         <a href="{{ route('commercant.commandes.index') }}" class="dashboard-button button-outline">
@@ -456,6 +499,72 @@
                     </div>
                 </div>
 
+                @if($donneesCommercant)
+                    <div class="dashboard-section" id="espace-commercant">
+                        <div class="section-heading">
+                            <div class="section-icon">€</div>
+                            <h3>Activité de {{ $donneesCommercant['boutique']->nom }}</h3>
+                        </div>
+
+                        <div class="dashboard-buttons">
+                            <span class="dashboard-button button-outline">
+                                Chiffre d’affaires : {{ number_format((float) $donneesCommercant['revenu'], 2, ',', ' ') }} €
+                            </span>
+                            <span class="dashboard-button button-outline">
+                                {{ $donneesCommercant['commandesCount'] }} commande{{ $donneesCommercant['commandesCount'] === 1 ? '' : 's' }} payée{{ $donneesCommercant['commandesCount'] === 1 ? '' : 's' }}
+                            </span>
+                            <span class="dashboard-button button-outline">
+                                {{ $donneesCommercant['produitsCount'] }} produits · {{ $donneesCommercant['stockTotal'] }} en stock
+                            </span>
+                        </div>
+
+                        <h4 style="color:#bd984e;margin:25px 0 12px;">Produits et stocks</h4>
+                        @forelse($donneesCommercant['produits'] as $produit)
+                            <div class="notification-item">
+                                <strong>{{ $produit->nom }}</strong>
+                                <p>{{ $produit->stock }} en stock · {{ number_format((float) $produit->prix, 2, ',', ' ') }} €</p>
+                            </div>
+                        @empty
+                            <p class="empty-message">Aucun produit dans la boutique.</p>
+                        @endforelse
+
+                        <h4 style="color:#bd984e;margin:25px 0 12px;">Ventes des 7 derniers jours</h4>
+                        @forelse($donneesCommercant['ventesParJour'] as $vente)
+                            <div class="notification-item">
+                                <strong>{{ \Illuminate\Support\Carbon::parse($vente->jour)->format('d/m/Y') }}</strong>
+                                <p>{{ number_format((float) $vente->total, 2, ',', ' ') }} €</p>
+                            </div>
+                        @empty
+                            <p class="empty-message">Aucune vente payée sur les 7 derniers jours.</p>
+                        @endforelse
+
+                        <h4 style="color:#bd984e;margin:25px 0 12px;">Commandes récentes</h4>
+                        @forelse($donneesCommercant['commandesRecentes'] as $commande)
+                            <div class="notification-item">
+                                <strong>{{ $commande->numero }} · {{ $commande->utilisateur?->name }}</strong>
+                                <p>{{ ucfirst(str_replace('_', ' ', $commande->statut)) }}</p>
+                                <a class="notification-link" href="{{ route('commercant.commandes.show', $commande) }}">Gérer la commande →</a>
+                            </div>
+                        @empty
+                            <p class="empty-message">Aucune commande payée pour le moment.</p>
+                        @endforelse
+
+                        <h4 style="color:#bd984e;margin:25px 0 12px;">Messages reçus</h4>
+                        @forelse($donneesCommercant['conversations'] as $conversation)
+                            <div class="notification-item {{ $conversation->unread_count ? 'unread' : '' }}">
+                                <strong>{{ $conversation->client->name }}</strong>
+                                <p>{{ \Illuminate\Support\Str::limit($conversation->lastMessage?->body ?? 'Conversation ouverte', 100) }}</p>
+                                <a class="notification-link" href="{{ route('messages.show', $conversation) }}">
+                                    Ouvrir la conversation
+                                    @if($conversation->unread_count) · {{ $conversation->unread_count }} non lu(s) @endif
+                                    →
+                                </a>
+                            </div>
+                        @empty
+                            <p class="empty-message">Aucun message reçu.</p>
+                        @endforelse
+                    </div>
+                @endif
             @endif
 
             <!-- ADMINISTRATION -->
@@ -485,6 +594,10 @@
 
                         <a href="{{ route('admin.categories.index') }}" class="dashboard-button button-outline">
                             Gestion des catégories
+                        </a>
+
+                        <a href="{{ route('admin.boutiques.index') }}" class="dashboard-button button-outline">
+                            Boutiques et spécialités
                         </a>
 
                         <a href="{{ route('admin.avis.index') }}" class="dashboard-button button-outline">

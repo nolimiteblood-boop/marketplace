@@ -58,6 +58,12 @@ class CommandeController extends Controller
 
         $commande->update([
             'statut' => $nouveauStatut,
+            'preparation_started_at' => $nouveauStatut === 'en_preparation'
+                ? ($commande->preparation_started_at ?? now())
+                : $commande->preparation_started_at,
+            'shipped_at' => $nouveauStatut === 'expediee'
+                ? ($commande->shipped_at ?? now())
+                : $commande->shipped_at,
         ]);
 
         // Notifier le client uniquement si le statut a changé

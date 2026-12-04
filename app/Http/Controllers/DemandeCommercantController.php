@@ -3,9 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\DemandeCommercant;
+use App\Models\Categorie;
 use App\Models\User;
 use App\Notifications\NouvelleDemandeCommercant;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class DemandeCommercantController extends Controller
 {
@@ -15,9 +19,24 @@ class DemandeCommercantController extends Controller
         $demande = DemandeCommercant::where(
             'user_id',
             $request->user()->id
-        )->first();
+        )->with('specialites')->first();
 
-        return view('commercant.demande', compact('demande'));
+        $typesBoutique = config('marketplace.store_types');
+        $categoriesBoutique = config('marketplace.store_categories');
+        $specialites = Categorie::whereNull('parent_id')
+            ->where('active', true)
+            ->with(['sousCategories' => function ($query) {
+                $query->where('active', true)->orderBy('nom');
+            }])
+            ->orderBy('nom')
+            ->get();
+
+        return view('commercant.demande', compact(
+            'demande',
+            'typesBoutique',
+            'categoriesBoutique',
+            'specialites'
+        ));
     }
 
     // Enregistrer la demande
@@ -42,17 +61,34 @@ class DemandeCommercantController extends Controller
             'description' => 'nullable|string|max:2000',
             'telephone' => 'nullable|string|max:30',
             'logo' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
+            'type_boutique' => ['required', Rule::in(array_keys(config('marketplace.store_types')))],
+            'categorie_boutique' => ['required', Rule::in(config('marketplace.store_categories'))],
+            'specialites' => ['required', 'array', 'min:1'],
+            'specialites.*' => [
+                'required',
+                'integer',
+                'distinct',
+                Rule::exists('categories', 'id')->where('active', true),
+            ],
         ]);
+
+        $this->validerSpecialites($donnees['specialites']);
 
         if ($request->hasFile('logo')) {
             $donnees['logo'] = $request->file('logo')->store('boutiques/logos', 'public');
         }
 
+        $specialiteIds = $donnees['specialites'];
+        unset($donnees['specialites']);
         $donnees['user_id'] = $user->id;
         $donnees['statut'] = 'en_attente';
 
-        // Enregistrer la demande
-        $demande = DemandeCommercant::create($donnees);
+        $demande = DB::transaction(function () use ($donnees, $specialiteIds) {
+            $demande = DemandeCommercant::create($donnees);
+            $demande->specialites()->sync($specialiteIds);
+
+            return $demande;
+        });
 
         // Prévenir tous les administrateurs
         $administrateurs = User::where('role', 'admin')->get();
@@ -65,5 +101,16 @@ class DemandeCommercantController extends Controller
 
         return redirect()->route('commercant.demande')
             ->with('success', 'Ta demande a bien été envoyée !');
+    }
+
+    private function validerSpecialites(array $ids): void
+    {
+        $count = Categorie::selectable()->whereIn('id', $ids)->count();
+
+        if ($count !== count(array_unique(array_map('intval', $ids)))) {
+            throw ValidationException::withMessages([
+                'specialites' => 'Choisis uniquement des catégories ou sous-catégories actives.',
+            ]);
+        }
     }
 }

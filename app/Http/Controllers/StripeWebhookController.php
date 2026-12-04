@@ -259,6 +259,7 @@ class StripeWebhookController extends Controller
                 ->update([
                     'statut_paiement' => 'paye',
                     'stripe_payment_intent_id' => $paymentIntent,
+                    'paid_at' => now(),
                 ]);
 
             if ($modifications === 0) {

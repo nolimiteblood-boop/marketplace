@@ -1,0 +1,80 @@
+<?php
+
+namespace App\Http\Controllers\Commercant;
+
+use App\Http\Controllers\Controller;
+use App\Models\Boutique;
+use App\Models\Categorie;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+
+class BoutiqueController extends Controller
+{
+    public function edit(Request $request)
+    {
+        $boutique = $this->boutique($request)->load('specialites');
+        $typesBoutique = config('marketplace.store_types');
+        $categoriesBoutique = config('marketplace.store_categories');
+        $specialites = $this->specialitesDisponibles();
+
+        return view('commercant.boutique.edit', compact(
+            'boutique',
+            'typesBoutique',
+            'categoriesBoutique',
+            'specialites'
+        ));
+    }
+
+    public function update(Request $request)
+    {
+        $boutique = $this->boutique($request);
+        $donnees = $request->validate([
+            'type_boutique' => ['required', Rule::in(array_keys(config('marketplace.store_types')))],
+            'categorie_boutique' => ['required', Rule::in(config('marketplace.store_categories'))],
+            'specialites' => ['required', 'array', 'min:1'],
+            'specialites.*' => [
+                'required',
+                'integer',
+                'distinct',
+                Rule::exists('categories', 'id')->where('active', true),
+            ],
+        ]);
+
+        $this->validerSpecialites($donnees['specialites']);
+        $boutique->update([
+            'type_boutique' => $donnees['type_boutique'],
+            'categorie_boutique' => $donnees['categorie_boutique'],
+        ]);
+        $boutique->specialites()->sync($donnees['specialites']);
+
+        return back()->with('success', 'Les informations de la boutique ont été mises à jour.');
+    }
+
+    private function boutique(Request $request): Boutique
+    {
+        return Boutique::where('user_id', $request->user()->id)->firstOrFail();
+    }
+
+    private function specialitesDisponibles()
+    {
+        return Categorie::whereNull('parent_id')
+            ->where('active', true)
+            ->with(['sousCategories' => function ($query) {
+                $query->where('active', true)->orderBy('nom');
+            }])
+            ->orderBy('nom')
+            ->get();
+    }
+
+    private function validerSpecialites(array $ids): void
+    {
+        $count = Categorie::selectable()->whereIn('id', $ids)->count();
+
+        if ($count !== count(array_unique(array_map('intval', $ids)))) {
+            throw ValidationException::withMessages([
+                'specialites' => 'Choisis uniquement des catégories ou sous-catégories actives.',
+            ]);
+        }
+    }
+}

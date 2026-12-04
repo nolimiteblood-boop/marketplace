@@ -1,20 +1,29 @@
 
 <x-app-layout>
+    <style>
+        .marketplace-store-form input:not([type="checkbox"]):not([type="file"]),
+        .marketplace-store-form textarea,
+        .marketplace-store-form select {
+            background: #111 !important;
+            border-color: #444 !important;
+            color: #fff !important;
+        }
+    </style>
     <x-slot name="header">
-        <h2 class="font-semibold text-xl leading-tight" style="color: #76533b;">
+        <h2 class="font-semibold text-xl leading-tight" style="color: #bd984e;">
             🏪 Devenir commerçant
         </h2>
     </x-slot>
 
-    <div class="py-12" style="background: #f5f0e8; min-height: 80vh;">
+    <div class="py-12" style="background: #111; min-height: 80vh;color:#fff;">
         <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
 
-            <div class="bg-white rounded-2xl shadow-sm p-6 sm:p-8">
+            <div class="rounded-2xl shadow-sm p-6 sm:p-8" style="background:#1c1c1c;border:1px solid #333;">
 
                 <div class="text-center mb-8">
                     <div class="text-5xl mb-4">🏪</div>
 
-                    <h1 class="text-2xl font-bold" style="color: #76533b;">
+                    <h1 class="text-2xl font-bold" style="color: #bd984e;">
                         Rejoins notre marketplace !
                     </h1>
 
@@ -40,17 +49,27 @@
                 @if($demande)
 
                     <div class="rounded-2xl p-6 text-center"
-                         style="background: #f8f3ed;">
+                         style="background: #151515;border:1px solid #333;">
 
                         <div class="text-4xl mb-3">📋</div>
 
-                        <h2 class="text-xl font-bold" style="color: #76533b;">
+                        <h2 class="text-xl font-bold" style="color: #bd984e;">
                             Ta demande a déjà été envoyée
                         </h2>
 
                         <p class="text-gray-600 mt-3">
                             Nom de la boutique :
                             <strong>{{ $demande->nom_boutique }}</strong>
+                        </p>
+
+                        <p class="text-gray-600 mt-3">
+                            Type : <strong>{{ $typesBoutique[$demande->type_boutique] ?? 'Non renseigné' }}</strong>
+                            · Catégorie : <strong>{{ $demande->categorie_boutique ?? 'Non renseignée' }}</strong>
+                        </p>
+
+                        <p class="text-gray-600 mt-2">
+                            Spécialités :
+                            <strong>{{ $demande->specialites->pluck('nom')->join(', ') ?: 'Non renseignées' }}</strong>
                         </p>
 
                         <p class="mt-3 text-gray-600">
@@ -84,13 +103,13 @@
                         </div>
                     @endif
 
-                    <form method="POST" action="{{ route('commercant.demande.store') }}" enctype="multipart/form-data">
+                    <form method="POST" action="{{ route('commercant.demande.store') }}" enctype="multipart/form-data" class="marketplace-store-form">
                         @csrf
 
                         <div class="mb-5">
                             <label for="nom_boutique"
                                    class="block font-semibold mb-2"
-                                   style="color: #44352b;">
+                                   style="color: #bd984e;">
                                 Nom de ta boutique
                             </label>
 
@@ -108,7 +127,7 @@
                         <div class="mb-5">
                             <label for="description"
                                    class="block font-semibold mb-2"
-                                   style="color: #44352b;">
+                                   style="color: #bd984e;">
                                 Description de ta boutique
                             </label>
 
@@ -124,7 +143,7 @@
                         <div class="mb-6">
                             <label for="telephone"
                                    class="block font-semibold mb-2"
-                                   style="color: #44352b;">
+                                   style="color: #bd984e;">
                                 Téléphone
                             </label>
 
@@ -138,10 +157,16 @@
                             >
                         </div>
 
+                        @include('commercant._classification-boutique', [
+                            'selectedSpecialites' => [],
+                            'typeBoutique' => '',
+                            'categorieBoutiqueSelectionnee' => '',
+                        ])
+
                         <div class="mb-6">
                             <label for="logo"
                                    class="block font-semibold mb-2"
-                                   style="color: #44352b;">
+                                   style="color: #bd984e;">
                                 Logo de ta boutique (facultatif)
                             </label>
 
@@ -159,8 +184,8 @@
                         </div>
 
                         <div class="rounded-xl p-4 mb-6"
-                             style="background: #f8f3ed;">
-                            <p class="text-sm" style="color: #76533b;">
+                             style="background: #151515;">
+                            <p class="text-sm" style="color: #bd984e;">
                                 💡 Après l'envoi, l'administrateur examinera ta demande. Tu pourras devenir commerçant une fois celle-ci acceptée.
                             </p>
                         </div>
@@ -168,7 +193,7 @@
                         <button
                             type="submit"
                             class="w-full px-6 py-4 rounded-xl text-white font-bold"
-                            style="background: #76533b;">
+                            style="background: #bd984e;color:#111;">
                             Envoyer ma demande →
                         </button>
                     </form>
@@ -178,7 +203,7 @@
                 <div class="text-center mt-6">
                     <a href="{{ route('dashboard') }}"
                        class="font-semibold"
-                       style="color: #76533b;">
+                       style="color: #bd984e;">
                         ← Retour à mon espace
                     </a>
                 </div>
