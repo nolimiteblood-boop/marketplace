@@ -87,6 +87,12 @@ class CategoryMarketplaceTest extends TestCase
                 'categorie_id' => $child->id,
                 'prix' => 12.50,
                 'stock' => 2,
+                'express_enabled' => '0',
+                'preparation_delay' => '24h',
+                'weight_grams' => 1000,
+                'length_cm' => 10,
+                'width_cm' => 10,
+                'height_cm' => 10,
             ])
             ->assertRedirect(route('commercant.produits.index'));
 
@@ -100,6 +106,12 @@ class CategoryMarketplaceTest extends TestCase
                 'categorie_id' => $otherChild->id,
                 'prix' => 12.50,
                 'stock' => 2,
+                'express_enabled' => '0',
+                'preparation_delay' => '24h',
+                'weight_grams' => 1000,
+                'length_cm' => 10,
+                'width_cm' => 10,
+                'height_cm' => 10,
             ])
             ->assertSessionHasErrors('categorie_id');
 

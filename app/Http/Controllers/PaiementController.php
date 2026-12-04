@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\Commande;
+use App\Services\DeliveryQuoteService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use Stripe\Exception\ApiErrorException;
 use Stripe\StripeClient;
 
@@ -37,7 +39,11 @@ class PaiementController extends Controller
                 ->with('error', 'Cette commande ne peut plus être payée.');
         }
 
-        $commande->load('lignes.produit');
+        $commande->load([
+            'lignes.produit',
+            'deliveryDestination',
+            'deliveryRate',
+        ]);
 
         return view('paiements.create', compact('commande'));
     }
@@ -45,7 +51,7 @@ class PaiementController extends Controller
     /**
      * Créer ou retrouver la session de paiement Stripe.
      */
-    public function checkout(Commande $commande)
+    public function checkout(Commande $commande, DeliveryQuoteService $deliveryQuoteService)
     {
         abort_unless(
             (int) $commande->user_id === (int) auth()->id(),
@@ -89,8 +95,8 @@ class PaiementController extends Controller
             }
 
             $stripe = new StripeClient($secret);
+            $existingSession = null;
 
-            // Réutiliser une session Stripe existante.
             if ($commande->stripe_checkout_session_id) {
                 $ancienneSession = $stripe->checkout->sessions->retrieve(
                     $commande->stripe_checkout_session_id
@@ -103,10 +109,10 @@ class PaiementController extends Controller
                             ->with('error', 'Session Stripe indisponible.');
                     }
 
-                    return redirect()->away($ancienneSession->url);
+                    $existingSession = $ancienneSession;
                 }
 
-                if ($ancienneSession->status === 'complete') {
+                elseif ($ancienneSession->status === 'complete') {
                     return redirect()
                         ->route('commandes.show', $commande)
                         ->with(
@@ -114,16 +120,32 @@ class PaiementController extends Controller
                             'Ton paiement est en cours de confirmation.'
                         );
                 }
-
-                return redirect()
-                    ->route('commandes.show', $commande)
-                    ->with(
-                        'error',
-                        'La session Stripe ne peut plus être utilisée.'
-                    );
+                else {
+                    return redirect()
+                        ->route('commandes.show', $commande)
+                        ->with(
+                            'error',
+                            'La session Stripe ne peut plus être utilisée.'
+                        );
+                }
             }
 
-            $commande->load('lignes.produit');
+            $expireExistingSession = function () use ($existingSession, $commande, $stripe): void {
+                if (!$existingSession) {
+                    return;
+                }
+
+                $stripe->checkout->sessions->expire($existingSession->id);
+                $commande->update(['stripe_checkout_session_id' => null]);
+            };
+
+            $commande->load([
+                'lignes.produit',
+                'deliveryDestination',
+                'deliveryRate',
+                'adresseLivraison',
+                'deliveryPackages',
+            ]);
 
             if ($commande->lignes->isEmpty()) {
                 return redirect()
@@ -136,6 +158,64 @@ class PaiementController extends Controller
 
             $articles = [];
             $totalLignesCentimes = 0;
+            $quoteFeeCentimes = 0;
+
+            if ($commande->delivery_mode !== null) {
+                if (
+                    $commande->delivery_quote_status !== 'confirmed_manual' ||
+                    !$commande->delivery_quote_expires_at ||
+                    $commande->delivery_quote_expires_at->isPast() ||
+                    !$commande->deliveryDestination ||
+                    !$commande->deliveryRate ||
+                    !$commande->adresseLivraison
+                ) {
+                    $expireExistingSession();
+
+                    return redirect()
+                        ->route('commandes.show', $commande)
+                        ->with('error', 'Le devis de livraison a expiré ou n’est plus valide. La commande ne peut pas être encaissée.');
+                }
+
+                try {
+                    $quote = $deliveryQuoteService->quote(
+                        $commande->deliveryDestination->code,
+                        $commande->adresseLivraison->ville,
+                        $commande->delivery_mode,
+                        $commande->lignes->map(fn ($line) => [
+                            'produit' => $line->produit,
+                            'quantite' => $line->quantite,
+                            'prix_unitaire' => (float) $line->prix_unitaire,
+                        ]),
+                        $commande->id,
+                        $commande->deliveryPackages->sum('weight_grams')
+                    );
+                } catch (ValidationException $exception) {
+                    $expireExistingSession();
+
+                    return redirect()
+                        ->route('commandes.show', $commande)
+                        ->with('error', 'Le tarif de livraison doit être confirmé à nouveau avant le paiement.');
+                }
+
+                $quoteFeeCentimes = (int) round($quote['fee'] * 100);
+                $subtotalStoredCentimes = (int) round((float) $commande->items_subtotal * 100);
+                $subtotalCurrentCentimes = $commande->lignes->sum(
+                    fn ($line) => (int) round((float) $line->prix_unitaire * 100) * (int) $line->quantite
+                );
+
+                if (
+                    $quote['rate']->id !== $commande->delivery_rate_id ||
+                    $quoteFeeCentimes !== (int) round((float) $commande->delivery_fee * 100) ||
+                    $subtotalCurrentCentimes !== $subtotalStoredCentimes ||
+                    $quoteFeeCentimes + $subtotalCurrentCentimes !== (int) round((float) $commande->total * 100)
+                ) {
+                    $expireExistingSession();
+
+                    return redirect()
+                        ->route('commandes.show', $commande)
+                        ->with('error', 'Le devis ou le montant de la commande a changé. Aucun paiement ne sera lancé.');
+                }
+            }
 
             foreach ($commande->lignes as $ligne) {
                 $prixCentimes = (int) round(
@@ -168,14 +248,31 @@ class PaiementController extends Controller
                 ];
             }
 
+            if ($quoteFeeCentimes > 0) {
+                $articles[] = [
+                    'price_data' => [
+                        'currency' => config('services.stripe.currency', 'eur'),
+                        'product_data' => [
+                            'name' => 'Frais de livraison Marketplace',
+                            'description' => $commande->deliveryRate?->label ?? 'Livraison',
+                        ],
+                        'unit_amount' => $quoteFeeCentimes,
+                    ],
+                    'quantity' => 1,
+                ];
+            }
+
             $totalCommandeCentimes = (int) round(
                 (float) $commande->total * 100
             );
 
-            if ($totalLignesCentimes !== $totalCommandeCentimes) {
+            $totalAttenduCentimes = $totalLignesCentimes + $quoteFeeCentimes;
+
+            if ($totalAttenduCentimes !== $totalCommandeCentimes) {
                 Log::error('Écart de montant dans une commande.', [
                     'commande_id' => $commande->id,
                     'total_lignes' => $totalLignesCentimes,
+                    'frais_livraison' => $quoteFeeCentimes,
                     'total_commande' => $totalCommandeCentimes,
                 ]);
 
@@ -185,6 +282,10 @@ class PaiementController extends Controller
                         'error',
                         'Le montant doit être vérifié avant paiement.'
                     );
+            }
+
+            if ($existingSession) {
+                return redirect()->away($existingSession->url);
             }
 
             /*

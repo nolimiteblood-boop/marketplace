@@ -43,8 +43,14 @@
                         {{ session('error') }}
                     </div>
                 @endif
+                @if ($errors->any())
+                    <div class="p-4 mb-5 rounded-xl" style="background:#481f1f;color:#ffaaaa;">
+                        @foreach($errors->all() as $error)<p>{{ $error }}</p>@endforeach
+                    </div>
+                @endif
 
-                <form action="{{ route('commandes.store') }}" method="POST">
+                <form id="checkout-form" action="{{ route('commandes.store') }}" method="POST"
+                      data-quote-url="{{ route('commandes.quote') }}">
                     @csrf
 
                     <div class="mb-5">
@@ -139,21 +145,50 @@
                         </div>
                     </div>
 
-                    <div class="mb-6">
-                        <label for="pays" class="block font-semibold mb-2"
+                    <div class="mb-5">
+                        <label for="destination_code" class="block font-semibold mb-2"
                                style="color: #ffffff;">
-                            Pays
+                            Destination desservie
                         </label>
 
-                        <input
-                            type="text"
-                            id="pays"
-                            name="pays"
-                            value="{{ old('pays', 'France') }}"
-                            required
+                        <select id="destination_code" name="destination_code" required
                             class="w-full rounded-xl focus:ring-2"
-                            style="background: #111111; color: #ffffff; border: 1px solid #555555; --tw-ring-color: #bd984e;"
-                        >
+                            style="background: #111111; color: #ffffff; border: 1px solid #555555; --tw-ring-color: #bd984e;">
+                            <option value="">Choisir une destination réellement configurée</option>
+                            @foreach($destinations as $destination)
+                                <option value="{{ $destination->code }}" @selected(old('destination_code') === $destination->code)>
+                                    {{ $destination->name }} — {{ $destination->region }}
+                                </option>
+                            @endforeach
+                        </select>
+                        @if($destinations->isEmpty())
+                            <p class="mt-2 text-sm" style="color:#f3d58b;">
+                                Aucune destination n’est actuellement desservie. La Marketplace doit configurer un tarif manuel fiable avant de valider une commande.
+                            </p>
+                        @endif
+                    </div>
+
+                    <div class="mb-5">
+                        <label for="delivery_mode" class="block font-semibold mb-2" style="color:#fff;">
+                            Mode de livraison
+                        </label>
+                        <select id="delivery_mode" name="delivery_mode" required
+                                class="w-full rounded-xl focus:ring-2"
+                                style="background:#111;color:#fff;border:1px solid #555;--tw-ring-color:#bd984e;">
+                            <option value="">Choisir un mode</option>
+                            <option value="normal" @selected(old('delivery_mode') === 'normal')>Normale</option>
+                            <option value="express" @selected(old('delivery_mode') === 'express')>Express — disponibilité vérifiée au devis</option>
+                        </select>
+                    </div>
+
+                    <div class="rounded-xl p-4 mb-5" style="background:#252525;border:1px solid #444;">
+                        <button id="quote-button" type="button" class="px-4 py-2 rounded-lg font-bold"
+                                style="background:#bd984e;color:#111;">
+                            Calculer le devis de livraison
+                        </button>
+                        <p id="quote-message" class="mt-3 text-sm" style="color:#ddd;" aria-live="polite">
+                            Le prix de livraison sera confirmé par le serveur. Aucune commande ne sera créée avec un tarif absent.
+                        </p>
                     </div>
 
                     <div class="rounded-xl p-4 mb-6"
@@ -163,13 +198,86 @@
                         </p>
                     </div>
 
-                    <button
+                    <button id="submit-order" disabled
                         type="submit"
                         class="w-full px-6 py-4 rounded-xl font-bold text-base transition"
-                        style="background: #bd984e; color: #111111;">
+                        style="background: #555; color: #aaa;">
                         Confirmer ma commande →
                     </button>
                 </form>
+
+                <script>
+                    (() => {
+                        const form = document.getElementById('checkout-form');
+                        const quoteButton = document.getElementById('quote-button');
+                        const quoteMessage = document.getElementById('quote-message');
+                        const submitButton = document.getElementById('submit-order');
+                        let quoteKey = null;
+
+                        const currentKey = () => [
+                            form.elements.destination_code.value,
+                            form.elements.delivery_mode.value,
+                            form.elements.ville.value.trim().toLowerCase()
+                        ].join('|');
+
+                        const invalidateQuote = () => {
+                            quoteKey = null;
+                            submitButton.disabled = true;
+                            submitButton.style.background = '#555';
+                            submitButton.style.color = '#aaa';
+                            quoteMessage.textContent = 'Le devis doit être recalculé après toute modification de destination, commune ou mode.';
+                        };
+
+                        ['destination_code', 'delivery_mode', 'ville'].forEach((name) => {
+                            form.elements[name].addEventListener('change', invalidateQuote);
+                            form.elements[name].addEventListener('input', invalidateQuote);
+                        });
+
+                        quoteButton.addEventListener('click', async () => {
+                            quoteButton.disabled = true;
+                            quoteMessage.textContent = 'Calcul du devis…';
+                            try {
+                                const response = await fetch(form.dataset.quoteUrl, {
+                                    method: 'POST',
+                                    headers: {
+                                        'Accept': 'application/json',
+                                        'Content-Type': 'application/json',
+                                        'X-CSRF-TOKEN': form.elements._token.value
+                                    },
+                                    body: JSON.stringify({
+                                        destination_code: form.elements.destination_code.value,
+                                        delivery_mode: form.elements.delivery_mode.value,
+                                        ville: form.elements.ville.value
+                                    })
+                                });
+                                const result = await response.json();
+                                if (!response.ok) {
+                                    throw new Error(Object.values(result.errors || {}).flat().join(' '));
+                                }
+                                quoteMessage.textContent =
+                                    `Tarif manuel Marketplace : ${Number(result.delivery_fee).toFixed(2)} € · ` +
+                                    `${result.service} · délai estimé ${result.minimum_days}–${result.maximum_days} jours. ` +
+                                    `Sous-total produits ${Number(result.items_subtotal).toFixed(2)} € · total ${Number(result.total).toFixed(2)} €.`;
+                                quoteKey = currentKey();
+                                submitButton.disabled = false;
+                                submitButton.style.background = '#bd984e';
+                                submitButton.style.color = '#111';
+                            } catch (error) {
+                                invalidateQuote();
+                                quoteMessage.textContent = error.message || 'Aucun devis disponible. Tarif à confirmer.';
+                            } finally {
+                                quoteButton.disabled = false;
+                            }
+                        });
+
+                        form.addEventListener('submit', (event) => {
+                            if (!quoteKey || quoteKey !== currentKey()) {
+                                event.preventDefault();
+                                invalidateQuote();
+                            }
+                        });
+                    })();
+                </script>
 
                 <div class="text-center mt-6">
                     <a href="{{ route('panier.index') }}"

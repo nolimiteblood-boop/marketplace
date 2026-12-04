@@ -35,4 +35,10 @@ return [
         'connect_country' => env('STRIPE_CONNECT_COUNTRY'),
     ],
 
+    'delivery' => [
+        'free_threshold_eur' => (float) env('DELIVERY_FREE_THRESHOLD_EUR', 150),
+        'origin_code' => env('DELIVERY_ORIGIN_CODE', 'MQ'),
+        'timezone' => env('DELIVERY_TIMEZONE', 'America/Martinique'),
+    ],
+
 ];

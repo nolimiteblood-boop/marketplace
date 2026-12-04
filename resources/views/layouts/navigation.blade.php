@@ -551,6 +551,12 @@
                         <a href="{{ route('admin.demandes') }}" class="ma-nav-link">
                             Administration
                         </a>
+                        <a href="{{ route('admin.livraisons.index') }}" class="ma-nav-link">
+                            Livraisons
+                        </a>
+                        <a href="{{ route('admin.livraisons.configuration') }}" class="ma-nav-link">
+                            Tarifs livraison
+                        </a>
 
                     @elseif(auth()->user()->role !== 'commercant')
 
@@ -676,6 +682,12 @@
 
                 <a @click="open = false" href="{{ route('admin.demandes') }}">
                     Administration
+                </a>
+                <a @click="open = false" href="{{ route('admin.livraisons.index') }}">
+                    Collectes et colis
+                </a>
+                <a @click="open = false" href="{{ route('admin.livraisons.configuration') }}">
+                    Zones et tarifs
                 </a>
 
             @elseif(auth()->user()->role !== 'commercant')

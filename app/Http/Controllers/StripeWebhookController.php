@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Commande;
+use App\Models\DeliveryEvent;
 use App\Models\StripeWebhookEvent;
 use App\Notifications\CommandeEnregistree;
 use App\Notifications\NouvelleCommandeCommercant;
@@ -284,6 +285,14 @@ class StripeWebhookController extends Controller
 
             $commande->paiementsBoutiques()->update([
                 'statut_paiement' => 'paye',
+            ]);
+
+            DeliveryEvent::create([
+                'commande_id' => $commande->id,
+                'stage' => 'payment_confirmed',
+                'actor_label' => 'Stripe',
+                'details' => 'Paiement confirmé par le webhook Stripe.',
+                'occurred_at' => now(),
             ]);
 
             // Notification du client après confirmation du paiement.

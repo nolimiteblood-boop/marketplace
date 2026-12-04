@@ -21,11 +21,24 @@ class Produit extends Model
         'stock',
         'image',
         'actif',
+        'express_enabled',
+        'preparation_delay',
+        'preparation_hours',
+        'weight_grams',
+        'length_cm',
+        'width_cm',
+        'height_cm',
     ];
 
     protected $casts = [
         'prix' => 'decimal:2',
         'actif' => 'boolean',
+        'express_enabled' => 'boolean',
+        'preparation_hours' => 'integer',
+        'weight_grams' => 'integer',
+        'length_cm' => 'decimal:2',
+        'width_cm' => 'decimal:2',
+        'height_cm' => 'decimal:2',
     ];
 
     public function boutique(): BelongsTo

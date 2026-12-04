@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Http\Controllers\Commercant\Boutique;
+use App\Models\Boutique;
 use App\Models\Commande;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;

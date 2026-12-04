@@ -258,6 +258,9 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/commandes', [ClientCommandeController::class, 'store'])
         ->name('commandes.store');
 
+    Route::post('/commandes/devis', [ClientCommandeController::class, 'quote'])
+        ->name('commandes.quote');
+
     Route::get('/mes-commandes', [ClientCommandeController::class, 'index'])
         ->name('commandes.index');
 
@@ -335,6 +338,10 @@ Route::middleware(['auth'])->group(function () {
                 'updateStatut'
             ])->name('commandes.updateStatut');
 
+            Route::patch('/colis/{package}/statut', [
+                \App\Http\Controllers\Commercant\CommandeController::class,
+                'updatePackageStatus'
+            ])->name('colis.updateStatut');
         });
 
 
@@ -372,6 +379,39 @@ Route::middleware(['auth'])->group(function () {
 
             Route::post('/commandes/{commande}/confirmer-livraison', [LivraisonController::class, 'confirmerAdmin'])
                 ->name('commandes.confirmer-livraison');
+
+            Route::get('/livraisons', [CommandeController::class, 'livraisons'])
+                ->name('livraisons.index');
+
+            Route::post('/livraisons/colis/{package}/recuperer', [CommandeController::class, 'recupererColis'])
+                ->name('livraisons.colis.recuperer');
+
+            Route::patch('/livraisons/colis/{package}', [CommandeController::class, 'updateColis'])
+                ->name('livraisons.colis.update');
+
+            Route::post('/livraisons/colis/{package}/evenements', [CommandeController::class, 'ajouterEvenementColis'])
+                ->name('livraisons.colis.evenements.store');
+
+            Route::post('/livraisons/colis/{package}/diviser', [CommandeController::class, 'diviserColis'])
+                ->name('livraisons.colis.diviser');
+
+            Route::post('/livraisons/commandes/{commande}/recalculer-devis', [CommandeController::class, 'recalculerDevisLivraison'])
+                ->name('livraisons.commandes.recalculer-devis');
+
+            Route::get('/livraisons/configuration', [CommandeController::class, 'configurationLivraison'])
+                ->name('livraisons.configuration');
+
+            Route::post('/livraisons/configuration/tarifs', [CommandeController::class, 'storeTarifLivraison'])
+                ->name('livraisons.tarifs.store');
+
+            Route::patch('/livraisons/configuration/tarifs/{rate}', [CommandeController::class, 'updateTarifLivraison'])
+                ->name('livraisons.tarifs.update');
+
+            Route::patch('/livraisons/configuration/destinations/{destination}', [CommandeController::class, 'updateDestination'])
+                ->name('livraisons.destinations.update');
+
+            Route::patch('/livraisons/configuration/seuil-gratuit', [CommandeController::class, 'updateSeuilGratuit'])
+                ->name('livraisons.seuil-gratuit.update');
 
 
             // CATÉGORIES

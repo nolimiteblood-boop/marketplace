@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class LigneCommande extends Model
 {
@@ -35,5 +36,10 @@ class LigneCommande extends Model
     public function boutique(): BelongsTo
     {
         return $this->belongsTo(Boutique::class);
+    }
+
+    public function deliveryPackages(): HasMany
+    {
+        return $this->hasMany(DeliveryPackageLine::class, 'ligne_commande_id');
     }
 }

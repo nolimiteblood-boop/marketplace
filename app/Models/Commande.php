@@ -30,6 +30,15 @@ class Commande extends Model
         'paid_at',
         'preparation_started_at',
         'shipped_at',
+        'items_subtotal',
+        'delivery_fee',
+        'delivery_mode',
+        'delivery_destination_id',
+        'delivery_rate_id',
+        'delivery_quote_status',
+        'delivery_estimate_min_days',
+        'delivery_estimate_max_days',
+        'delivery_quote_expires_at',
     ];
 
     protected $casts = [
@@ -43,6 +52,11 @@ class Commande extends Model
         'paid_at' => 'datetime',
         'preparation_started_at' => 'datetime',
         'shipped_at' => 'datetime',
+        'items_subtotal' => 'decimal:2',
+        'delivery_fee' => 'decimal:2',
+        'delivery_estimate_min_days' => 'integer',
+        'delivery_estimate_max_days' => 'integer',
+        'delivery_quote_expires_at' => 'datetime',
     ];
 
     public function utilisateur(): BelongsTo
@@ -64,5 +78,25 @@ class Commande extends Model
     public function paiementsBoutiques(): HasMany
     {
         return $this->hasMany(PaiementBoutique::class);
+    }
+
+    public function deliveryDestination(): BelongsTo
+    {
+        return $this->belongsTo(DeliveryDestination::class, 'delivery_destination_id');
+    }
+
+    public function deliveryRate(): BelongsTo
+    {
+        return $this->belongsTo(DeliveryRate::class, 'delivery_rate_id');
+    }
+
+    public function deliveryPackages(): HasMany
+    {
+        return $this->hasMany(DeliveryPackage::class, 'commande_id');
+    }
+
+    public function deliveryEvents(): HasMany
+    {
+        return $this->hasMany(DeliveryEvent::class, 'commande_id')->orderBy('occurred_at');
     }
 }

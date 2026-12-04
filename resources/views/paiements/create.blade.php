@@ -47,6 +47,19 @@
                             {{ $commande->created_at->format('d/m/Y à H:i') }}
                         </p>
 
+                        @if($commande->delivery_mode)
+                            <p class="mb-3" style="color:#cccccc;">
+                                <strong style="color:#bd984e;">Livraison :</strong>
+                                {{ $commande->delivery_mode === 'express' ? 'Express' : 'Normale' }}
+                                — {{ $commande->deliveryDestination?->name }}
+                            </p>
+                            <p class="mb-3" style="color:#cccccc;">
+                                <strong style="color:#bd984e;">Frais de livraison :</strong>
+                                {{ number_format((float) $commande->delivery_fee, 2, ',', ' ') }} €
+                                <span style="color:#aaa;">(tarif manuel Marketplace, hors douane et taxes)</span>
+                            </p>
+                        @endif
+
                         <p style="color: #cccccc;">
                             <strong style="color: #bd984e;">Montant total :</strong>
                             {{ number_format($commande->total, 2, ',', ' ') }} €
@@ -87,7 +100,7 @@
 
                         <div class="flex justify-between items-center gap-4">
                             <span class="text-lg font-bold" style="color: #ffffff;">
-                                Total à payer
+                                Total à payer — produits et livraison
                             </span>
 
                             <span class="text-2xl font-bold" style="color: #bd984e;">
