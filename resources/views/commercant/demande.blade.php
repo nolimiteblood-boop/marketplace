@@ -84,7 +84,7 @@
                         </div>
                     @endif
 
-                    <form method="POST" action="{{ route('commercant.demande.store') }}">
+                    <form method="POST" action="{{ route('commercant.demande.store') }}" enctype="multipart/form-data">
                         @csrf
 
                         <div class="mb-5">
@@ -136,6 +136,26 @@
                                 placeholder="Exemple : 0696 00 00 00"
                                 class="w-full rounded-xl border-gray-300 focus:border-amber-700 focus:ring-amber-700"
                             >
+                        </div>
+
+                        <div class="mb-6">
+                            <label for="logo"
+                                   class="block font-semibold mb-2"
+                                   style="color: #44352b;">
+                                Logo de ta boutique (facultatif)
+                            </label>
+
+                            <input
+                                type="file"
+                                id="logo"
+                                name="logo"
+                                accept="image/jpeg,image/png,image/webp"
+                                class="w-full rounded-xl border-gray-300 focus:border-amber-700 focus:ring-amber-700"
+                            >
+
+                            <p class="mt-2 text-sm text-gray-500">
+                                Image JPG, PNG ou WebP, jusqu’à 2 Mo.
+                            </p>
                         </div>
 
                         <div class="rounded-xl p-4 mb-6"

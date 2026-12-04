@@ -270,6 +270,15 @@
             transition: .3s;
         }
 
+        .shop-logo-image {
+            width: 34px;
+            height: 34px;
+            flex-shrink: 0;
+            border: 1px solid #444444;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+
         .shop-pill:hover .shop-icon {
             color: #111111;
         }
@@ -859,7 +868,15 @@
                             href="{{ route('boutiques.show', $boutique->slug) }}"
                             class="shop-pill"
                         >
-                            <span class="shop-icon">✦</span>
+                            @if($boutique->logo)
+                                <img
+                                    src="{{ asset('storage/' . $boutique->logo) }}"
+                                    alt="Logo {{ $boutique->nom }}"
+                                    class="shop-logo-image"
+                                >
+                            @else
+                                <span class="shop-icon">✦</span>
+                            @endif
                             <span>{{ $boutique->nom }}</span>
 
                             <span class="shop-count">
@@ -871,7 +888,15 @@
                     @else
 
                         <span class="shop-pill">
-                            <span class="shop-icon">✦</span>
+                            @if($boutique->logo)
+                                <img
+                                    src="{{ asset('storage/' . $boutique->logo) }}"
+                                    alt="Logo {{ $boutique->nom }}"
+                                    class="shop-logo-image"
+                                >
+                            @else
+                                <span class="shop-icon">✦</span>
+                            @endif
                             <span>{{ $boutique->nom }}</span>
                         </span>
 
