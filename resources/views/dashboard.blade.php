@@ -3,7 +3,7 @@
 
     <x-slot name="header">
         <div class="dashboard-header">
-            <span>MA MARKETPLACE</span>
+            <span>LeGrandMarché</span>
             <h2>Mon espace personnel</h2>
         </div>
     </x-slot>
@@ -292,7 +292,7 @@
 
             <!-- BIENVENUE -->
             <div class="welcome-card">
-                <div class="welcome-label">Votre espace MA MARKETPLACE</div>
+                <div class="welcome-label">Votre espace LeGrandMarché</div>
 
                 <h1>Bonjour {{ auth()->user()->name }}.</h1>
 
@@ -469,7 +469,7 @@
                     </div>
 
                     <p class="section-description">
-                        Pilotez MA MARKETPLACE : commerçants, commandes,
+                        Pilotez LeGrandMarché : commerçants, commandes,
                         catégories et avis clients.
                     </p>
 

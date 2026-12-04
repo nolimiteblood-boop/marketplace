@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MA MARKETPLACE</title>
+    <title>LeGrandMarché</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -778,7 +778,7 @@
             </div>
 
             <a href="{{ route('accueil') }}" class="brand">
-                MA MARKETPLACE
+                LeGrandMarché
             </a>
 
             <form action="{{ route('accueil') }}" method="GET" class="hero-search">
@@ -823,7 +823,7 @@
                     Découvrez une sélection de produits et de boutiques
                     réunis au même endroit. Trouvez vos coups de cœur et
                     profitez d'une nouvelle expérience shopping sur
-                    MA MARKETPLACE.
+                    LeGrandMarché.
                 </p>
 
                 <a href="#produits" class="hero-button">
@@ -833,7 +833,7 @@
         </div>
 
         <div class="hero-bottom">
-            MA MARKETPLACE — L'élégance du shopping
+            LeGrandMarché — L'élégance du shopping
         </div>
 
     </section>
@@ -894,7 +894,7 @@
     <!-- INTRODUCTION -->
 
     <section class="intro">
-        <div class="intro-label">L'univers MA MARKETPLACE</div>
+        <div class="intro-label">L'univers LeGrandMarché</div>
         <h2>Le goût des belles découvertes.</h2>
         <p>
             Plusieurs boutiques, une seule destination.
@@ -1093,7 +1093,7 @@
 
     <footer class="site-footer">
 
-        <div class="footer-brand">MA MARKETPLACE</div>
+        <div class="footer-brand">LeGrandMarché</div>
 
         <p>
             L'élégance du shopping.<br>
@@ -1101,7 +1101,7 @@
         </p>
 
         <div class="footer-bottom">
-            © {{ date('Y') }} MA MARKETPLACE — Tous droits réservés.
+            © {{ date('Y') }} LeGrandMarché — Tous droits réservés.
         </div>
 
     </footer>
