@@ -4,7 +4,6 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use App\Models\User;
 
 class DemandeCommercant extends Model
 {
@@ -13,6 +12,7 @@ class DemandeCommercant extends Model
         'nom_boutique',
         'description',
         'telephone',
+        'logo',
         'statut',
     ];
 

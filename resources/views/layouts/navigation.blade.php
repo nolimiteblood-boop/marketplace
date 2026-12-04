@@ -1,5 +1,6 @@
 
 <nav x-data="{ open: false }" class="ma-navigation">
+    @php($nombreArticlesPanier = collect(session('panier', []))->sum('quantite'))
 
     <style>
         .ma-navigation {
@@ -128,6 +129,22 @@
             display: flex;
             align-items: center;
             gap: 7px;
+        }
+
+        .ma-cart-count {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 18px;
+            height: 18px;
+            padding: 0 5px;
+            border-radius: 999px;
+            background: #bd984e;
+            color: #111111;
+            font-size: 10px;
+            font-weight: 700;
+            line-height: 1;
+            vertical-align: middle;
         }
 
         .ma-notification {
@@ -476,6 +493,9 @@
                             <circle cx="10" cy="20" r="1"/>
                             <circle cx="18" cy="20" r="1"/>
                         </svg>
+                        @if($nombreArticlesPanier > 0)
+                            <span class="ma-cart-count">{{ $nombreArticlesPanier }}</span>
+                        @endif
                         Panier
                     </a>
 
@@ -596,6 +616,9 @@
 
             <a @click="open = false" href="{{ route('panier.index') }}">
                 Mon panier
+                @if($nombreArticlesPanier > 0)
+                    <span class="ma-cart-count">{{ $nombreArticlesPanier }}</span>
+                @endif
             </a>
 
             <a @click="open = false" href="{{ route('commandes.index') }}">

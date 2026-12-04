@@ -87,6 +87,22 @@
             font-weight: 700;
         }
 
+        .panier-count {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 18px;
+            height: 18px;
+            margin-left: 6px;
+            padding: 0 5px;
+            border-radius: 999px;
+            background: #111111;
+            color: #ffffff;
+            font-size: 10px;
+            line-height: 1;
+            vertical-align: middle;
+        }
+
         /* CONTENEUR */
 
         .conteneur {
@@ -590,6 +606,8 @@
 
 <body>
 
+@php($nombreArticlesPanier = collect(session('panier', []))->sum('quantite'))
+
 <header>
 
     <a href="{{ route('accueil') }}" class="logo">
@@ -602,6 +620,9 @@
         @auth
             <a href="{{ route('panier.index') }}" class="panier">
                 🛒 Mon panier
+                @if($nombreArticlesPanier > 0)
+                    <span class="panier-count">{{ $nombreArticlesPanier }}</span>
+                @endif
             </a>
         @else
             <a href="{{ route('login') }}">Connexion</a>

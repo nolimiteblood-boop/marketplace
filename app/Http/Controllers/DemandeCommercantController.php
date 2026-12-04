@@ -41,7 +41,12 @@ class DemandeCommercantController extends Controller
             'nom_boutique' => 'required|string|max:255',
             'description' => 'nullable|string|max:2000',
             'telephone' => 'nullable|string|max:30',
+            'logo' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
         ]);
+
+        if ($request->hasFile('logo')) {
+            $donnees['logo'] = $request->file('logo')->store('boutiques/logos', 'public');
+        }
 
         $donnees['user_id'] = $user->id;
         $donnees['statut'] = 'en_attente';

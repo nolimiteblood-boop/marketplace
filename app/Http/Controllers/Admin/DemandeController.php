@@ -1,9 +1,10 @@
 <?php
+
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\DemandeCommercant;
 use App\Models\Boutique;
+use App\Models\DemandeCommercant;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -32,9 +33,10 @@ class DemandeController extends Controller
                 'user_id' => $user->id,
                 'nom' => $demande->nom_boutique,
                 'slug' => Str::slug($demande->nom_boutique)
-                    . '-' . $user->id,
+                    .'-'.$user->id,
                 'description' => $demande->description,
                 'telephone' => $demande->telephone,
+                'logo' => $demande->logo,
                 'statut' => 'active',
             ]);
 
