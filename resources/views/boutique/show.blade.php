@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>{{ $boutique->nom }} | MA MARKETPLACE</title>
+    <title>{{ $boutique->nom }} | LeGrandMarché</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -375,7 +375,7 @@
     <header class="topbar">
 
         <a href="{{ route('accueil') }}" class="brand">
-            MA MARKETPLACE
+            LeGrandMarché
         </a>
 
         <nav class="top-links">
@@ -558,7 +558,7 @@
     </section>
 
     <footer>
-        © {{ date('Y') }} MA MARKETPLACE — Tous droits réservés.
+        © {{ date('Y') }} LeGrandMarché — Tous droits réservés.
     </footer>
 
 </div>

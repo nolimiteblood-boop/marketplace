@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>{{ config('app.name', 'MA MARKETPLACE') }}</title>
+    <title>LeGrandMarché</title>
 
     <!-- Polices -->
     <link rel="preconnect" href="https://fonts.bunny.net">
@@ -496,7 +496,7 @@
             <div class="max-w-7xl mx-auto px-6 py-10 text-center">
 
                 <h2 class="text-xl font-bold mb-3">
-                    MA MARKETPLACE
+                    LeGrandMarché
                 </h2>
 
                 <p class="text-sm">
@@ -504,7 +504,7 @@
                 </p>
 
                 <p class="copyright">
-                    © {{ date('Y') }} MA MARKETPLACE. Tous droits réservés.
+                    © {{ date('Y') }} LeGrandMarché. Tous droits réservés.
                 </p>
 
             </div>

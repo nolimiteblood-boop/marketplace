@@ -426,7 +426,7 @@
 
     <!-- BANDEAU NOIR -->
     <div class="ma-topbar">
-        Bienvenue chez MA MARKETPLACE — Découvrez nos boutiques
+        Bienvenue chez LeGrandMarché — Découvrez nos boutiques
     </div>
 
     <!-- NAVIGATION PRINCIPALE -->
@@ -437,7 +437,7 @@
             <!-- LOGO -->
             <a href="{{ route('accueil') }}" class="ma-logo">
                 <span class="ma-logo-main">
-                    MA <span>MARKETPLACE</span>
+                    LeGrandMarché
                 </span>
 
                 <span class="ma-logo-sub">

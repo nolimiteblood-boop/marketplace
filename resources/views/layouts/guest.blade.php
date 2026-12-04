@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>{{ config('app.name', 'Ma Marketplace') }}</title>
+    <title>LeGrandMarché</title>
 
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700&display=swap" rel="stylesheet" />
@@ -90,7 +90,7 @@
                 <div class="text-4xl mb-2">🏪</div>
 
                 <h1 class="text-2xl font-bold ma-guest-brand">
-                    MA MARKETPLACE
+                    LeGrandMarché
                 </h1>
             </a>
 
@@ -120,7 +120,7 @@
 
         <!-- Copyright -->
         <p class="text-xs mt-6">
-            © {{ date('Y') }} Ma Marketplace. Tous droits réservés.
+            © {{ date('Y') }} LeGrandMarché. Tous droits réservés.
         </p>
 
     </div>

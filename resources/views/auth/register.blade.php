@@ -9,7 +9,7 @@
                 <div class="text-4xl mb-3">🏪</div>
 
                 <h1 class="text-2xl font-bold text-[#76533b]">
-                    MA MARKETPLACE
+                    LeGrandMarché
                 </h1>
 
                 <h2 class="text-xl font-semibold text-[#44352b] mt-4">
