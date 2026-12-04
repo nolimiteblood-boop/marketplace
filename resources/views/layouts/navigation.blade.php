@@ -273,6 +273,155 @@
                 letter-spacing: 2px;
             }
         }
+
+        .ma-topbar {
+            background: #0b0b0b;
+            color: #d6b36a;
+        }
+
+        .ma-nav-main,
+        .ma-mobile-menu {
+            background: #111111;
+            border-color: #333333;
+        }
+
+        .ma-nav-inner {
+            min-height: 82px;
+        }
+
+        .ma-logo-main,
+        .ma-nav-link,
+        .ma-notification,
+        .ma-mobile-menu a {
+            color: #ffffff;
+        }
+
+        .ma-logo-main span,
+        .ma-logo-sub {
+            color: #bd984e;
+        }
+
+        .ma-nav-link:hover,
+        .ma-mobile-menu a:hover {
+            color: #d6b36a;
+        }
+
+        .ma-nav-cta,
+        .ma-mobile-menu .ma-mobile-cta,
+        .ma-mobile-menu form button {
+            background: #bd984e;
+            color: #111111 !important;
+        }
+
+        .ma-nav-cta:hover,
+        .ma-mobile-menu .ma-mobile-cta:hover,
+        .ma-mobile-menu form button:hover {
+            background: #d6b36a;
+            color: #111111 !important;
+        }
+
+        .ma-profile {
+            border-color: #333333;
+        }
+
+        .ma-logout,
+        .ma-mobile-button {
+            background: #202020;
+            border-color: #333333;
+            color: #ffffff;
+        }
+
+        .ma-logout:hover {
+            background: #bd984e;
+            border-color: #bd984e;
+            color: #111111;
+        }
+
+        .ma-mobile-menu a {
+            border-color: #333333;
+        }
+
+        .ma-nav-search {
+            display: flex;
+            align-items: center;
+            width: min(280px, 26vw);
+            min-width: 180px;
+            height: 42px;
+            border: 1px solid #333333;
+            border-radius: 999px;
+            background: #202020;
+            overflow: hidden;
+        }
+
+        .ma-nav-search input {
+            min-width: 0;
+            flex: 1;
+            border: 0 !important;
+            outline: 0;
+            padding: 0 14px;
+            background: transparent !important;
+            color: #ffffff !important;
+            font: inherit;
+            font-size: 12px;
+        }
+
+        .ma-nav-search input::placeholder {
+            color: #afafaf;
+        }
+
+        .ma-nav-search button {
+            align-self: stretch;
+            padding: 0 15px;
+            border: 0;
+            background: #bd984e;
+            color: #111111;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .ma-nav-search button:hover {
+            background: #d6b36a;
+        }
+
+        .ma-mobile-search {
+            width: 100%;
+            margin: 0 0 10px;
+        }
+
+        @media(max-width: 1100px) and (min-width: 901px) {
+            .ma-nav-search {
+                min-width: 145px;
+                width: 19vw;
+            }
+        }
+
+        @media(max-width: 1100px) and (min-width: 901px) {
+            .ma-nav-inner {
+                min-height: 78px;
+            }
+
+            .ma-desktop-menu {
+                display: none;
+            }
+
+            .ma-mobile-button {
+                display: block;
+            }
+
+            .ma-nav-search:not(.ma-mobile-search) {
+                display: none;
+            }
+        }
+
+        @media(max-width: 900px) {
+            .ma-nav-inner {
+                min-height: 78px;
+            }
+
+            .ma-nav-search:not(.ma-mobile-search) {
+                display: none;
+            }
+        }
     </style>
 
     <!-- BANDEAU NOIR -->
@@ -295,6 +444,17 @@
                     L'élégance du shopping
                 </span>
             </a>
+
+            <form action="{{ route('accueil') }}" method="GET" class="ma-nav-search">
+                <input
+                    type="search"
+                    name="recherche"
+                    value="{{ request('recherche') }}"
+                    placeholder="Rechercher un produit..."
+                    aria-label="Rechercher un produit"
+                >
+                <button type="submit" aria-label="Lancer la recherche">⌕</button>
+            </form>
 
             <!-- MENU ORDINATEUR -->
             <div class="ma-desktop-menu">
@@ -416,6 +576,17 @@
         <a @click="open = false" href="{{ route('accueil') }}">
             Accueil
         </a>
+
+        <form action="{{ route('accueil') }}" method="GET" class="ma-nav-search ma-mobile-search">
+            <input
+                type="search"
+                name="recherche"
+                value="{{ request('recherche') }}"
+                placeholder="Rechercher un produit..."
+                aria-label="Rechercher un produit"
+            >
+            <button type="submit" aria-label="Lancer la recherche">⌕</button>
+        </form>
 
         @auth
 
