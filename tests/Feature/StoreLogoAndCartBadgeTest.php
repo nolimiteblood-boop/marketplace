@@ -3,9 +3,11 @@
 namespace Tests\Feature;
 
 use App\Models\Boutique;
+use App\Models\Categorie;
 use App\Models\DemandeCommercant;
 use App\Models\Produit;
 use App\Models\User;
+use Database\Seeders\CategorieSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -21,6 +23,7 @@ class StoreLogoAndCartBadgeTest extends TestCase
         parent::setUp();
 
         $this->withoutVite();
+        $this->seed(CategorieSeeder::class);
     }
 
     public function test_merchant_application_saves_logo_and_approved_shop_keeps_it(): void
@@ -28,14 +31,15 @@ class StoreLogoAndCartBadgeTest extends TestCase
         Storage::fake('public');
         $merchant = User::factory()->create();
         $logo = UploadedFile::fake()->image('store-logo.png');
+        $formData = array_merge([
+            'nom_boutique' => 'Atelier Test',
+            'description' => 'Une boutique de test.',
+            'telephone' => '0696000000',
+            'logo' => $logo,
+        ], $this->applicationClassification());
 
         $this->actingAs($merchant)
-            ->post(route('commercant.demande.store'), [
-                'nom_boutique' => 'Atelier Test',
-                'description' => 'Une boutique de test.',
-                'telephone' => '0696000000',
-                'logo' => $logo,
-            ])
+            ->post(route('commercant.demande.store'), $formData)
             ->assertRedirect(route('commercant.demande'));
 
         $demande = DemandeCommercant::where('user_id', $merchant->id)->firstOrFail();
@@ -46,7 +50,7 @@ class StoreLogoAndCartBadgeTest extends TestCase
         $admin = User::factory()->create(['role' => 'admin']);
 
         $this->actingAs($admin)
-            ->post(route('admin.demandes.accepter', $demande))
+            ->post(route('admin.demandes.accepter', $demande), $this->applicationClassification())
             ->assertRedirect();
 
         $boutique = Boutique::where('user_id', $merchant->id)->firstOrFail();
@@ -58,13 +62,14 @@ class StoreLogoAndCartBadgeTest extends TestCase
     {
         Storage::fake('public');
         $merchant = User::factory()->create();
+        $formData = array_merge([
+            'nom_boutique' => 'Atelier Test',
+            'logo' => UploadedFile::fake()->createWithContent('logo.txt', 'not an image'),
+        ], $this->applicationClassification());
 
         $this->actingAs($merchant)
             ->from(route('commercant.demande'))
-            ->post(route('commercant.demande.store'), [
-                'nom_boutique' => 'Atelier Test',
-                'logo' => UploadedFile::fake()->createWithContent('logo.txt', 'not an image'),
-            ])
+            ->post(route('commercant.demande.store'), $formData)
             ->assertSessionHasErrors('logo');
 
         $this->assertDatabaseMissing('demande_commercants', [
@@ -75,11 +80,12 @@ class StoreLogoAndCartBadgeTest extends TestCase
     public function test_merchant_application_does_not_require_a_logo(): void
     {
         $merchant = User::factory()->create();
+        $formData = array_merge([
+            'nom_boutique' => 'Atelier Sans Logo',
+        ], $this->applicationClassification());
 
         $this->actingAs($merchant)
-            ->post(route('commercant.demande.store'), [
-                'nom_boutique' => 'Atelier Sans Logo',
-            ])
+            ->post(route('commercant.demande.store'), $formData)
             ->assertRedirect(route('commercant.demande'));
 
         $this->assertDatabaseHas('demande_commercants', [
@@ -185,5 +191,16 @@ class StoreLogoAndCartBadgeTest extends TestCase
             'stock' => 5,
             'actif' => true,
         ]);
+    }
+
+    private function applicationClassification(): array
+    {
+        return [
+            'type_boutique' => 'artisan',
+            'categorie_boutique' => 'Artisanat et créations',
+            'specialites' => [
+                Categorie::where('nom', 'Bijoux faits main')->firstOrFail()->id,
+            ],
+        ];
     }
 }
