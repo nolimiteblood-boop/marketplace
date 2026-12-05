@@ -84,6 +84,13 @@ class ProduitController extends Controller
             'prix' => 'required|numeric|min:0',
             'stock' => 'required|integer|min:0',
             'image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
+            'express_enabled' => 'required|boolean',
+            'preparation_delay' => 'required|in:immediate,under_2h,few_hours,24h,custom',
+            'preparation_hours' => 'required_if:preparation_delay,custom|nullable|integer|min:1|max:720',
+            'weight_grams' => 'required|integer|min:1|max:1000000',
+            'length_cm' => 'required|numeric|min:0.1|max:10000',
+            'width_cm' => 'required|numeric|min:0.1|max:10000',
+            'height_cm' => 'required|numeric|min:0.1|max:10000',
         ]);
 
         $boutique = $this->boutique();
@@ -103,6 +110,15 @@ class ProduitController extends Controller
             'stock' => $donnees['stock'],
             'image' => $image,
             'actif' => true,
+            'express_enabled' => $donnees['express_enabled'],
+            'preparation_delay' => $donnees['preparation_delay'],
+            'preparation_hours' => $donnees['preparation_delay'] === 'custom'
+                ? $donnees['preparation_hours']
+                : null,
+            'weight_grams' => $donnees['weight_grams'],
+            'length_cm' => $donnees['length_cm'],
+            'width_cm' => $donnees['width_cm'],
+            'height_cm' => $donnees['height_cm'],
         ]);
 
         return redirect()
@@ -156,6 +172,13 @@ class ProduitController extends Controller
             'prix' => 'required|numeric|min:0',
             'stock' => 'required|integer|min:0',
             'image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
+            'express_enabled' => 'required|boolean',
+            'preparation_delay' => 'required|in:immediate,under_2h,few_hours,24h,custom',
+            'preparation_hours' => 'required_if:preparation_delay,custom|nullable|integer|min:1|max:720',
+            'weight_grams' => 'required|integer|min:1|max:1000000',
+            'length_cm' => 'required|numeric|min:0.1|max:10000',
+            'width_cm' => 'required|numeric|min:0.1|max:10000',
+            'height_cm' => 'required|numeric|min:0.1|max:10000',
         ]);
 
         $image = $produit->image;
@@ -175,6 +198,15 @@ class ProduitController extends Controller
             'prix' => $donnees['prix'],
             'stock' => $donnees['stock'],
             'image' => $image,
+            'express_enabled' => $donnees['express_enabled'],
+            'preparation_delay' => $donnees['preparation_delay'],
+            'preparation_hours' => $donnees['preparation_delay'] === 'custom'
+                ? $donnees['preparation_hours']
+                : null,
+            'weight_grams' => $donnees['weight_grams'],
+            'length_cm' => $donnees['length_cm'],
+            'width_cm' => $donnees['width_cm'],
+            'height_cm' => $donnees['height_cm'],
         ]);
 
         return redirect()

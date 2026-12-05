@@ -7,6 +7,10 @@
         </h2>
     </x-slot>
 
+    @php
+        $deviseCommande = strtoupper($commande->currency ?: config('services.stripe.currency', 'eur'));
+    @endphp
+
     <div class="min-h-screen py-10 px-4" style="background: #111111;">
 
         <div class="max-w-4xl mx-auto">
@@ -47,9 +51,27 @@
                             {{ $commande->created_at->format('d/m/Y à H:i') }}
                         </p>
 
+                        @if($commande->delivery_mode)
+                            <p class="mb-3" style="color:#cccccc;">
+                                <strong style="color:#bd984e;">Livraison :</strong>
+                                {{ $commande->delivery_mode === 'express' ? 'Express' : 'Normale' }}
+                                — {{ $commande->deliveryDestination?->name }}
+                            </p>
+                            <p class="mb-3" style="color:#cccccc;">
+                                <strong style="color:#bd984e;">Frais de livraison :</strong>
+                                {{ number_format((float) $commande->delivery_fee, 2, ',', ' ') }}
+                                {{ strtoupper($commande->currency ?: config('services.stripe.currency', 'eur')) }}
+                                <span style="color:#aaa;">
+                                    ({{ $commande->delivery_carrier_name
+                                        ? 'devis '.$commande->delivery_carrier_name.($commande->delivery_service_name ? ' — '.$commande->delivery_service_name : '')
+                                        : 'tarif manuel Marketplace' }}, hors douane et taxes)
+                                </span>
+                            </p>
+                        @endif
+
                         <p style="color: #cccccc;">
                             <strong style="color: #bd984e;">Montant total :</strong>
-                            {{ number_format($commande->total, 2, ',', ' ') }} €
+                            {{ number_format($commande->total, 2, ',', ' ') }} {{ $deviseCommande }}
                         </p>
                     </div>
 
@@ -74,7 +96,7 @@
                                 </div>
 
                                 <span class="font-bold whitespace-nowrap" style="color: #bd984e;">
-                                    {{ number_format($ligne->prix_unitaire * $ligne->quantite, 2, ',', ' ') }} €
+                                    {{ number_format($ligne->prix_unitaire * $ligne->quantite, 2, ',', ' ') }} {{ $deviseCommande }}
                                 </span>
 
                             </div>
@@ -87,11 +109,11 @@
 
                         <div class="flex justify-between items-center gap-4">
                             <span class="text-lg font-bold" style="color: #ffffff;">
-                                Total à payer
+                                Total à payer — produits et livraison
                             </span>
 
                             <span class="text-2xl font-bold" style="color: #bd984e;">
-                                {{ number_format($commande->total, 2, ',', ' ') }} €
+                                {{ number_format($commande->total, 2, ',', ' ') }} {{ $deviseCommande }}
                             </span>
                         </div>
 

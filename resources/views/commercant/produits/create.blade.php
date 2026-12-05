@@ -228,6 +228,8 @@
                         @enderror
                     </div>
 
+                    @include('commercant.produits._delivery-fields', ['produit' => null])
+
                     <div class="champ">
                         <label for="image">Photo du produit</label>
 

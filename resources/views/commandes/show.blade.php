@@ -7,6 +7,10 @@
         </h2>
     </x-slot>
 
+    @php
+        $deviseCommande = strtoupper($commande->currency ?: config('services.stripe.currency', 'eur'));
+    @endphp
+
     <div class="py-12 px-4" style="background: #111111; min-height: 80vh;">
         <div class="max-w-4xl mx-auto">
 
@@ -99,6 +103,65 @@
                     </ol>
                 </section>
 
+                @if($commande->delivery_mode)
+                    <section class="rounded-xl p-5 mb-7" style="background:#252525;border:1px solid #444;">
+                        <h2 class="text-lg font-bold mb-3" style="color:#bd984e;">Livraison centralisée</h2>
+                        <p style="color:#ddd;">
+                            Mode {{ $commande->delivery_mode === 'express' ? 'express' : 'normal' }} ·
+                            {{ $commande->deliveryDestination?->name }} ·
+                            délai estimé {{ $commande->delivery_estimate_min_days }}–{{ $commande->delivery_estimate_max_days }} jours
+                        </p>
+                        <p style="color:#aaa;margin-top:6px;">
+                            @if($commande->delivery_carrier_name)
+                                Devis {{ $commande->delivery_carrier_name }}
+                                @if($commande->delivery_service_name) · {{ $commande->delivery_service_name }}@endif
+                            @else
+                                {{ $commande->deliveryRate?->label }} — tarif manuel Marketplace
+                            @endif
+                            @if($commande->delivery_estimate_at)
+                                · livraison estimée le {{ $commande->delivery_estimate_at->format('d/m/Y') }}
+                            @endif
+                            Les droits de douane et taxes éventuels ne sont pas inclus.
+                        </p>
+                        @php
+                            $totalColis = $commande->deliveryPackages->count();
+                            $colisPrets = $commande->deliveryPackages->whereIn('status', ['ready_for_pickup', 'picked_up'])->count();
+                            $colisRecuperes = $commande->deliveryPackages->where('status', 'picked_up')->count();
+                        @endphp
+                        <p style="color:#ccc;margin-top:8px;">
+                            Progression de la collecte : {{ $colisPrets }}/{{ $totalColis }} colis prêts ou récupérés ·
+                            {{ $colisRecuperes }}/{{ $totalColis }} récupérés par la Marketplace.
+                        </p>
+                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:14px;">
+                            @forelse($commande->deliveryPackages as $package)
+                                <article style="padding:12px;background:#1c1c1c;border:1px solid #383838;border-radius:8px;">
+                                    <strong style="color:#fff;">{{ $package->boutique?->nom }} — Colis #{{ $package->id }}</strong>
+                                    <p style="color:#bd984e;margin-top:5px;">{{ str_replace('_', ' ', $package->status) }}</p>
+                                    @if($package->carrier_name)
+                                        <p style="color:#ccc;">Transporteur : {{ $package->carrier_name }}</p>
+                                    @endif
+                                    @if($package->tracking_number)
+                                        <p style="color:#ccc;">Suivi : {{ $package->tracking_number }}</p>
+                                    @endif
+                                    @if($package->tracking_url)
+                                        <a href="{{ $package->tracking_url }}" rel="noopener noreferrer" target="_blank" style="color:#bd984e;">Ouvrir le suivi</a>
+                                    @endif
+                                </article>
+                            @empty
+                                <p style="color:#aaa;">Les colis seront suivis ici après confirmation du paiement.</p>
+                            @endforelse
+                        </div>
+                        <ol style="margin-top:16px;border-top:1px solid #444;padding-top:12px;">
+                            @foreach($commande->deliveryEvents as $event)
+                                <li style="color:#ccc;margin:6px 0;">
+                                    {{ $event->occurred_at->format('d/m/Y à H:i') }} — {{ str_replace('_', ' ', $event->stage) }}
+                                    @if($event->details)<span style="color:#999;"> · {{ $event->details }}</span>@endif
+                                </li>
+                            @endforeach
+                        </ol>
+                    </section>
+                @endif
+
                 <div class="rounded-xl p-5 mb-7"
                      style="background: #252525; border: 1px solid #444444;">
 
@@ -141,7 +204,7 @@
                         </div>
 
                         <p class="font-bold whitespace-nowrap" style="color: #bd984e;">
-                            {{ number_format((float) $ligne->prix_unitaire * $ligne->quantite, 2, ',', ' ') }} €
+                            {{ number_format((float) $ligne->prix_unitaire * $ligne->quantite, 2, ',', ' ') }} {{ $deviseCommande }}
                         </p>
 
                     </div>
@@ -160,11 +223,11 @@
                      style="border-top: 1px solid #444444;">
 
                     <span class="text-lg font-bold" style="color: #ffffff;">
-                        Total de la commande
+                        Total de la commande (produits + livraison)
                     </span>
 
                     <span class="text-2xl font-bold" style="color: #bd984e;">
-                        {{ number_format((float) $commande->total, 2, ',', ' ') }} €
+                        {{ number_format((float) $commande->total, 2, ',', ' ') }} {{ $deviseCommande }}
                     </span>
 
                 </div>

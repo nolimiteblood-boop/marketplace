@@ -7,127 +7,72 @@
         </h2>
     </x-slot>
 
-    <div style="background:#faf8f5; min-height:80vh; padding:35px 20px;">
+    <div style="background:#111; min-height:80vh; padding:35px 20px;color:#fff;">
         <div style="max-width:1000px; margin:auto;">
 
             <!-- INFORMATIONS COMMANDE -->
 
-            <div style="background:white; padding:28px; border-radius:13px; margin-bottom:22px;">
+            <div style="background:#1c1c1c; padding:28px; border-radius:13px; margin-bottom:22px;border:1px solid #383838;">
 
                 <h1 style="font-size:25px; font-weight:bold; color:#44352b;">
                     Commande {{ $commande->numero }}
                 </h1>
 
-                <p style="color:#777; margin-top:8px;">
+                <p style="color:#aaa; margin-top:8px;">
                     Passée le {{ $commande->created_at?->format('d/m/Y à H:i') }}
                 </p>
 
-                <p style="margin-top:15px; color:#76533b;">
+                <p style="margin-top:15px; color:#bd984e;">
                     <strong>Statut :</strong>
                     {{ str_replace('_', ' ', ucfirst($commande->statut)) }}
                 </p>
 
-                <p style="color:#76533b; margin-top:5px;">
+                <p style="color:#bd984e; margin-top:5px;">
                     <strong>Paiement :</strong>
                     {{ str_replace('_', ' ', ucfirst($commande->statut_paiement)) }}
                 </p>
 
-                @if($commande->statut_paiement === 'paye')
-                    <div style="margin-top:20px;display:flex;gap:10px;flex-wrap:wrap;">
-                        @if(in_array($commande->statut, ['en_attente', 'confirmee'], true))
-                            <form method="POST" action="{{ route('commercant.commandes.updateStatut', $commande) }}">
-                                @csrf
-                                @method('PATCH')
-                                <input type="hidden" name="statut" value="en_preparation">
-                                <button type="submit" style="padding:12px 16px;background:#bd984e;color:#111;border:0;font-weight:bold;cursor:pointer;">
-                                    Démarrer la préparation
-                                </button>
+                @if(session('success'))
+                    <p style="margin-top:14px;color:#8ee0a9;">{{ session('success') }}</p>
+                @endif
+            </div>
+
+            <div style="background:#1c1c1c; padding:25px; border-radius:13px; margin-bottom:22px;border:1px solid #bd984e;">
+                <h2 style="font-size:19px;font-weight:bold;color:#bd984e;margin-bottom:15px;">Préparation des colis de ta boutique</h2>
+                <p style="color:#aaa;margin-bottom:14px;">La Marketplace organise la collecte. Ne remets pas le colis au client et ne confirme pas de récupération physique.</p>
+                @forelse($commande->deliveryPackages as $package)
+                    <article style="padding:14px;background:#252525;border:1px solid #383838;margin-bottom:10px;">
+                        <strong style="color:#fff;">Colis #{{ $package->id }}</strong>
+                        <p style="color:#bd984e;margin-top:5px;">{{ str_replace('_', ' ', $package->status) }}</p>
+                        @foreach($package->lignes as $packageLine)
+                            <p style="color:#ccc;">{{ $packageLine->ligneCommande->produit->nom }} × {{ $packageLine->quantity }}</p>
+                        @endforeach
+                        @if($commande->statut_paiement === 'paye' && $package->status === 'waiting')
+                            <form method="POST" action="{{ route('commercant.colis.updateStatut', $package) }}" style="margin-top:10px;">
+                                @csrf @method('PATCH')
+                                <input type="hidden" name="status" value="preparing">
+                                <button style="padding:10px 14px;background:#bd984e;color:#111;font-weight:bold;">Commencer la préparation</button>
                             </form>
-                        @elseif($commande->statut === 'en_preparation')
-                            <form method="POST" action="{{ route('commercant.commandes.updateStatut', $commande) }}">
-                                @csrf
-                                @method('PATCH')
-                                <input type="hidden" name="statut" value="expediee">
-                                <button type="submit" style="padding:12px 16px;background:#bd984e;color:#111;border:0;font-weight:bold;cursor:pointer;">
-                                    Marquer comme expédiée
-                                </button>
+                        @elseif($commande->statut_paiement === 'paye' && $package->status === 'preparing')
+                            <form method="POST" action="{{ route('commercant.colis.updateStatut', $package) }}" style="margin-top:10px;">
+                                @csrf @method('PATCH')
+                                <input type="hidden" name="status" value="ready_for_pickup">
+                                <button style="padding:10px 14px;background:#bd984e;color:#111;font-weight:bold;">Prêt à récupérer par la Marketplace</button>
                             </form>
+                        @elseif($package->ready_at)
+                            <p style="color:#aaa;">Prêt le {{ $package->ready_at->format('d/m/Y à H:i') }}</p>
                         @endif
-                    </div>
-                    @if(session('success'))
-                        <p style="margin-top:14px;color:#398052;">{{ session('success') }}</p>
-                    @endif
-                @endif
-
-            </div>
-
-            <!-- CLIENT -->
-
-            <div style="background:white; padding:25px; border-radius:13px; margin-bottom:22px;">
-
-                <h2 style="font-size:19px; font-weight:bold; color:#44352b; margin-bottom:15px;">
-                    👤 Informations du client
-                </h2>
-
-                <p style="color:#555;">
-                    <strong>Nom :</strong>
-                    {{ $commande->utilisateur?->name ?? 'Client inconnu' }}
-                </p>
-
-                <p style="color:#555; margin-top:8px;">
-                    <strong>Email :</strong>
-                    {{ $commande->utilisateur?->email ?? 'Non disponible' }}
-                </p>
-
-            </div>
-
-            <!-- LIVRAISON -->
-
-            <div style="background:white; padding:25px; border-radius:13px; margin-bottom:22px;">
-
-                <h2 style="font-size:19px; font-weight:bold; color:#44352b; margin-bottom:15px;">
-                    🚚 Adresse de livraison
-                </h2>
-
-                @if ($commande->adresseLivraison)
-
-                    <p style="color:#555;">
-                        {{ $commande->adresseLivraison->nom_complet }}
-                    </p>
-
-                    <p style="color:#555; margin-top:7px;">
-                        {{ $commande->adresseLivraison->adresse }}
-                    </p>
-
-                    <p style="color:#555;">
-                        {{ $commande->adresseLivraison->code_postal }}
-                        {{ $commande->adresseLivraison->ville }}
-                    </p>
-
-                    <p style="color:#555;">
-                        {{ $commande->adresseLivraison->pays }}
-                    </p>
-
-                    <p style="color:#555; margin-top:8px;">
-                        <strong>Téléphone :</strong>
-                        {{ $commande->adresseLivraison->telephone }}
-                    </p>
-
-                @else
-
-                    <p style="color:#777;">
-                        Aucune adresse de livraison disponible.
-                    </p>
-
-                @endif
-
+                    </article>
+                @empty
+                    <p style="color:#aaa;">Aucun colis n’est associé à cette boutique.</p>
+                @endforelse
             </div>
 
             <!-- PRODUITS DU COMMERÇANT -->
 
-            <div style="background:white; padding:25px; border-radius:13px; margin-bottom:22px;">
+            <div style="background:#1c1c1c; padding:25px; border-radius:13px; margin-bottom:22px;border:1px solid #383838;">
 
-                <h2 style="font-size:19px; font-weight:bold; color:#44352b; margin-bottom:18px;">
+                <h2 style="font-size:19px; font-weight:bold; color:#bd984e; margin-bottom:18px;">
                     🛍️ Tes produits dans cette commande
                 </h2>
 
