@@ -5,6 +5,8 @@ use Illuminate\Support\Facades\Route;
 use App\Models\Produit;
 use App\Models\Categorie;
 use App\Models\Boutique;
+use App\Models\CarouselPromotion;
+use App\Services\BestSellingProducts;
 
 use App\Http\Controllers\LivraisonController;
 use App\Http\Controllers\AvisController as AvisClientController;
@@ -17,6 +19,7 @@ use App\Http\Controllers\Admin\CommandeController;
 use App\Http\Controllers\Admin\CategorieController;
 use App\Http\Controllers\Admin\BoutiqueController as AdminBoutiqueController;
 use App\Http\Controllers\Admin\AvisController;
+use App\Http\Controllers\Admin\CarouselController;
 
 use App\Http\Controllers\Commercant\ProduitController;
 use App\Http\Controllers\Commercant\BoutiqueController as CommercantBoutiqueController;
@@ -44,7 +47,7 @@ Route::post('/stripe/webhook', [StripeWebhookController::class, 'handle'])
 // PAGE D'ACCUEIL
 // ========================================
 
-Route::get('/', function () {
+Route::get('/', function (BestSellingProducts $bestSellingProducts) {
 
     $recherche = request('recherche');
     $categorieId = request('categorie');
@@ -108,8 +111,17 @@ Route::get('/', function () {
         ->latest()
         ->get();
 
+    $produitsLesPlusVendus = $bestSellingProducts->get();
+    $promotions = CarouselPromotion::query()
+        ->where('active', true)
+        ->orderBy('sort_order')
+        ->orderBy('id')
+        ->get();
+
     return view('welcome', compact(
         'produits',
+        'produitsLesPlusVendus',
+        'promotions',
         'recherche',
         'categories',
         'categorieId',
@@ -353,6 +365,24 @@ Route::middleware(['auth'])->group(function () {
         ->prefix('admin')
         ->name('admin.')
         ->group(function () {
+
+            Route::get('/carrousel', [CarouselController::class, 'index'])
+                ->name('carousel.index');
+
+            Route::post('/carrousel/produits/{produit}/image', [CarouselController::class, 'updateProductImage'])
+                ->name('carousel.products.image.update');
+
+            Route::delete('/carrousel/produits/{produit}/image', [CarouselController::class, 'destroyProductImage'])
+                ->name('carousel.products.image.destroy');
+
+            Route::post('/carrousel/promotions', [CarouselController::class, 'storePromotion'])
+                ->name('carousel.promotions.store');
+
+            Route::patch('/carrousel/promotions/{promotion}', [CarouselController::class, 'updatePromotion'])
+                ->name('carousel.promotions.update');
+
+            Route::delete('/carrousel/promotions/{promotion}', [CarouselController::class, 'destroyPromotion'])
+                ->name('carousel.promotions.destroy');
 
             // DEMANDES COMMERÇANTS
 

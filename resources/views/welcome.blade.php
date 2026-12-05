@@ -204,6 +204,180 @@
             text-transform: uppercase;
         }
 
+        .carousel-section {
+            max-width: 1450px;
+            margin: auto;
+            padding: 38px 2%;
+        }
+
+        .carousel-header {
+            display: flex;
+            align-items: end;
+            justify-content: space-between;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .carousel-title {
+            color: #ffffff;
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(26px, 3vw, 36px);
+            font-weight: 400;
+        }
+
+        .carousel-description {
+            color: #b7b7b7;
+            font-size: 13px;
+            line-height: 1.6;
+            margin-top: 8px;
+        }
+
+        .carousel-controls {
+            display: flex;
+            flex-shrink: 0;
+            gap: 9px;
+        }
+
+        .carousel-control {
+            width: 42px;
+            height: 42px;
+            border: 1px solid #bd984e;
+            border-radius: 50%;
+            background: #1c1c1c;
+            color: #bd984e;
+            cursor: pointer;
+            font-size: 20px;
+        }
+
+        .carousel-control:hover:not(:disabled) {
+            background: #bd984e;
+            color: #111111;
+        }
+
+        .carousel-control:focus-visible,
+        .carousel-track:focus-visible,
+        .carousel-product-link:focus-visible,
+        .promotion-link:focus-visible {
+            outline: 3px solid #d6b36a;
+            outline-offset: 3px;
+        }
+
+        .carousel-control:disabled {
+            cursor: default;
+            opacity: .4;
+        }
+
+        .carousel-track {
+            display: flex;
+            gap: 16px;
+            overflow-x: auto;
+            overscroll-behavior-inline: contain;
+            padding: 7px 3px 17px;
+            scroll-snap-type: x mandatory;
+            scrollbar-color: #bd984e #1c1c1c;
+            scrollbar-width: thin;
+        }
+
+        .best-seller-slide,
+        .promotion-slide {
+            flex: 0 0 min(78vw, 270px);
+            overflow: hidden;
+            border: 1px solid #333333;
+            border-radius: 8px;
+            background: #202020;
+            scroll-snap-align: start;
+        }
+
+        .carousel-product-link {
+            display: flex;
+            height: 100%;
+            flex-direction: column;
+            color: #ffffff;
+        }
+
+        .carousel-product-image,
+        .promotion-image {
+            display: block;
+            width: 100%;
+            aspect-ratio: 4 / 3;
+            object-fit: cover;
+            background: #252525;
+        }
+
+        .carousel-product-image-placeholder {
+            display: grid;
+            width: 100%;
+            aspect-ratio: 4 / 3;
+            place-items: center;
+            background: #252525;
+            color: #bd984e;
+            font-size: 42px;
+        }
+
+        .carousel-product-info {
+            display: grid;
+            gap: 8px;
+            padding: 16px;
+        }
+
+        .carousel-product-rank,
+        .carousel-product-sales {
+            color: #bd984e;
+            font-size: 11px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .carousel-product-name {
+            color: #ffffff;
+            font-family: 'Playfair Display', serif;
+            font-size: 19px;
+            font-weight: 500;
+        }
+
+        .carousel-product-shop {
+            color: #aaaaaa;
+            font-size: 12px;
+        }
+
+        .carousel-product-price {
+            color: #bd984e;
+            font-size: 17px;
+            font-weight: 700;
+        }
+
+        .promotion-slide {
+            flex-basis: min(85vw, 520px);
+        }
+
+        .promotion-link {
+            display: block;
+            height: 100%;
+            color: #ffffff;
+        }
+
+        .promotion-image {
+            aspect-ratio: 16 / 8;
+        }
+
+        .promotion-copy {
+            display: block;
+            padding: 16px 18px;
+            color: #ffffff;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .carousel-empty {
+            padding: 18px;
+            border: 1px solid #333333;
+            border-radius: 8px;
+            background: #1c1c1c;
+            color: #b7b7b7;
+            font-size: 13px;
+            line-height: 1.7;
+        }
+
         /* BOUTIQUES */
 
         .shops-section {
@@ -765,6 +939,11 @@
             .shops-section { padding: 35px 0 10px; }
             .shops-title { font-size: 25px; }
             .shop-pill { padding: 12px 17px; }
+            .carousel-section { padding: 32px 0; }
+            .carousel-header { align-items: flex-start; }
+            .carousel-control { width: 38px; height: 38px; }
+            .best-seller-slide { flex-basis: min(76vw, 270px); }
+            .promotion-slide { flex-basis: min(86vw, 480px); }
 
             .section-top {
                 align-items: flex-start;
@@ -894,6 +1073,39 @@
 
     </section>
 
+    @if($promotions->isNotEmpty())
+        <section class="carousel-section" aria-labelledby="promotions-title">
+            <div class="carousel-header">
+                <div>
+                    <div class="section-label">À la une</div>
+                    <h2 class="carousel-title" id="promotions-title">Offres à découvrir</h2>
+                </div>
+                @if($promotions->count() > 1)
+                    <div class="carousel-controls">
+                        <button class="carousel-control" type="button" data-carousel-prev
+                                aria-label="Afficher les promotions précédentes" aria-controls="promotions-track">‹</button>
+                        <button class="carousel-control" type="button" data-carousel-next
+                                aria-label="Afficher les promotions suivantes" aria-controls="promotions-track">›</button>
+                    </div>
+                @endif
+            </div>
+            <div data-carousel role="region" aria-roledescription="carrousel" aria-label="Diapositives promotionnelles">
+                <div class="carousel-track" id="promotions-track" data-carousel-track tabindex="0"
+                     aria-label="Promotions disponibles" role="list">
+                    @foreach($promotions as $promotion)
+                        <article class="promotion-slide" role="listitem">
+                            <a class="promotion-link" href="{{ $promotion->destination_url }}">
+                                <img class="promotion-image" src="{{ asset('storage/' . $promotion->image_path) }}"
+                                     alt="">
+                                <span class="promotion-copy">{{ $promotion->text }}</span>
+                            </a>
+                        </article>
+                    @endforeach
+                </div>
+            </div>
+        </section>
+    @endif
+
     <!-- BOUTIQUES -->
 
     <section class="shops-section">
@@ -975,6 +1187,67 @@
             Plusieurs boutiques, une seule destination.
             Découvrez les produits de nos commerçants partenaires.
         </p>
+    </section>
+
+    <section class="carousel-section" aria-labelledby="best-sellers-title">
+        <div class="carousel-header">
+            <div>
+                <div class="section-label">Classement automatique</div>
+                @if($produitsLesPlusVendus->isNotEmpty())
+                    <h2 class="carousel-title" id="best-sellers-title">Meilleures ventes</h2>
+                    <p class="carousel-description">
+                        Produits classés par quantités vendues dans les commandes payées.
+                    </p>
+                @else
+                    <h2 class="carousel-title" id="best-sellers-title">Produits populaires</h2>
+                    <p class="carousel-description">
+                        Aucune vente payée n’est enregistrée à ce jour : un classement réel n’est pas encore disponible.
+                    </p>
+                @endif
+            </div>
+            @if($produitsLesPlusVendus->count() > 1)
+                <div class="carousel-controls">
+                    <button class="carousel-control" type="button" data-carousel-prev
+                            aria-label="Afficher les meilleures ventes précédentes" aria-controls="best-sellers-track">‹</button>
+                    <button class="carousel-control" type="button" data-carousel-next
+                            aria-label="Afficher les meilleures ventes suivantes" aria-controls="best-sellers-track">›</button>
+                </div>
+            @endif
+        </div>
+        @if($produitsLesPlusVendus->isNotEmpty())
+            <div data-carousel role="region" aria-roledescription="carrousel" aria-label="Meilleures ventes">
+                <div class="carousel-track" id="best-sellers-track" data-carousel-track tabindex="0"
+                     aria-label="Produits les plus vendus" role="list">
+                    @foreach($produitsLesPlusVendus as $produit)
+                        <article class="best-seller-slide" role="listitem">
+                            <a class="carousel-product-link" href="{{ route('produits.show', $produit) }}">
+                                @if($produit->image_carrousel || $produit->image)
+                                    <img class="carousel-product-image"
+                                         src="{{ asset('storage/' . ($produit->image_carrousel ?: $produit->image)) }}"
+                                         alt="{{ $produit->nom }}">
+                                @else
+                                    <span class="carousel-product-image-placeholder" aria-hidden="true">◇</span>
+                                @endif
+                                <span class="carousel-product-info">
+                                    <span class="carousel-product-rank">N° {{ $loop->iteration }}</span>
+                                    <span class="carousel-product-name">{{ $produit->nom }}</span>
+                                    <span class="carousel-product-sales">
+                                        {{ $produit->quantite_vendue }}
+                                        {{ (int) $produit->quantite_vendue === 1 ? 'vente' : 'ventes' }}
+                                    </span>
+                                    <span class="carousel-product-shop">{{ $produit->boutique?->nom ?? 'Boutique partenaire' }}</span>
+                                    <span class="carousel-product-price">{{ number_format((float) $produit->prix, 2, ',', ' ') }} €</span>
+                                </span>
+                            </a>
+                        </article>
+                    @endforeach
+                </div>
+            </div>
+        @else
+            <p class="carousel-empty">
+                Les meilleures ventes apparaîtront automatiquement dès que des commandes payées seront enregistrées.
+            </p>
+        @endif
     </section>
 
     <!-- PRODUITS -->
@@ -1188,5 +1461,39 @@
     </footer>
 
 </div>
+    <script>
+        document.querySelectorAll('[data-carousel]').forEach((carousel) => {
+            const track = carousel.querySelector('[data-carousel-track]');
+            const previous = carousel.parentElement.querySelector('[data-carousel-prev]');
+            const next = carousel.parentElement.querySelector('[data-carousel-next]');
+
+            if (!track || !previous || !next) {
+                return;
+            }
+
+            const updateControls = () => {
+                previous.disabled = track.scrollLeft <= 1;
+                next.disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 1;
+            };
+            const scroll = (direction) => {
+                track.scrollBy({
+                    left: direction * track.clientWidth * 0.85,
+                    behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+                });
+            };
+
+            previous.addEventListener('click', () => scroll(-1));
+            next.addEventListener('click', () => scroll(1));
+            track.addEventListener('scroll', updateControls, { passive: true });
+            track.addEventListener('keydown', (event) => {
+                if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+                    event.preventDefault();
+                    scroll(event.key === 'ArrowLeft' ? -1 : 1);
+                }
+            });
+            window.addEventListener('resize', updateControls);
+            updateControls();
+        });
+    </script>
 </body>
 </html>

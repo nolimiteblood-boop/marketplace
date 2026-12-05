@@ -551,6 +551,9 @@
                         <a href="{{ route('admin.demandes') }}" class="ma-nav-link">
                             Administration
                         </a>
+                        <a href="{{ route('admin.carousel.index') }}" class="ma-nav-link">
+                            Carrousel
+                        </a>
                         <a href="{{ route('admin.livraisons.index') }}" class="ma-nav-link">
                             Livraisons
                         </a>
@@ -682,6 +685,9 @@
 
                 <a @click="open = false" href="{{ route('admin.demandes') }}">
                     Administration
+                </a>
+                <a @click="open = false" href="{{ route('admin.carousel.index') }}">
+                    Carrousel
                 </a>
                 <a @click="open = false" href="{{ route('admin.livraisons.index') }}">
                     Collectes et colis
