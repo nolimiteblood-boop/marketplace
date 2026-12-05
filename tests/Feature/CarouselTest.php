@@ -77,7 +77,83 @@ class CarouselTest extends TestCase
         $response->assertOk()
             ->assertSee('Produits populaires')
             ->assertSee('Aucune vente payée n’est enregistrée à ce jour')
+            ->assertSee('class="promo-fallback"', false)
+            ->assertSee('id="boutiques"', false)
+            ->assertSee('id="informations"', false)
+            ->assertDontSee('href="#promotions"', false)
             ->assertDontSee('class="carousel-product-link"', false);
+    }
+
+    public function test_homepage_renders_active_promotions_in_an_accessible_hero_carousel(): void
+    {
+        CarouselPromotion::query()->create([
+            'text' => 'Première offre administrée',
+            'image_path' => 'carrousel/promotions/premiere.jpg',
+            'destination_url' => 'https://example.test/premiere',
+            'sort_order' => 1,
+            'active' => true,
+        ]);
+        CarouselPromotion::query()->create([
+            'text' => 'Deuxième offre administrée',
+            'image_path' => 'carrousel/promotions/deuxieme.jpg',
+            'destination_url' => 'https://example.test/deuxieme',
+            'sort_order' => 2,
+            'active' => true,
+        ]);
+        CarouselPromotion::query()->create([
+            'text' => 'Offre désactivée',
+            'image_path' => 'carrousel/promotions/inactive.jpg',
+            'destination_url' => 'https://example.test/inactive',
+            'sort_order' => 0,
+            'active' => false,
+        ]);
+
+        $response = $this->get(route('accueil'));
+
+        $response->assertOk()
+            ->assertSee('id="promotions-carousel"', false)
+            ->assertSee('aria-label="Promotions à la une"', false)
+            ->assertSee('aria-live="polite"', false)
+            ->assertSee('aria-label="Afficher la promotion précédente"', false)
+            ->assertSee('aria-label="Afficher la promotion suivante"', false)
+            ->assertSee('aria-label="Afficher la diapositive 2"', false)
+            ->assertSee('href="https://example.test/premiere"', false)
+            ->assertSee('href="https://example.test/deuxieme"', false)
+            ->assertSee(asset('storage/carrousel/promotions/premiere.jpg'), false)
+            ->assertSee('class="carousel-section" aria-labelledby="best-sellers-title"', false)
+            ->assertDontSee('Offre désactivée')
+            ->assertDontSee('<article class="promotion-slide"', false);
+    }
+
+    public function test_homepage_icon_navigation_uses_valid_routes_and_shows_existing_counts(): void
+    {
+        $client = User::factory()->create();
+        $produitFavori = $this->createProduct($this->createBoutique());
+        $client->favoris()->attach($produitFavori);
+
+        $guestResponse = $this->get(route('accueil'));
+        $guestResponse->assertOk()
+            ->assertSee('aria-label="Compte"', false)
+            ->assertSee('aria-label="Favoris"', false)
+            ->assertSee('aria-label="Panier"', false)
+            ->assertSee('href="'.route('login').'"', false)
+            ->assertDontSee('class="home-action-count"', false);
+
+        $response = $this->actingAs($client)
+            ->withSession([
+                'panier' => [
+                    1 => ['quantite' => 3],
+                    2 => ['quantite' => 2],
+                ],
+            ])
+            ->get(route('accueil'));
+
+        $response->assertOk()
+            ->assertSee('href="'.route('profile.edit').'"', false)
+            ->assertSee('href="'.route('favoris.index').'"', false)
+            ->assertSee('href="'.route('panier.index').'"', false)
+            ->assertSee('<span class="home-action-count">1</span>', false)
+            ->assertSee('<span class="home-action-count">5</span>', false);
     }
 
     public function test_admin_can_customize_best_seller_images_and_restore_product_image_fallback(): void
