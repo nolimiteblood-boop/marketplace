@@ -1,39 +1,33 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
-
-use App\Models\Produit;
-use App\Models\Categorie;
-use App\Models\Boutique;
-use App\Models\CarouselPromotion;
-use App\Services\BestSellingProducts;
-
-use App\Http\Controllers\LivraisonController;
-use App\Http\Controllers\AvisController as AvisClientController;
-use App\Http\Controllers\ProduitDetailController;
-use App\Http\Controllers\ProfileController;
-use App\Http\Controllers\DemandeCommercantController;
-
-use App\Http\Controllers\Admin\DemandeController;
-use App\Http\Controllers\Admin\CommandeController;
-use App\Http\Controllers\Admin\CategorieController;
-use App\Http\Controllers\Admin\BoutiqueController as AdminBoutiqueController;
 use App\Http\Controllers\Admin\AvisController;
+use App\Http\Controllers\Admin\BoutiqueController as AdminBoutiqueController;
 use App\Http\Controllers\Admin\CarouselController;
-
-use App\Http\Controllers\Commercant\ProduitController;
-use App\Http\Controllers\Commercant\BoutiqueController as CommercantBoutiqueController;
-use App\Http\Controllers\Commercant\StripeConnectController;
-
-use App\Http\Controllers\PanierController;
+use App\Http\Controllers\Admin\CategorieController;
+use App\Http\Controllers\Admin\CommandeController;
+use App\Http\Controllers\Admin\DemandeController;
+use App\Http\Controllers\AvisController as AvisClientController;
 use App\Http\Controllers\CommandeController as ClientCommandeController;
-use App\Http\Controllers\NotificationController;
-use App\Http\Controllers\PaiementController;
-use App\Http\Controllers\StripeWebhookController;
-use App\Http\Controllers\FavoriController;
+use App\Http\Controllers\Commercant\BoutiqueController as CommercantBoutiqueController;
+use App\Http\Controllers\Commercant\ProduitController;
+use App\Http\Controllers\Commercant\StripeConnectController;
 use App\Http\Controllers\ConversationController;
 use App\Http\Controllers\DashboardController;
-
+use App\Http\Controllers\DemandeCommercantController;
+use App\Http\Controllers\FavoriController;
+use App\Http\Controllers\LivraisonController;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\PaiementController;
+use App\Http\Controllers\PanierController;
+use App\Http\Controllers\ProduitDetailController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\StripeWebhookController;
+use App\Models\Boutique;
+use App\Models\CarouselPromotion;
+use App\Models\Categorie;
+use App\Models\Produit;
+use App\Services\BestSellingProducts;
+use Illuminate\Support\Facades\Route;
 
 // ========================================
 // WEBHOOK STRIPE
@@ -41,7 +35,6 @@ use App\Http\Controllers\DashboardController;
 
 Route::post('/stripe/webhook', [StripeWebhookController::class, 'handle'])
     ->name('stripe.webhook');
-
 
 // ========================================
 // PAGE D'ACCUEIL
@@ -103,8 +96,8 @@ Route::get('/', function (BestSellingProducts $bestSellingProducts) {
 
         ->when($recherche, function ($query) use ($recherche) {
             $query->where(function ($q) use ($recherche) {
-                $q->where('nom', 'like', '%' . $recherche . '%')
-                    ->orWhere('description', 'like', '%' . $recherche . '%');
+                $q->where('nom', 'like', '%'.$recherche.'%')
+                    ->orWhere('description', 'like', '%'.$recherche.'%');
             });
         })
 
@@ -117,11 +110,15 @@ Route::get('/', function (BestSellingProducts $bestSellingProducts) {
         ->orderBy('sort_order')
         ->orderBy('id')
         ->get();
+    $nombreFavoris = auth()->check()
+        ? auth()->user()->favoris()->count()
+        : 0;
 
     return view('welcome', compact(
         'produits',
         'produitsLesPlusVendus',
         'promotions',
+        'nombreFavoris',
         'recherche',
         'categories',
         'categorieId',
@@ -130,7 +127,6 @@ Route::get('/', function (BestSellingProducts $bestSellingProducts) {
     ));
 
 })->name('accueil');
-
 
 // ========================================
 // VITRINE PUBLIQUE D'UNE BOUTIQUE
@@ -153,14 +149,12 @@ Route::get('/boutique/{boutique:slug}', function (Boutique $boutique) {
 
 })->name('boutiques.show');
 
-
 // ========================================
 // FICHE PRODUIT
 // ========================================
 
 Route::get('/produit/{produit}', [ProduitDetailController::class, 'show'])
     ->name('produits.show');
-
 
 // ========================================
 // UTILISATEURS CONNECTÉS
@@ -187,7 +181,6 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('/favoris/{produit}', [FavoriController::class, 'destroy'])
         ->name('favoris.destroy');
 
-
     // MESSAGERIE PRIVÉE
 
     Route::get('/messages', [ConversationController::class, 'index'])
@@ -202,18 +195,15 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/boutique/{boutique}/messages', [ConversationController::class, 'start'])
         ->name('boutiques.messages.store');
 
-
     // AVIS
 
     Route::post('/produits/{produit}/avis', [AvisClientController::class, 'store'])
         ->name('avis.store');
 
-
     // TABLEAU DE BORD
 
     Route::get('/dashboard', [DashboardController::class, 'index'])
         ->name('dashboard');
-
 
     // PROFIL
 
@@ -226,7 +216,6 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])
         ->name('profile.destroy');
 
-
     // DEMANDE POUR DEVENIR COMMERÇANT
 
     Route::get('/devenir-commercant', [DemandeCommercantController::class, 'create'])
@@ -234,7 +223,6 @@ Route::middleware(['auth'])->group(function () {
 
     Route::post('/devenir-commercant', [DemandeCommercantController::class, 'store'])
         ->name('commercant.demande.store');
-
 
     // ========================================
     // PANIER
@@ -252,13 +240,10 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('/panier/supprimer/{id}', [PanierController::class, 'supprimer'])
         ->name('panier.supprimer');
 
-    
     Route::post(
-    '/panier/acheter-direct/{produit}',
-    [PanierController::class, 'acheterDirect'])        
+        '/panier/acheter-direct/{produit}',
+        [PanierController::class, 'acheterDirect'])
         ->name('panier.acheter-direct');
-
-
 
     // ========================================
     // COMMANDES CLIENT
@@ -282,7 +267,6 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/commandes/{commande}/confirmer-livraison', [LivraisonController::class, 'confirmerClient'])
         ->name('commandes.confirmer-livraison');
 
-
     // ========================================
     // PAIEMENT CLIENT
     // ========================================
@@ -292,7 +276,6 @@ Route::middleware(['auth'])->group(function () {
 
     Route::post('/paiement/{commande}/checkout', [PaiementController::class, 'checkout'])
         ->name('paiements.checkout');
-
 
     // ========================================
     // ESPACE COMMERÇANT
@@ -317,7 +300,6 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/stripe/return', [StripeConnectController::class, 'callback'])
                 ->name('stripe.return');
 
-
             // PRODUITS
 
             Route::resource('produits', ProduitController::class)
@@ -332,30 +314,28 @@ Route::middleware(['auth'])->group(function () {
             Route::patch('/boutique', [CommercantBoutiqueController::class, 'update'])
                 ->name('boutique.update');
 
-
             // COMMANDES COMMERÇANT
 
             Route::get('/commandes', [
-                \App\Http\Controllers\Commercant\CommandeController::class,
-                'index'
+                App\Http\Controllers\Commercant\CommandeController::class,
+                'index',
             ])->name('commandes.index');
 
             Route::get('/commandes/{commande}', [
-                \App\Http\Controllers\Commercant\CommandeController::class,
-                'show'
+                App\Http\Controllers\Commercant\CommandeController::class,
+                'show',
             ])->name('commandes.show');
 
             Route::patch('/commandes/{commande}/statut', [
-                \App\Http\Controllers\Commercant\CommandeController::class,
-                'updateStatut'
+                App\Http\Controllers\Commercant\CommandeController::class,
+                'updateStatut',
             ])->name('commandes.updateStatut');
 
             Route::patch('/colis/{package}/statut', [
-                \App\Http\Controllers\Commercant\CommandeController::class,
-                'updatePackageStatus'
+                App\Http\Controllers\Commercant\CommandeController::class,
+                'updatePackageStatus',
             ])->name('colis.updateStatut');
         });
-
 
     // ========================================
     // ESPACE ADMINISTRATEUR
@@ -394,7 +374,6 @@ Route::middleware(['auth'])->group(function () {
 
             Route::post('/demandes/{demande}/refuser', [DemandeController::class, 'refuser'])
                 ->name('demandes.refuser');
-
 
             // COMMANDES ADMIN
 
@@ -455,7 +434,6 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/boutiques', [AdminBoutiqueController::class, 'index'])
                 ->name('boutiques.index');
 
-
             // AVIS
 
             Route::get('/avis', [AvisController::class, 'index'])
@@ -470,7 +448,6 @@ Route::middleware(['auth'])->group(function () {
         });
 
 });
-
 
 // ========================================
 // AUTHENTIFICATION

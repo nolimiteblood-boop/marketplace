@@ -998,25 +998,458 @@
             .products-grid { grid-template-columns: 1fr; }
             .product-image-wrap { height: 260px; }
         }
+
+        .page-wrapper {
+            padding: 0 0 35px;
+        }
+
+        .home-header {
+            position: relative;
+            z-index: 2;
+            background: #111111;
+            border-bottom: 1px solid #333333;
+        }
+
+        .home-header-inner {
+            display: grid;
+            max-width: 1450px;
+            margin: auto;
+            padding: 17px 4% 0;
+            grid-template-columns: minmax(170px, 1fr) minmax(220px, 400px) auto;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .home-brand {
+            color: #bd984e;
+            font-family: 'Playfair Display', serif;
+            font-size: 25px;
+            letter-spacing: 1px;
+            white-space: nowrap;
+        }
+
+        .home-search {
+            display: flex;
+            min-width: 0;
+            height: 42px;
+            border: 1px solid #444444;
+            border-radius: 999px;
+            background: #202020;
+            overflow: hidden;
+        }
+
+        .home-search input {
+            flex: 1;
+            min-width: 0;
+            padding: 0 15px;
+            border: 0;
+            outline: 0;
+            background: transparent;
+            color: #ffffff;
+            font: inherit;
+            font-size: 12px;
+        }
+
+        .home-search input::placeholder { color: #b7b7b7; }
+
+        .home-search button {
+            width: 46px;
+            border: 0;
+            background: #bd984e;
+            color: #111111;
+            font-size: 20px;
+            cursor: pointer;
+        }
+
+        .home-header-actions {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 16px;
+        }
+
+        .home-action {
+            position: relative;
+            display: inline-flex;
+            min-width: 48px;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            color: #eeeeee;
+            font-size: 11px;
+            white-space: nowrap;
+        }
+
+        .home-action:hover,
+        .home-nav a:hover { color: #d6b36a; }
+
+        .home-action svg {
+            width: 20px;
+            height: 20px;
+            flex-shrink: 0;
+            color: #bd984e;
+        }
+
+        .home-action-count {
+            position: absolute;
+            top: -8px;
+            left: 28px;
+            display: grid;
+            min-width: 17px;
+            height: 17px;
+            padding: 0 4px;
+            place-items: center;
+            border-radius: 999px;
+            background: #bd984e;
+            color: #111111;
+            font-size: 10px;
+            font-weight: 700;
+        }
+
+        .home-nav {
+            display: flex;
+            max-width: 1450px;
+            margin: auto;
+            padding: 16px 4%;
+            align-items: center;
+            gap: 25px;
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+
+        .home-nav::-webkit-scrollbar { display: none; }
+
+        .home-nav a {
+            flex: 0 0 auto;
+            color: #dddddd;
+            font-size: 11px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .home-header a:focus-visible,
+        .home-search button:focus-visible,
+        .promo-carousel:focus-visible,
+        .promo-control:focus-visible,
+        .promo-dot:focus-visible,
+        .promo-cta:focus-visible {
+            outline: 3px solid #d6b36a;
+            outline-offset: 4px;
+        }
+
+        .promo-hero {
+            position: relative;
+            min-height: clamp(450px, 47vw, 650px);
+            overflow: hidden;
+            background:
+                radial-gradient(ellipse at 78% 45%, rgba(189, 152, 78, .35), transparent 35%),
+                linear-gradient(115deg, #12100e, #332817 70%, #15120f);
+            color: #ffffff;
+        }
+
+        .promo-carousel,
+        .promo-slide {
+            position: absolute;
+            inset: 0;
+        }
+
+        .promo-slide[hidden] { display: none; }
+
+        .promo-slide::after {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(90deg, rgba(10, 9, 8, .88) 0%, rgba(10, 9, 8, .68) 43%, rgba(10, 9, 8, .12) 100%);
+            content: "";
+            pointer-events: none;
+        }
+
+        .promo-image {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .promo-copy {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            width: min(670px, 82%);
+            height: 100%;
+            padding: 55px 7%;
+            flex-direction: column;
+            align-items: flex-start;
+            justify-content: center;
+        }
+
+        .promo-kicker {
+            margin-bottom: 22px;
+            color: #e0bd78;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+        }
+
+        .promo-title {
+            margin: 0 0 28px;
+            color: #ffffff;
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(36px, 5vw, 68px);
+            font-weight: 500;
+            line-height: 1.12;
+            overflow-wrap: anywhere;
+            white-space: pre-line;
+        }
+
+        .promo-cta {
+            display: inline-flex;
+            min-height: 50px;
+            padding: 0 22px;
+            align-items: center;
+            gap: 18px;
+            background: #bd984e;
+            color: #111111;
+            font-size: 12px;
+            font-weight: 700;
+            transition: background .2s ease;
+        }
+
+        .promo-cta:hover {
+            background: #d6b36a;
+            color: #111111;
+        }
+
+        .promo-cta span { font-size: 18px; }
+
+        .promo-controls {
+            position: absolute;
+            z-index: 2;
+            right: max(4%, calc((100% - 1450px) / 2));
+            bottom: 28px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .promo-control,
+        .promo-dot {
+            display: grid;
+            width: 42px;
+            height: 42px;
+            padding: 0;
+            place-items: center;
+            border: 1px solid #d6b36a;
+            border-radius: 50%;
+            background: #111111cc;
+            color: #f0d08a;
+            cursor: pointer;
+        }
+
+        .promo-control { font-size: 21px; }
+
+        .promo-dots {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .promo-dot {
+            width: 30px;
+            height: 42px;
+            border-color: transparent;
+            background: transparent;
+        }
+
+        .promo-dot::before {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: #ffffff99;
+            content: "";
+        }
+
+        .promo-dot[aria-current="true"]::before {
+            width: 23px;
+            border-radius: 9px;
+            background: #d6b36a;
+        }
+
+        .promo-fallback {
+            display: flex;
+            min-height: inherit;
+            padding: 55px 7%;
+            flex-direction: column;
+            align-items: flex-start;
+            justify-content: center;
+            background: linear-gradient(105deg, rgba(10, 9, 8, .35), transparent);
+        }
+
+        .promo-fallback h1 {
+            max-width: 700px;
+            margin: 0 0 20px;
+            color: #ffffff;
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(38px, 5vw, 68px);
+            font-weight: 500;
+            line-height: 1.12;
+        }
+
+        .promo-fallback p {
+            max-width: 510px;
+            margin-bottom: 28px;
+            color: #eeeeee;
+            font-size: 15px;
+            line-height: 1.7;
+        }
+
+        .home-reassurance {
+            display: grid;
+            max-width: 1450px;
+            margin: 0 auto;
+            padding: 24px 4%;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 15px;
+            border-bottom: 1px solid #333333;
+        }
+
+        .home-reassurance-item {
+            display: flex;
+            min-width: 0;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            color: #eeeeee;
+            font-size: 12px;
+            text-align: center;
+        }
+
+        .home-reassurance-item svg {
+            width: 22px;
+            height: 22px;
+            flex-shrink: 0;
+            color: #bd984e;
+        }
+
+        .intro { scroll-margin-top: 20px; }
+        .shops-section,
+        .products-section { scroll-margin-top: 20px; }
+
+        @media (max-width: 900px) {
+            .home-header-inner {
+                grid-template-columns: minmax(150px, 1fr) auto;
+                gap: 14px;
+            }
+
+            .home-search {
+                grid-column: 1 / -1;
+                grid-row: 2;
+            }
+
+            .home-header-actions { gap: 10px; }
+            .home-nav { padding-top: 13px; }
+        }
+
+        @media (max-width: 700px) {
+            .page-wrapper { padding: 0 0 25px; }
+
+            .home-header-inner {
+                padding: 15px 18px 0;
+                grid-template-columns: minmax(0, 1fr) auto;
+                gap: 14px 8px;
+            }
+
+            .home-brand { font-size: 21px; }
+
+            .home-header-actions { gap: 7px; }
+
+            .home-action {
+                min-width: 35px;
+                flex-direction: column;
+                gap: 2px;
+                font-size: 9px;
+            }
+
+            .home-action svg {
+                width: 19px;
+                height: 19px;
+            }
+
+            .home-action-count {
+                top: -5px;
+                left: 21px;
+                min-width: 15px;
+                height: 15px;
+                font-size: 9px;
+            }
+
+            .home-search {
+                height: 40px;
+                grid-column: 1 / -1;
+                grid-row: 2;
+            }
+
+            .home-nav {
+                padding: 13px 18px;
+                gap: 20px;
+            }
+
+            .promo-hero { min-height: 520px; }
+
+            .promo-slide::after {
+                background: linear-gradient(90deg, rgba(10, 9, 8, .82), rgba(10, 9, 8, .34));
+            }
+
+            .promo-copy {
+                width: 100%;
+                padding: 45px 24px 105px;
+            }
+
+            .promo-title { font-size: clamp(34px, 10vw, 48px); }
+            .promo-fallback { padding: 45px 24px; }
+            .promo-controls { right: 18px; bottom: 18px; gap: 5px; }
+            .promo-control { width: 38px; height: 38px; }
+            .promo-dot { width: 27px; height: 38px; }
+
+            .home-reassurance {
+                padding: 20px 15px;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 18px 10px;
+            }
+
+            .home-reassurance-item {
+                justify-content: flex-start;
+                font-size: 11px;
+                text-align: left;
+            }
+        }
+
+        @media (max-width: 390px) {
+            .home-header-inner { padding-right: 14px; padding-left: 14px; }
+            .home-brand { font-size: 19px; }
+            .home-action { min-width: 32px; }
+            .home-action-count { left: 19px; }
+            .promo-hero { min-height: 490px; }
+            .promo-copy { padding-right: 18px; padding-left: 18px; }
+            .promo-title { font-size: 34px; }
+            .home-reassurance { padding-right: 12px; padding-left: 12px; }
+        }
     </style>
 </head>
 
 <body>
 <div class="page-wrapper">
 
-    <section class="hero">
+    @php
+        $nombreArticlesPanier = collect(session('panier', []))->sum('quantite');
+    @endphp
 
-        <nav class="hero-nav">
-            <div class="nav-left">
-                <a href="{{ route('accueil') }}">Accueil</a>
-                <a href="#produits">Collections</a>
-            </div>
+    <header class="home-header">
+        <div class="home-header-inner">
+            <a href="{{ route('accueil') }}" class="home-brand">LeGrandMarché</a>
 
-            <a href="{{ route('accueil') }}" class="brand">
-                LeGrandMarché
-            </a>
-
-            <form action="{{ route('accueil') }}" method="GET" class="hero-search">
+            <form action="{{ route('accueil') }}" method="GET" class="home-search">
                 <input
                     type="search"
                     name="recherche"
@@ -1024,91 +1457,192 @@
                     placeholder="Rechercher un produit..."
                     aria-label="Rechercher un produit"
                 >
-
                 @if($categorieId)
                     <input type="hidden" name="categorie" value="{{ $categorieId }}">
                 @endif
-
                 <button type="submit" aria-label="Lancer la recherche">⌕</button>
             </form>
 
-            <div class="nav-right">
-                <a href="#categories">Catégories</a>
-                <a href="{{ route('panier.index') }}">Panier</a>
+            <nav class="home-header-actions" aria-label="Compte et achats">
+                <a
+                    class="home-action"
+                    href="{{ auth()->check() ? route('profile.edit') : route('login') }}"
+                    aria-label="Compte"
+                >
+                    <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+                        <circle cx="12" cy="8" r="3.5"/>
+                        <path stroke-linecap="round" d="M5 20c.7-3.4 3.2-5 7-5s6.3 1.6 7 5"/>
+                    </svg>
+                    <span>Compte</span>
+                </a>
+                <a
+                    class="home-action"
+                    href="{{ auth()->check() ? route('favoris.index') : route('login') }}"
+                    aria-label="Favoris"
+                >
+                    <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                              d="M20.8 8.6c0 5.2-8.8 10.1-8.8 10.1S3.2 13.8 3.2 8.6A4.6 4.6 0 0112 6.1a4.6 4.6 0 018.8 2.5z"/>
+                    </svg>
+                    @if($nombreFavoris > 0)
+                        <span class="home-action-count">{{ $nombreFavoris }}</span>
+                    @endif
+                    <span>Favoris</span>
+                </a>
+                <a
+                    class="home-action"
+                    href="{{ auth()->check() ? route('panier.index') : route('login') }}"
+                    aria-label="Panier"
+                >
+                    <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 4h2l2.2 11.1a2 2 0 002 1.6h8.4a2 2 0 002-1.6L22 8H6"/>
+                        <circle cx="10" cy="20" r="1"/>
+                        <circle cx="18" cy="20" r="1"/>
+                    </svg>
+                    @if($nombreArticlesPanier > 0)
+                        <span class="home-action-count">{{ $nombreArticlesPanier }}</span>
+                    @endif
+                    <span>Panier</span>
+                </a>
+            </nav>
+        </div>
 
-                @auth
-                    <a href="{{ route('dashboard') }}">Mon espace</a>
-                @else
-                    <a href="{{ route('login') }}">Connexion</a>
-                @endauth
-            </div>
+        <nav class="home-nav" aria-label="Navigation principale">
+            <a href="{{ route('accueil') }}">Accueil</a>
+            <a href="#categories">Catégories</a>
+            <a href="#boutiques">Boutiques</a>
+            @if($promotions->isNotEmpty())
+                <a href="#promotions">Promotions</a>
+            @endif
+            <a href="#informations">Informations</a>
         </nav>
+    </header>
 
-        <div class="hero-content">
-            <div class="hero-text">
+    <section class="promo-hero" @if($promotions->isNotEmpty()) id="promotions" @endif>
+        @if($promotions->isNotEmpty())
+            <div
+                class="promo-carousel"
+                id="promotions-carousel"
+                data-promo-carousel
+                role="region"
+                aria-roledescription="carrousel"
+                aria-label="Promotions à la une"
+                aria-live="polite"
+                tabindex="0"
+            >
+                @foreach($promotions as $promotion)
+                    <article
+                        class="promo-slide"
+                        data-promo-slide
+                        role="group"
+                        aria-roledescription="diapositive"
+                        aria-label="{{ $loop->iteration }} sur {{ $promotions->count() }}"
+                        @if(!$loop->first) hidden @endif
+                    >
+                        <img
+                            class="promo-image"
+                            src="{{ asset('storage/' . $promotion->image_path) }}"
+                            alt=""
+                        >
+                        <div class="promo-copy">
+                            <span class="promo-kicker">À la une · LeGrandMarché</span>
+                            @if($loop->first)
+                                <h1 class="promo-title">{{ $promotion->text }}</h1>
+                            @else
+                                <h2 class="promo-title">{{ $promotion->text }}</h2>
+                            @endif
+                            <a class="promo-cta" href="{{ $promotion->destination_url }}">
+                                Découvrir l’offre <span aria-hidden="true">→</span>
+                            </a>
+                        </div>
+                    </article>
+                @endforeach
+            </div>
 
-                <div class="hero-kicker">L'élégance du shopping</div>
-
-                <h1>
-                    Élevez votre style,<br>
-                    adoptez <span>l'élégance.</span>
-                </h1>
-
-                <p class="hero-description">
-                    Découvrez une sélection de produits et de boutiques
-                    réunis au même endroit. Trouvez vos coups de cœur et
-                    profitez d'une nouvelle expérience shopping sur
-                    LeGrandMarché.
-                </p>
-
-                <a href="#produits" class="hero-button">
-                    Découvrir la collection <span>→</span>
+            @if($promotions->count() > 1)
+                <div class="promo-controls" role="group" aria-label="Commandes du carrousel promotionnel">
+                    <button
+                        class="promo-control"
+                        type="button"
+                        data-promo-prev
+                        aria-label="Afficher la promotion précédente"
+                        aria-controls="promotions-carousel"
+                    >‹</button>
+                    <div class="promo-dots" role="group" aria-label="Choisir une promotion">
+                        @foreach($promotions as $promotion)
+                            <button
+                                class="promo-dot"
+                                type="button"
+                                data-promo-dot="{{ $loop->index }}"
+                                aria-label="Afficher la diapositive {{ $loop->iteration }}"
+                                aria-controls="promotions-carousel"
+                                aria-current="{{ $loop->first ? 'true' : 'false' }}"
+                            ></button>
+                        @endforeach
+                    </div>
+                    <button
+                        class="promo-control"
+                        type="button"
+                        data-promo-next
+                        aria-label="Afficher la promotion suivante"
+                        aria-controls="promotions-carousel"
+                    >›</button>
+                </div>
+            @endif
+        @else
+            <div class="promo-fallback">
+                <span class="promo-kicker">L’élégance du shopping</span>
+                <h1>Les belles découvertes commencent ici.</h1>
+                <p>Explorez les boutiques et trouvez vos prochains coups de cœur.</p>
+                <a class="promo-cta" href="#categories">
+                    Explorer les catégories <span aria-hidden="true">→</span>
                 </a>
             </div>
-        </div>
-
-        <div class="hero-bottom">
-            LeGrandMarché — L'élégance du shopping
-        </div>
-
+        @endif
     </section>
 
-    @if($promotions->isNotEmpty())
-        <section class="carousel-section" aria-labelledby="promotions-title">
-            <div class="carousel-header">
-                <div>
-                    <div class="section-label">À la une</div>
-                    <h2 class="carousel-title" id="promotions-title">Offres à découvrir</h2>
-                </div>
-                @if($promotions->count() > 1)
-                    <div class="carousel-controls">
-                        <button class="carousel-control" type="button" data-carousel-prev
-                                aria-label="Afficher les promotions précédentes" aria-controls="promotions-track">‹</button>
-                        <button class="carousel-control" type="button" data-carousel-next
-                                aria-label="Afficher les promotions suivantes" aria-controls="promotions-track">›</button>
-                    </div>
-                @endif
-            </div>
-            <div data-carousel role="region" aria-roledescription="carrousel" aria-label="Diapositives promotionnelles">
-                <div class="carousel-track" id="promotions-track" data-carousel-track tabindex="0"
-                     aria-label="Promotions disponibles" role="list">
-                    @foreach($promotions as $promotion)
-                        <article class="promotion-slide" role="listitem">
-                            <a class="promotion-link" href="{{ $promotion->destination_url }}">
-                                <img class="promotion-image" src="{{ asset('storage/' . $promotion->image_path) }}"
-                                     alt="">
-                                <span class="promotion-copy">{{ $promotion->text }}</span>
-                            </a>
-                        </article>
-                    @endforeach
-                </div>
-            </div>
-        </section>
-    @endif
+    <section class="home-reassurance" aria-label="Explorer LeGrandMarché">
+        <a
+            class="home-reassurance-item"
+            href="{{ $promotions->isNotEmpty() ? '#promotions' : '#categories' }}"
+        >
+            <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M6 4v6m12-6v6M5 12h14v8H5z"/>
+            </svg>
+            <span>{{ $promotions->isNotEmpty() ? 'Offres à découvrir' : 'Sélection à explorer' }}</span>
+        </a>
+        <a class="home-reassurance-item" href="#boutiques">
+            <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18l-2-6H5l-2 6zm2 0v10h14V10M9 20v-6h6v6"/>
+            </svg>
+            <span>Boutiques à parcourir</span>
+        </a>
+        <a
+            class="home-reassurance-item"
+            href="{{ auth()->check() ? route('favoris.index') : route('login') }}"
+        >
+            <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                      d="M20.8 8.6c0 5.2-8.8 10.1-8.8 10.1S3.2 13.8 3.2 8.6A4.6 4.6 0 0112 6.1a4.6 4.6 0 018.8 2.5z"/>
+            </svg>
+            <span>Favoris à retrouver</span>
+        </a>
+        <a
+            class="home-reassurance-item"
+            href="{{ auth()->check() ? route('panier.index') : route('login') }}"
+        >
+            <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 4h2l2.2 11.1a2 2 0 002 1.6h8.4a2 2 0 002-1.6L22 8H6"/>
+                <circle cx="10" cy="20" r="1"/>
+                <circle cx="18" cy="20" r="1"/>
+            </svg>
+            <span>Panier à retrouver</span>
+        </a>
+    </section>
 
     <!-- BOUTIQUES -->
 
-    <section class="shops-section">
+    <section class="shops-section" id="boutiques">
 
         <div class="shops-heading">
             <div class="shops-label">Nos partenaires</div>
@@ -1180,7 +1714,7 @@
 
     <!-- INTRODUCTION -->
 
-    <section class="intro">
+    <section class="intro" id="informations">
         <div class="intro-label">L'univers LeGrandMarché</div>
         <h2>Le goût des belles découvertes.</h2>
         <p>
@@ -1462,6 +1996,40 @@
 
 </div>
     <script>
+        document.querySelectorAll('[data-promo-carousel]').forEach((carousel) => {
+            const slides = Array.from(carousel.querySelectorAll('[data-promo-slide]'));
+            const controls = carousel.parentElement.querySelector('.promo-controls');
+
+            if (slides.length < 2 || !controls) {
+                return;
+            }
+
+            const previous = controls.querySelector('[data-promo-prev]');
+            const next = controls.querySelector('[data-promo-next]');
+            const dots = Array.from(controls.querySelectorAll('[data-promo-dot]'));
+            let activeIndex = 0;
+
+            const showSlide = (index) => {
+                slides[activeIndex].hidden = true;
+                dots[activeIndex].setAttribute('aria-current', 'false');
+                activeIndex = (index + slides.length) % slides.length;
+                slides[activeIndex].hidden = false;
+                dots[activeIndex].setAttribute('aria-current', 'true');
+            };
+
+            previous.addEventListener('click', () => showSlide(activeIndex - 1));
+            next.addEventListener('click', () => showSlide(activeIndex + 1));
+            dots.forEach((dot, index) => {
+                dot.addEventListener('click', () => showSlide(index));
+            });
+            carousel.addEventListener('keydown', (event) => {
+                if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+                    event.preventDefault();
+                    showSlide(activeIndex + (event.key === 'ArrowLeft' ? -1 : 1));
+                }
+            });
+        });
+
         document.querySelectorAll('[data-carousel]').forEach((carousel) => {
             const track = carousel.querySelector('[data-carousel-track]');
             const previous = carousel.parentElement.querySelector('[data-carousel-prev]');
