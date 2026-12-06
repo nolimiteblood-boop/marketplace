@@ -1,4 +1,4 @@
-s<x-app-layout>
+<x-app-layout>
     <x-slot name="header">
         <h2 class="font-semibold text-xl leading-tight" style="color: #bd984e;">
             🛒 Mon panier
@@ -135,7 +135,7 @@ s<x-app-layout>
                             Vérifie ton panier avant de confirmer ta commande.
                         </p>
 
-                        <a href="{{ route('commandes.create') }}"
+                        <a href="{{ route('commandes.create', ['source' => 'cart']) }}"
                            class="inline-block mt-5 px-7 py-3 rounded-xl font-bold transition"
                            style="background: #bd984e; color: #111111;">
                             Passer commande →

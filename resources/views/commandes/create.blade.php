@@ -43,33 +43,71 @@
                         {{ session('error') }}
                     </div>
                 @endif
-                @if ($errors->any())
-                    <div class="p-4 mb-5 rounded-xl" style="background:#481f1f;color:#ffaaaa;">
-                        @foreach($errors->all() as $error)<p>{{ $error }}</p>@endforeach
-                    </div>
-                @endif
-
                 <form id="checkout-form" action="{{ route('commandes.store') }}" method="POST"
                       data-quote-url="{{ route('commandes.quote') }}">
                     @csrf
 
-                    <div class="mb-5">
-                        <label for="nom_complet" class="block font-semibold mb-2"
-                               style="color: #ffffff;">
-                            Nom complet
-                        </label>
+                    <section class="mb-8 rounded-xl p-5" style="background:#252525;border:1px solid #444;">
+                        <h2 class="text-lg font-bold" style="color:#bd984e;">Récapitulatif</h2>
+                        <div class="mt-4 space-y-3">
+                            @foreach($articles as $article)
+                                <div class="flex justify-between gap-4 text-sm">
+                                    <span style="color:#fff;">{{ $article['produit']->nom }} × {{ $article['quantite'] }}</span>
+                                    <span class="whitespace-nowrap" style="color:#bd984e;">
+                                        {{ number_format($article['sous_total'], 2, ',', ' ') }} €
+                                    </span>
+                                </div>
+                            @endforeach
+                        </div>
+                        <div class="mt-4 flex justify-between border-t border-gray-600 pt-4 font-bold">
+                            <span style="color:#fff;">Sous-total produits</span>
+                            <span style="color:#bd984e;">{{ number_format($sousTotal, 2, ',', ' ') }} €</span>
+                        </div>
+                        <p class="mt-2 text-sm" style="color:#aaa;">Les frais de livraison seront ajoutés après calcul du devis.</p>
+                    </section>
 
-                        <input
-                            type="text"
-                            id="nom_complet"
-                            name="nom_complet"
-                            value="{{ old('nom_complet') }}"
-                            placeholder="Exemple : Jean Dupont"
-                            required
-                            class="w-full rounded-xl focus:ring-2"
-                            style="background: #111111; color: #ffffff; border: 1px solid #555555; --tw-ring-color: #bd984e;"
-                        >
+                    <h2 class="mb-4 text-lg font-bold" style="color:#bd984e;">Coordonnées du client</h2>
+                    <div class="mb-5 grid grid-cols-1 gap-5 sm:grid-cols-2">
+                        <div>
+                            <label for="first_name" class="mb-2 block font-semibold" style="color:#ffffff;">Prénom</label>
+                            <input id="first_name" name="first_name" value="{{ old('first_name', $coordonnees['first_name'] ?? '') }}"
+                                   autocomplete="given-name" required class="w-full rounded-xl">
+                        </div>
+                        <div>
+                            <label for="last_name" class="mb-2 block font-semibold" style="color:#ffffff;">Nom</label>
+                            <input id="last_name" name="last_name" value="{{ old('last_name', $coordonnees['last_name'] ?? '') }}"
+                                   autocomplete="family-name" required class="w-full rounded-xl">
+                        </div>
                     </div>
+
+                    <div class="mb-5">
+                        <label for="email" class="mb-2 block font-semibold" style="color:#ffffff;">Adresse e-mail</label>
+                        <input id="email" name="email" type="email" value="{{ old('email', $coordonnees['email'] ?? '') }}"
+                               autocomplete="email" required class="w-full rounded-xl">
+                    </div>
+
+                    @guest
+                        <fieldset class="mb-6 rounded-xl border border-gray-700 p-4">
+                            <label for="create_account" class="flex items-center gap-3 font-semibold" style="color:#fff;">
+                                <input id="create_account" name="create_account" type="checkbox" value="1"
+                                       @checked(old('create_account')) class="rounded">
+                                Créer un compte facultatif pendant la commande
+                            </label>
+                            <div id="account-password-fields" class="mt-4 hidden space-y-4">
+                                <div>
+                                    <label for="password" class="mb-2 block text-sm">Mot de passe (8 caractères minimum)</label>
+                                    <input id="password" name="password" type="password" autocomplete="new-password" class="w-full rounded-xl">
+                                </div>
+                                <div>
+                                    <label for="password_confirmation" class="mb-2 block text-sm">Confirmer le mot de passe</label>
+                                    <input id="password_confirmation" name="password_confirmation" type="password"
+                                           autocomplete="new-password" class="w-full rounded-xl">
+                                </div>
+                            </div>
+                        </fieldset>
+                    @endguest
+
+                    <h2 class="mb-4 text-lg font-bold" style="color:#bd984e;">Adresse de livraison</h2>
 
                     <div class="mb-5">
                         <label for="telephone" class="block font-semibold mb-2"
@@ -81,9 +119,10 @@
                             type="tel"
                             id="telephone"
                             name="telephone"
-                            value="{{ old('telephone') }}"
+                            value="{{ old('telephone', $coordonnees['telephone'] ?? '') }}"
                             placeholder="Exemple : 0696 00 00 00"
                             required
+                            autocomplete="tel"
                             class="w-full rounded-xl focus:ring-2"
                             style="background: #111111; color: #ffffff; border: 1px solid #555555; --tw-ring-color: #bd984e;"
                         >
@@ -99,12 +138,23 @@
                             type="text"
                             id="adresse"
                             name="adresse"
-                            value="{{ old('adresse') }}"
+                            value="{{ old('adresse', $coordonnees['adresse'] ?? '') }}"
                             placeholder="Numéro et nom de rue"
                             required
+                            autocomplete="address-line1"
                             class="w-full rounded-xl focus:ring-2"
                             style="background: #111111; color: #ffffff; border: 1px solid #555555; --tw-ring-color: #bd984e;"
                         >
+                    </div>
+
+                    <div class="mb-5">
+                        <label for="complement_adresse" class="block font-semibold mb-2" style="color:#ffffff;">
+                            Complément d'adresse (facultatif)
+                        </label>
+                        <input type="text" id="complement_adresse" name="complement_adresse"
+                               value="{{ old('complement_adresse', $coordonnees['complement_adresse'] ?? '') }}"
+                               autocomplete="address-line2" maxlength="255" class="w-full rounded-xl"
+                               style="background:#111111;color:#ffffff;border:1px solid #555555;--tw-ring-color:#bd984e;">
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-5">
@@ -118,9 +168,10 @@
                                 type="text"
                                 id="code_postal"
                                 name="code_postal"
-                                value="{{ old('code_postal') }}"
+                                value="{{ old('code_postal', $coordonnees['code_postal'] ?? '') }}"
                                 placeholder="Exemple : 97200"
                                 required
+                                autocomplete="postal-code"
                                 class="w-full rounded-xl focus:ring-2"
                                 style="background: #111111; color: #ffffff; border: 1px solid #555555; --tw-ring-color: #bd984e;"
                             >
@@ -136,9 +187,10 @@
                                 type="text"
                                 id="ville"
                                 name="ville"
-                                value="{{ old('ville') }}"
+                                value="{{ old('ville', $coordonnees['ville'] ?? '') }}"
                                 placeholder="Exemple : Fort-de-France"
                                 required
+                                autocomplete="address-level2"
                                 class="w-full rounded-xl focus:ring-2"
                                 style="background: #111111; color: #ffffff; border: 1px solid #555555; --tw-ring-color: #bd984e;"
                             >
@@ -148,7 +200,7 @@
                     <div class="mb-5">
                         <label for="destination_code" class="block font-semibold mb-2"
                                style="color: #ffffff;">
-                            Destination desservie
+                            Pays / destination de livraison
                         </label>
 
                         <select id="destination_code" name="destination_code" required
@@ -156,7 +208,7 @@
                             style="background: #111111; color: #ffffff; border: 1px solid #555555; --tw-ring-color: #bd984e;">
                             <option value="">Choisir une destination réellement configurée</option>
                             @foreach($destinations as $destination)
-                                <option value="{{ $destination->code }}" @selected(old('destination_code') === $destination->code)>
+                                <option value="{{ $destination->code }}" @selected(old('destination_code', $coordonnees['destination_code'] ?? '') === $destination->code)>
                                     {{ $destination->name }} — {{ $destination->region }}
                                 </option>
                             @endforeach
@@ -213,6 +265,19 @@
                         const quoteMessage = document.getElementById('quote-message');
                         const submitButton = document.getElementById('submit-order');
                         let quoteKey = null;
+
+                        const accountCheckbox = document.getElementById('create_account');
+                        const accountPasswordFields = document.getElementById('account-password-fields');
+                        if (accountCheckbox && accountPasswordFields) {
+                            const updateAccountFields = () => {
+                                accountPasswordFields.classList.toggle('hidden', !accountCheckbox.checked);
+                                accountPasswordFields.querySelectorAll('input').forEach((input) => {
+                                    input.required = accountCheckbox.checked;
+                                });
+                            };
+                            accountCheckbox.addEventListener('change', updateAccountFields);
+                            updateAccountFields();
+                        }
 
                         const currentKey = () => [
                             form.elements.destination_code.value,

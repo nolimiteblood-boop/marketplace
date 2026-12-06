@@ -46,6 +46,25 @@
                     </div>
                 @endif
 
+                @if($guestTracking)
+                    <section class="rounded-xl p-5 mb-7" style="background:#252525;border:1px solid #444;">
+                        <h2 class="text-lg font-bold mb-3" style="color:#bd984e;">Coordonnées de livraison</h2>
+                        <p style="color:#fff;">{{ $commande->customer_first_name }} {{ $commande->customer_last_name }}</p>
+                        <p class="mt-1" style="color:#ccc;">{{ $commande->customer_email }}</p>
+                        @if($commande->adresseLivraison)
+                            <p class="mt-1" style="color:#ccc;">{{ $commande->adresseLivraison->telephone }}</p>
+                            <p class="mt-2" style="color:#ccc;">{{ $commande->adresseLivraison->adresse }}</p>
+                            @if($commande->adresseLivraison->complement_adresse)
+                                <p style="color:#ccc;">{{ $commande->adresseLivraison->complement_adresse }}</p>
+                            @endif
+                            <p style="color:#ccc;">
+                                {{ $commande->adresseLivraison->code_postal }} {{ $commande->adresseLivraison->ville }},
+                                {{ $commande->adresseLivraison->pays }}
+                            </p>
+                        @endif
+                    </section>
+                @endif
+
                 {{-- STATUT DE LA COMMANDE --}}
 
                 @php
@@ -268,7 +287,9 @@
                             </p>
 
                             <form method="POST"
-                                  action="{{ route('commandes.confirmer-livraison', $commande) }}"
+                                  action="{{ $guestTracking
+                                      ? route('commandes.tracking.confirm-delivery', $trackingToken)
+                                      : route('commandes.confirmer-livraison', $commande) }}"
                                   onsubmit="return confirm('Relancer le traitement des transferts ?');">
                                 @csrf
 
@@ -296,7 +317,9 @@
                         </p>
 
                         <form method="POST"
-                              action="{{ route('commandes.confirmer-livraison', $commande) }}"
+                              action="{{ $guestTracking
+                                  ? route('commandes.tracking.confirm-delivery', $trackingToken)
+                                  : route('commandes.confirmer-livraison', $commande) }}"
                               onsubmit="return confirm('Confirmer que tu as bien reçu cette commande ?');">
                             @csrf
 
@@ -322,11 +345,13 @@
 
                 <div class="mt-8 flex flex-wrap gap-3">
 
-                    <a href="{{ route('commandes.index') }}"
-                       class="inline-flex items-center px-5 py-3 rounded-xl font-semibold transition"
-                       style="background: #bd984e; color: #111111;">
-                        ← Mes commandes
-                    </a>
+                    @unless($guestTracking)
+                        <a href="{{ route('commandes.index') }}"
+                           class="inline-flex items-center px-5 py-3 rounded-xl font-semibold transition"
+                           style="background: #bd984e; color: #111111;">
+                            ← Mes commandes
+                        </a>
+                    @endunless
 
                     <a href="{{ route('accueil') }}"
                        class="inline-flex items-center px-5 py-3 rounded-xl font-semibold transition"

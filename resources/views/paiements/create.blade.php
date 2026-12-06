@@ -69,11 +69,43 @@
                             </p>
                         @endif
 
+                        <p class="mb-3" style="color:#cccccc;">
+                            <strong style="color:#bd984e;">Sous-total produits :</strong>
+                            {{ number_format((float) $commande->items_subtotal, 2, ',', ' ') }} {{ $deviseCommande }}
+                        </p>
+                        <p class="mb-3" style="color:#cccccc;">
+                            <strong style="color:#bd984e;">Remise :</strong>
+                            0,00 {{ $deviseCommande }}
+                        </p>
                         <p style="color: #cccccc;">
                             <strong style="color: #bd984e;">Montant total :</strong>
                             {{ number_format($commande->total, 2, ',', ' ') }} {{ $deviseCommande }}
                         </p>
                     </div>
+
+                    @if($commande->adresseLivraison)
+                        <section class="rounded-xl p-5 mb-6" style="background:#252525;border:1px solid #3a3a3a;">
+                            <h2 class="font-bold" style="color:#bd984e;">Coordonnées de livraison</h2>
+                            <p class="mt-3" style="color:#fff;">{{ $commande->customer_first_name }} {{ $commande->customer_last_name }}</p>
+                            @if($commande->customer_email)
+                                <p class="mt-1" style="color:#ccc;">{{ $commande->customer_email }}</p>
+                            @endif
+                            <p class="mt-1" style="color:#ccc;">{{ $commande->adresseLivraison->telephone }}</p>
+                            <p class="mt-2" style="color:#ccc;">{{ $commande->adresseLivraison->adresse }}</p>
+                            @if($commande->adresseLivraison->complement_adresse)
+                                <p style="color:#ccc;">{{ $commande->adresseLivraison->complement_adresse }}</p>
+                            @endif
+                            <p style="color:#ccc;">
+                                {{ $commande->adresseLivraison->code_postal }} {{ $commande->adresseLivraison->ville }},
+                                {{ $commande->adresseLivraison->pays }}
+                            </p>
+                            @if($commande->delivery_mode)
+                                <p class="mt-2" style="color:#ccc;">
+                                    Livraison {{ $commande->delivery_mode === 'express' ? 'express' : 'normale' }}
+                                </p>
+                            @endif
+                        </section>
+                    @endif
 
                     <h2 class="text-lg font-bold mb-4" style="color: #ffffff;">
                         Produits commandés
@@ -177,10 +209,12 @@
 
                     @endif
 
-                    <a href="{{ route('commandes.show', $commande) }}"
+                    <a href="{{ $commande->user_id === null
+                        ? route('commandes.tracking', $commande->tracking_token)
+                        : route('commandes.show', $commande) }}"
                        class="inline-block mt-6 px-5 py-3 rounded-xl font-semibold transition"
                        style="border: 1px solid #bd984e; color: #bd984e;">
-                        ← Retour à ma commande
+                        ← Retour au suivi de ma commande
                     </a>
 
                 </div>

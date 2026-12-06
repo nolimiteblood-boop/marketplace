@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Mail\GuestOrderConfirmation;
 use App\Models\Boutique;
 use App\Models\Commande;
 use App\Models\DeliveryDestination;
@@ -20,6 +21,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -85,6 +87,150 @@ class DeliveryWorkflowTest extends TestCase
             'region' => 'Caraïbes',
             'classification' => 'Territoire français',
         ]);
+    }
+
+    public function test_guest_can_buy_directly_without_changing_cart_and_webhook_confirms_payment(): void
+    {
+        Mail::fake();
+        config([
+            'services.stripe.currency' => 'eur',
+            'services.stripe.secret' => 'sk_test_checkout',
+            'services.stripe.webhook_secret' => 'whsec_guest_test',
+        ]);
+        $product = $this->product(['prix' => 24.00]);
+        $cartProduct = $this->product(['prix' => 12.00]);
+        $destination = DeliveryDestination::where('code', 'MQ')->firstOrFail();
+        $destination->update(['active' => true]);
+        $this->rate($destination, 'normal');
+        $cart = [$cartProduct->id => [
+            'id' => $cartProduct->id,
+            'nom' => $cartProduct->nom,
+            'prix' => (float) $cartProduct->prix,
+            'quantite' => 1,
+            'stock' => $cartProduct->stock,
+        ]];
+
+        $this->withSession(['panier' => $cart])
+            ->get(route('produits.show', $product))
+            ->assertOk()
+            ->assertSee('Payer maintenant')
+            ->assertSee('name="quantite"', false);
+
+        $this->withSession(['panier' => $cart])
+            ->from(route('produits.show', $product))
+            ->post(route('panier.acheter-direct', $product), [
+                'quantite' => 2,
+                'prix' => 0.01,
+            ])
+            ->assertRedirect(route('commandes.create', ['source' => 'direct']))
+            ->assertSessionHas('panier', $cart);
+
+        $this->postJson(route('commandes.quote'), [
+            'destination_code' => 'MQ',
+            'delivery_mode' => 'normal',
+            'ville' => 'Fort-de-France',
+            'code_postal' => '97200',
+            'prix' => 0.01,
+        ])
+            ->assertOk()
+            ->assertJsonPath('items_subtotal', 48)
+            ->assertJsonPath('total', 53);
+
+        $this->post(route('commandes.store'), [
+            'first_name' => 'Sam',
+            'last_name' => 'Client',
+            'email' => 'sam@example.test',
+            'telephone' => '0696000000',
+            'adresse' => '1 rue du Centre',
+            'complement_adresse' => 'Bâtiment A',
+            'code_postal' => '97200',
+            'ville' => 'Fort-de-France',
+            'destination_code' => 'MQ',
+            'delivery_mode' => 'normal',
+            'prix' => 0.01,
+        ])->assertRedirect();
+
+        $commande = Commande::latest('id')->firstOrFail();
+        $this->assertNull($commande->user_id);
+        $this->assertSame('sam@example.test', $commande->customer_email);
+        $this->assertDatabaseMissing('users', ['email' => 'sam@example.test']);
+        $this->assertSame('53.00', $commande->total);
+        $this->assertSame('4.80', $commande->commission_plateforme);
+        $this->assertSame('43.20', $commande->montant_commercants);
+        $this->assertSame('en_attente', $commande->statut_paiement);
+        $this->assertSame(3, $product->fresh()->stock);
+        $this->assertDatabaseHas('adresse_livraisons', [
+            'commande_id' => $commande->id,
+            'complement_adresse' => 'Bâtiment A',
+        ]);
+        $this->assertEquals($cart, session('panier'));
+
+        $token = $commande->tracking_token;
+        $this->get(route('commandes.tracking', $token))
+            ->assertOk()
+            ->assertSee('sam@example.test')
+            ->assertSee('En attente');
+        $this->get(route('commandes.tracking', str_repeat('a', 64)))
+            ->assertNotFound();
+        $this->get(route('paiements.create', $commande))
+            ->assertOk()
+            ->assertSee('1 rue du Centre')
+            ->assertSee('sam@example.test');
+        $this->post(route('panier.ajouter', $product), ['quantite' => 2])
+            ->assertSessionHas('success', 'Produit ajouté au panier !');
+        $this->assertSame(2, session('panier')[$product->id]['quantite']);
+        $this->get(route('panier.index'))->assertOk();
+
+        $commande->update(['stripe_checkout_session_id' => 'cs_guest_checkout']);
+        $unpaidPayload = $this->stripeWebhookPayload([
+            'id' => 'cs_guest_checkout',
+            'payment_status' => 'unpaid',
+            'payment_intent' => 'pi_guest_checkout',
+            'metadata' => ['commande_id' => (string) $commande->id],
+            'client_reference_id' => (string) $commande->id,
+            'amount_total' => 5300,
+            'currency' => 'eur',
+        ], 'evt_guest_unpaid');
+        $this->call('POST', route('stripe.webhook'), [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_STRIPE_SIGNATURE' => $unpaidPayload['signature'],
+        ], $unpaidPayload['body'])->assertOk();
+        $this->assertSame('en_attente', $commande->fresh()->statut_paiement);
+
+        $paidPayload = $this->stripeWebhookPayload([
+            'id' => 'cs_guest_checkout',
+            'payment_status' => 'paid',
+            'payment_intent' => 'pi_guest_checkout',
+            'metadata' => ['commande_id' => (string) $commande->id],
+            'client_reference_id' => (string) $commande->id,
+            'amount_total' => 5300,
+            'currency' => 'eur',
+        ], 'evt_guest_paid');
+        $this->call('POST', route('stripe.webhook'), [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_STRIPE_SIGNATURE' => $paidPayload['signature'],
+        ], $paidPayload['body'])->assertOk();
+
+        $this->assertSame('paye', $commande->fresh()->statut_paiement);
+        $this->assertFalse($commande->fresh()->livraison_confirmee);
+        Mail::assertSent(GuestOrderConfirmation::class);
+        $this->assertSame('paye', $commande->paiementsBoutiques()->value('statut_paiement'));
+        $this->assertNull($commande->paiementsBoutiques()->value('stripe_transfer_id'));
+    }
+
+    public function test_guest_cannot_directly_buy_an_unavailable_product(): void
+    {
+        $product = $this->product(['stock' => 0]);
+        $cart = ['existing-item' => ['id' => 999, 'quantite' => 1]];
+
+        $this->withSession(['panier' => $cart])
+            ->from(route('produits.show', $product))
+            ->post(route('panier.acheter-direct', $product), ['quantite' => 1])
+            ->assertRedirect(route('produits.show', $product))
+            ->assertSessionHas('erreur', 'Ce produit n’est pas disponible.');
+
+        $this->assertSame($cart, session('panier'));
+        $this->assertSame(0, Commande::count());
     }
 
     public function test_normal_remains_available_when_express_is_incompatible_and_preparation_is_checked(): void
@@ -341,6 +487,36 @@ class DeliveryWorkflowTest extends TestCase
 
         $this->assertSame('tr_already_transferred', $result);
         $this->assertSame('tr_already_transferred', $payment->fresh()->stripe_transfer_id);
+    }
+
+    public function test_shop_transfer_is_blocked_until_delivery_is_confirmed(): void
+    {
+        [, , $boutique, , $commande] = $this->orderWithLine();
+        $commande->update([
+            'statut_paiement' => 'paye',
+            'stripe_payment_intent_id' => 'pi_paid_order',
+            'livraison_confirmee' => false,
+        ]);
+        $payment = PaiementBoutique::create([
+            'commande_id' => $commande->id,
+            'boutique_id' => $boutique->id,
+            'montant_brut' => 10,
+            'commission_plateforme' => 1,
+            'montant_net' => 9,
+            'statut_paiement' => 'paye',
+        ]);
+
+        try {
+            app(TransfertStripeService::class)->transferer($payment, 'pi_paid_order');
+            $this->fail('A shop transfer must wait for delivery confirmation.');
+        } catch (\RuntimeException $exception) {
+            $this->assertSame(
+                'La livraison doit être confirmée avant le transfert.',
+                $exception->getMessage()
+            );
+        }
+
+        $this->assertNull($payment->fresh()->stripe_transfer_id);
     }
 
     public function test_fedex_sandbox_quote_uses_official_api_response_and_ecb_conversion(): void
@@ -617,5 +793,34 @@ class DeliveryWorkflowTest extends TestCase
         ]);
 
         return [$merchant, $client, $boutique, $product, $commande, $line];
+    }
+
+    /**
+     * @param  array<string, mixed>  $session
+     * @return array{body: string, signature: string}
+     */
+    private function stripeWebhookPayload(array $session, string $eventId): array
+    {
+        $body = json_encode([
+            'id' => $eventId,
+            'object' => 'event',
+            'api_version' => '2025-03-31.basil',
+            'created' => now()->timestamp,
+            'data' => ['object' => $session],
+            'livemode' => false,
+            'pending_webhooks' => 1,
+            'type' => 'checkout.session.completed',
+        ], JSON_THROW_ON_ERROR);
+        $timestamp = (string) now()->timestamp;
+        $signature = hash_hmac(
+            'sha256',
+            $timestamp.'.'.$body,
+            (string) config('services.stripe.webhook_secret')
+        );
+
+        return [
+            'body' => $body,
+            'signature' => 't='.$timestamp.',v1='.$signature,
+        ];
     }
 }

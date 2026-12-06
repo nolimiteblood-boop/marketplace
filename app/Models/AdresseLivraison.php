@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class AdresseLivraison extends Model
@@ -15,6 +15,7 @@ class AdresseLivraison extends Model
         'nom_complet',
         'telephone',
         'adresse',
+        'complement_adresse',
         'code_postal',
         'ville',
         'pays',

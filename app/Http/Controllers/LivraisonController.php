@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Commande;
 use App\Services\TransfertStripeService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -35,6 +36,24 @@ class LivraisonController extends Controller
         return $this->confirmer($commande, 'admin', $transfertService);
     }
 
+    public function confirmerClientInvite(
+        Request $request,
+        string $token,
+        TransfertStripeService $transfertService
+    ): RedirectResponse {
+        $tokenHash = hash('sha256', $token);
+        $commande = Commande::query()
+            ->where('tracking_token_hash', $tokenHash)
+            ->firstOrFail();
+
+        abort_unless(
+            hash_equals((string) $commande->tracking_token_hash, $tokenHash),
+            404
+        );
+
+        return $this->confirmer($commande, 'client', $transfertService);
+    }
+
     private function confirmer(
         Commande $commande,
         string $acteur,
@@ -52,7 +71,7 @@ class LivraisonController extends Controller
                     );
                 }
 
-                if (!$commandeVerrouillee->livraison_confirmee) {
+                if (! $commandeVerrouillee->livraison_confirmee) {
                     $commandeVerrouillee->update([
                         'livraison_confirmee' => true,
                         'livraison_confirmee_par' => $acteur,
@@ -63,7 +82,7 @@ class LivraisonController extends Controller
 
             $commande->refresh();
 
-            if (!$commande->livraison_confirmee) {
+            if (! $commande->livraison_confirmee) {
                 throw new \RuntimeException(
                     'La livraison n’a pas pu être confirmée.'
                 );

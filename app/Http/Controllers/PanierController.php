@@ -22,9 +22,13 @@ class PanierController extends Controller
     }
 
     // Ajouter un produit au panier
-    public function ajouter(Produit $produit)
+    public function ajouter(Request $request, Produit $produit)
     {
-        if (!$produit->actif || $produit->stock < 1) {
+        $quantiteDemandee = $request->validate([
+            'quantite' => ['nullable', 'integer', 'min:1', 'max:99'],
+        ])['quantite'] ?? 1;
+
+        if (! $produit->actif || $produit->stock < 1) {
             return back()->with('erreur', 'Ce produit n’est pas disponible.');
         }
 
@@ -33,17 +37,17 @@ class PanierController extends Controller
         $id = $produit->id;
 
         if (isset($panier[$id])) {
-            if ($panier[$id]['quantite'] >= $produit->stock) {
+            if ($panier[$id]['quantite'] + $quantiteDemandee > $produit->stock) {
                 return back()->with('erreur', 'Stock insuffisant.');
             }
 
-            $panier[$id]['quantite']++;
+            $panier[$id]['quantite'] += $quantiteDemandee;
         } else {
             $panier[$id] = [
                 'id' => $produit->id,
                 'nom' => $produit->nom,
                 'prix' => (float) $produit->prix,
-                'quantite' => 1,
+                'quantite' => $quantiteDemandee,
                 'image' => $produit->image,
                 'stock' => $produit->stock,
             ];
@@ -55,57 +59,55 @@ class PanierController extends Controller
     }
 
     // Acheter directement un produit
-    public function acheterDirect(Produit $produit)
+    public function acheterDirect(Request $request, Produit $produit)
     {
-        if (!$produit->actif || $produit->stock < 1) {
+        $quantite = $request->validate([
+            'quantite' => ['required', 'integer', 'min:1', 'max:99'],
+        ])['quantite'];
+
+        $produit->refresh();
+
+        if (! $produit->actif || $quantite > $produit->stock) {
             return back()->with('erreur', 'Ce produit n’est pas disponible.');
         }
 
-        // Sauvegarder le panier habituel une seule fois.
-        if (!session()->get('achat_direct', false)) {
-            session()->put(
-                'panier_avant_achat_direct',
-                session()->get('panier', [])
-            );
-        }
-
-        // Préparer un panier contenant uniquement ce produit.
-        session()->put('achat_direct', true);
-
-        session()->put('panier', [
+        session()->put('checkout_source', 'direct');
+        session()->put('achat_direct_items', [
             $produit->id => [
                 'id' => $produit->id,
                 'nom' => $produit->nom,
                 'prix' => (float) $produit->prix,
-                'quantite' => 1,
+                'quantite' => $quantite,
                 'image' => $produit->image,
                 'stock' => $produit->stock,
             ],
         ]);
 
-        return redirect()->route('commandes.create');
+        session()->forget('delivery_quote');
+
+        return redirect()->route('commandes.create', ['source' => 'direct']);
     }
 
     // Modifier la quantité
     public function modifier(Request $request, $id)
     {
-        $request->validate([
-            'quantite' => 'required|integer|min:1',
+        $donnees = $request->validate([
+            'quantite' => ['required', 'integer', 'min:1', 'max:99'],
         ]);
 
         $panier = session()->get('panier', []);
 
-        if (!isset($panier[$id])) {
+        if (! isset($panier[$id])) {
             return back();
         }
 
         $produit = Produit::findOrFail($id);
 
-        if ($request->quantite > $produit->stock) {
+        if ($donnees['quantite'] > $produit->stock || ! $produit->actif) {
             return back()->with('erreur', 'Stock insuffisant.');
         }
 
-        $panier[$id]['quantite'] = $request->quantite;
+        $panier[$id]['quantite'] = $donnees['quantite'];
 
         session()->put('panier', $panier);
 
