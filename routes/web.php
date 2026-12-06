@@ -5,12 +5,14 @@ use App\Http\Controllers\Admin\BoutiqueController as AdminBoutiqueController;
 use App\Http\Controllers\Admin\CarouselController;
 use App\Http\Controllers\Admin\CategorieController;
 use App\Http\Controllers\Admin\CommandeController;
+use App\Http\Controllers\Admin\ContactController as AdminContactController;
 use App\Http\Controllers\Admin\DemandeController;
 use App\Http\Controllers\AvisController as AvisClientController;
 use App\Http\Controllers\CommandeController as ClientCommandeController;
 use App\Http\Controllers\Commercant\BoutiqueController as CommercantBoutiqueController;
 use App\Http\Controllers\Commercant\ProduitController;
 use App\Http\Controllers\Commercant\StripeConnectController;
+use App\Http\Controllers\ContactController;
 use App\Http\Controllers\ConversationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DemandeCommercantController;
@@ -26,7 +28,6 @@ use App\Models\Boutique;
 use App\Models\CarouselPromotion;
 use App\Models\Categorie;
 use App\Models\Produit;
-use App\Services\BestSellingProducts;
 use Illuminate\Support\Facades\Route;
 
 // ========================================
@@ -40,7 +41,14 @@ Route::post('/stripe/webhook', [StripeWebhookController::class, 'handle'])
 // PAGE D'ACCUEIL
 // ========================================
 
-Route::get('/', function (BestSellingProducts $bestSellingProducts) {
+Route::get('/contact', [ContactController::class, 'show'])
+    ->name('contact.show');
+
+Route::post('/contact', [ContactController::class, 'store'])
+    ->middleware('throttle:5,1')
+    ->name('contact.store');
+
+Route::get('/', function () {
 
     $recherche = request('recherche');
     $categorieId = request('categorie');
@@ -104,7 +112,6 @@ Route::get('/', function (BestSellingProducts $bestSellingProducts) {
         ->latest()
         ->get();
 
-    $produitsLesPlusVendus = $bestSellingProducts->get();
     $promotions = CarouselPromotion::query()
         ->where('active', true)
         ->orderBy('sort_order')
@@ -116,7 +123,6 @@ Route::get('/', function (BestSellingProducts $bestSellingProducts) {
 
     return view('welcome', compact(
         'produits',
-        'produitsLesPlusVendus',
         'promotions',
         'nombreFavoris',
         'recherche',
@@ -193,6 +199,7 @@ Route::middleware(['auth'])->group(function () {
         ->name('messages.store');
 
     Route::post('/boutique/{boutique}/messages', [ConversationController::class, 'start'])
+        ->middleware('throttle:5,1')
         ->name('boutiques.messages.store');
 
     // AVIS
@@ -345,6 +352,12 @@ Route::middleware(['auth'])->group(function () {
         ->prefix('admin')
         ->name('admin.')
         ->group(function () {
+
+            Route::get('/contact', [AdminContactController::class, 'index'])
+                ->name('contact.index');
+
+            Route::patch('/contact', [AdminContactController::class, 'update'])
+                ->name('contact.update');
 
             Route::get('/carrousel', [CarouselController::class, 'index'])
                 ->name('carousel.index');

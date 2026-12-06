@@ -55,6 +55,8 @@ class StoreLogoAndCartBadgeTest extends TestCase
 
         $boutique = Boutique::where('user_id', $merchant->id)->firstOrFail();
         $this->assertSame($demande->logo, $boutique->logo);
+        $this->assertSame('1 rue du Commerce', $boutique->address_line_1);
+        $this->assertSame('Fort-de-France', $boutique->address_city);
         $this->assertSame('commercant', $merchant->fresh()->role);
     }
 
@@ -196,6 +198,10 @@ class StoreLogoAndCartBadgeTest extends TestCase
     private function applicationClassification(): array
     {
         return [
+            'address_line_1' => '1 rue du Commerce',
+            'address_postal_code' => '97200',
+            'address_city' => 'Fort-de-France',
+            'address_country' => 'Martinique',
             'type_boutique' => 'artisan',
             'categorie_boutique' => 'Artisanat et créations',
             'specialites' => [

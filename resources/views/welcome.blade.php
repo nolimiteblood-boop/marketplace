@@ -204,180 +204,6 @@
             text-transform: uppercase;
         }
 
-        .carousel-section {
-            max-width: 1450px;
-            margin: auto;
-            padding: 38px 2%;
-        }
-
-        .carousel-header {
-            display: flex;
-            align-items: end;
-            justify-content: space-between;
-            gap: 20px;
-            margin-bottom: 20px;
-        }
-
-        .carousel-title {
-            color: #ffffff;
-            font-family: 'Playfair Display', serif;
-            font-size: clamp(26px, 3vw, 36px);
-            font-weight: 400;
-        }
-
-        .carousel-description {
-            color: #b7b7b7;
-            font-size: 13px;
-            line-height: 1.6;
-            margin-top: 8px;
-        }
-
-        .carousel-controls {
-            display: flex;
-            flex-shrink: 0;
-            gap: 9px;
-        }
-
-        .carousel-control {
-            width: 42px;
-            height: 42px;
-            border: 1px solid #bd984e;
-            border-radius: 50%;
-            background: #1c1c1c;
-            color: #bd984e;
-            cursor: pointer;
-            font-size: 20px;
-        }
-
-        .carousel-control:hover:not(:disabled) {
-            background: #bd984e;
-            color: #111111;
-        }
-
-        .carousel-control:focus-visible,
-        .carousel-track:focus-visible,
-        .carousel-product-link:focus-visible,
-        .promotion-link:focus-visible {
-            outline: 3px solid #d6b36a;
-            outline-offset: 3px;
-        }
-
-        .carousel-control:disabled {
-            cursor: default;
-            opacity: .4;
-        }
-
-        .carousel-track {
-            display: flex;
-            gap: 16px;
-            overflow-x: auto;
-            overscroll-behavior-inline: contain;
-            padding: 7px 3px 17px;
-            scroll-snap-type: x mandatory;
-            scrollbar-color: #bd984e #1c1c1c;
-            scrollbar-width: thin;
-        }
-
-        .best-seller-slide,
-        .promotion-slide {
-            flex: 0 0 min(78vw, 270px);
-            overflow: hidden;
-            border: 1px solid #333333;
-            border-radius: 8px;
-            background: #202020;
-            scroll-snap-align: start;
-        }
-
-        .carousel-product-link {
-            display: flex;
-            height: 100%;
-            flex-direction: column;
-            color: #ffffff;
-        }
-
-        .carousel-product-image,
-        .promotion-image {
-            display: block;
-            width: 100%;
-            aspect-ratio: 4 / 3;
-            object-fit: cover;
-            background: #252525;
-        }
-
-        .carousel-product-image-placeholder {
-            display: grid;
-            width: 100%;
-            aspect-ratio: 4 / 3;
-            place-items: center;
-            background: #252525;
-            color: #bd984e;
-            font-size: 42px;
-        }
-
-        .carousel-product-info {
-            display: grid;
-            gap: 8px;
-            padding: 16px;
-        }
-
-        .carousel-product-rank,
-        .carousel-product-sales {
-            color: #bd984e;
-            font-size: 11px;
-            letter-spacing: 1px;
-            text-transform: uppercase;
-        }
-
-        .carousel-product-name {
-            color: #ffffff;
-            font-family: 'Playfair Display', serif;
-            font-size: 19px;
-            font-weight: 500;
-        }
-
-        .carousel-product-shop {
-            color: #aaaaaa;
-            font-size: 12px;
-        }
-
-        .carousel-product-price {
-            color: #bd984e;
-            font-size: 17px;
-            font-weight: 700;
-        }
-
-        .promotion-slide {
-            flex-basis: min(85vw, 520px);
-        }
-
-        .promotion-link {
-            display: block;
-            height: 100%;
-            color: #ffffff;
-        }
-
-        .promotion-image {
-            aspect-ratio: 16 / 8;
-        }
-
-        .promotion-copy {
-            display: block;
-            padding: 16px 18px;
-            color: #ffffff;
-            font-size: 14px;
-            line-height: 1.6;
-        }
-
-        .carousel-empty {
-            padding: 18px;
-            border: 1px solid #333333;
-            border-radius: 8px;
-            background: #1c1c1c;
-            color: #b7b7b7;
-            font-size: 13px;
-            line-height: 1.7;
-        }
-
         /* BOUTIQUES */
 
         .shops-section {
@@ -850,6 +676,13 @@
             line-height: 1.8;
         }
 
+        .footer-contact {
+            display: inline-block;
+            margin-top: 16px;
+            color: #bd984e;
+            font-size: 12px;
+        }
+
         .footer-bottom {
             border-top: 1px solid #ffffff20;
             margin-top: 30px;
@@ -939,12 +772,6 @@
             .shops-section { padding: 35px 0 10px; }
             .shops-title { font-size: 25px; }
             .shop-pill { padding: 12px 17px; }
-            .carousel-section { padding: 32px 0; }
-            .carousel-header { align-items: flex-start; }
-            .carousel-control { width: 38px; height: 38px; }
-            .best-seller-slide { flex-basis: min(76vw, 270px); }
-            .promotion-slide { flex-basis: min(86vw, 480px); }
-
             .section-top {
                 align-items: flex-start;
                 flex-direction: column;
@@ -1306,28 +1133,35 @@
 
         .home-reassurance {
             display: grid;
-            max-width: 1450px;
-            margin: 0 auto;
-            padding: 24px 4%;
+            width: min(1450px, 92%);
+            margin: 28px auto;
+            padding: 20px 2%;
             grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: 15px;
-            border-bottom: 1px solid #333333;
+            gap: 0;
+            border: 1px solid #292929;
+            border-radius: 24px;
+            background: linear-gradient(110deg, #171717, #111111 55%, #171717);
         }
 
         .home-reassurance-item {
             display: flex;
             min-width: 0;
+            min-height: 72px;
             align-items: center;
-            justify-content: center;
-            gap: 10px;
+            justify-content: flex-start;
+            padding: 0 22px;
+            gap: 16px;
+            border-right: 1px solid rgba(189, 152, 78, .45);
             color: #eeeeee;
-            font-size: 12px;
-            text-align: center;
+            font-size: 15px;
+            line-height: 1.4;
         }
 
+        .home-reassurance-item:last-child { border-right: 0; }
+
         .home-reassurance-item svg {
-            width: 22px;
-            height: 22px;
+            width: 54px;
+            height: 54px;
             flex-shrink: 0;
             color: #bd984e;
         }
@@ -1415,13 +1249,28 @@
             .home-reassurance {
                 padding: 20px 15px;
                 grid-template-columns: repeat(2, minmax(0, 1fr));
-                gap: 18px 10px;
+                gap: 0;
             }
 
             .home-reassurance-item {
-                justify-content: flex-start;
-                font-size: 11px;
+                min-height: 76px;
+                padding: 10px 12px;
+                border-right: 0;
+                font-size: 12px;
                 text-align: left;
+            }
+
+            .home-reassurance-item:nth-child(odd) {
+                border-right: 1px solid rgba(189, 152, 78, .45);
+            }
+
+            .home-reassurance-item:nth-child(-n+2) {
+                border-bottom: 1px solid rgba(189, 152, 78, .25);
+            }
+
+            .home-reassurance-item svg {
+                width: 42px;
+                height: 42px;
             }
         }
 
@@ -1515,6 +1364,7 @@
                 <a href="#promotions">Promotions</a>
             @endif
             <a href="#informations">Informations</a>
+            <a href="{{ route('contact.show') }}">Contact</a>
         </nav>
     </header>
 
@@ -1601,42 +1451,41 @@
         @endif
     </section>
 
-    <section class="home-reassurance" aria-label="Explorer LeGrandMarché">
-        <a
-            class="home-reassurance-item"
-            href="{{ $promotions->isNotEmpty() ? '#promotions' : '#categories' }}"
-        >
-            <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M6 4v6m12-6v6M5 12h14v8H5z"/>
+    <section class="home-reassurance" aria-label="Nos services">
+        <div class="home-reassurance-item">
+            <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 64 64">
+                <path d="M32 5 53 13v16c0 13-8 23-21 30C19 52 11 42 11 29V13z"/>
+                <path d="m22 31 7 7 14-16"/>
             </svg>
-            <span>{{ $promotions->isNotEmpty() ? 'Offres à découvrir' : 'Sélection à explorer' }}</span>
-        </a>
-        <a class="home-reassurance-item" href="#boutiques">
-            <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18l-2-6H5l-2 6zm2 0v10h14V10M9 20v-6h6v6"/>
+            <span>Paiement sécurisé avec Stripe</span>
+        </div>
+        <div class="home-reassurance-item">
+            <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 64 64">
+                <path d="M4 20h22M8 28h16M3 36h18"/>
+                <path d="M24 18h23l12 12v18H24z"/>
+                <path d="M47 19v12h12M24 39h35"/>
+                <circle cx="34" cy="49" r="5"/>
+                <circle cx="51" cy="49" r="5"/>
             </svg>
-            <span>Boutiques à parcourir</span>
-        </a>
-        <a
-            class="home-reassurance-item"
-            href="{{ auth()->check() ? route('favoris.index') : route('login') }}"
-        >
-            <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round"
-                      d="M20.8 8.6c0 5.2-8.8 10.1-8.8 10.1S3.2 13.8 3.2 8.6A4.6 4.6 0 0112 6.1a4.6 4.6 0 018.8 2.5z"/>
+            <span>Suivi de la livraison</span>
+        </div>
+        <div class="home-reassurance-item">
+            <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 64 64">
+                <circle cx="32" cy="32" r="26"/>
+                <path d="M6 32h52M32 6c8 7 12 16 12 26S40 51 32 58M32 6c-8 7-12 16-12 26s4 19 12 26M11 19h42M11 45h42"/>
             </svg>
-            <span>Favoris à retrouver</span>
-        </a>
-        <a
-            class="home-reassurance-item"
-            href="{{ auth()->check() ? route('panier.index') : route('login') }}"
-        >
-            <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M3 4h2l2.2 11.1a2 2 0 002 1.6h8.4a2 2 0 002-1.6L22 8H6"/>
-                <circle cx="10" cy="20" r="1"/>
-                <circle cx="18" cy="20" r="1"/>
+            <span>Zones desservies au panier</span>
+        </div>
+        <a class="home-reassurance-item" href="{{ route('contact.show') }}">
+            <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 64 64">
+                <path d="M10 34v-4a22 22 0 0 1 44 0v4"/>
+                <rect x="7" y="31" width="11" height="19" rx="5"/>
+                <rect x="46" y="31" width="11" height="19" rx="5"/>
+                <path d="M52 49c-2 7-8 10-17 10h-3"/>
+                <circle cx="29" cy="59" r="3"/>
+                <path d="M52 46h-5"/>
             </svg>
-            <span>Panier à retrouver</span>
+            <span>Contactez notre équipe</span>
         </a>
     </section>
 
@@ -1721,67 +1570,6 @@
             Plusieurs boutiques, une seule destination.
             Découvrez les produits de nos commerçants partenaires.
         </p>
-    </section>
-
-    <section class="carousel-section" aria-labelledby="best-sellers-title">
-        <div class="carousel-header">
-            <div>
-                <div class="section-label">Classement automatique</div>
-                @if($produitsLesPlusVendus->isNotEmpty())
-                    <h2 class="carousel-title" id="best-sellers-title">Meilleures ventes</h2>
-                    <p class="carousel-description">
-                        Produits classés par quantités vendues dans les commandes payées.
-                    </p>
-                @else
-                    <h2 class="carousel-title" id="best-sellers-title">Produits populaires</h2>
-                    <p class="carousel-description">
-                        Aucune vente payée n’est enregistrée à ce jour : un classement réel n’est pas encore disponible.
-                    </p>
-                @endif
-            </div>
-            @if($produitsLesPlusVendus->count() > 1)
-                <div class="carousel-controls">
-                    <button class="carousel-control" type="button" data-carousel-prev
-                            aria-label="Afficher les meilleures ventes précédentes" aria-controls="best-sellers-track">‹</button>
-                    <button class="carousel-control" type="button" data-carousel-next
-                            aria-label="Afficher les meilleures ventes suivantes" aria-controls="best-sellers-track">›</button>
-                </div>
-            @endif
-        </div>
-        @if($produitsLesPlusVendus->isNotEmpty())
-            <div data-carousel role="region" aria-roledescription="carrousel" aria-label="Meilleures ventes">
-                <div class="carousel-track" id="best-sellers-track" data-carousel-track tabindex="0"
-                     aria-label="Produits les plus vendus" role="list">
-                    @foreach($produitsLesPlusVendus as $produit)
-                        <article class="best-seller-slide" role="listitem">
-                            <a class="carousel-product-link" href="{{ route('produits.show', $produit) }}">
-                                @if($produit->image_carrousel || $produit->image)
-                                    <img class="carousel-product-image"
-                                         src="{{ asset('storage/' . ($produit->image_carrousel ?: $produit->image)) }}"
-                                         alt="{{ $produit->nom }}">
-                                @else
-                                    <span class="carousel-product-image-placeholder" aria-hidden="true">◇</span>
-                                @endif
-                                <span class="carousel-product-info">
-                                    <span class="carousel-product-rank">N° {{ $loop->iteration }}</span>
-                                    <span class="carousel-product-name">{{ $produit->nom }}</span>
-                                    <span class="carousel-product-sales">
-                                        {{ $produit->quantite_vendue }}
-                                        {{ (int) $produit->quantite_vendue === 1 ? 'vente' : 'ventes' }}
-                                    </span>
-                                    <span class="carousel-product-shop">{{ $produit->boutique?->nom ?? 'Boutique partenaire' }}</span>
-                                    <span class="carousel-product-price">{{ number_format((float) $produit->prix, 2, ',', ' ') }} €</span>
-                                </span>
-                            </a>
-                        </article>
-                    @endforeach
-                </div>
-            </div>
-        @else
-            <p class="carousel-empty">
-                Les meilleures ventes apparaîtront automatiquement dès que des commandes payées seront enregistrées.
-            </p>
-        @endif
     </section>
 
     <!-- PRODUITS -->
@@ -1988,6 +1776,8 @@
             Découvrez, explorez et commandez auprès de nos boutiques partenaires.
         </p>
 
+        <a href="{{ route('contact.show') }}" class="footer-contact">Nous contacter</a>
+
         <div class="footer-bottom">
             © {{ date('Y') }} LeGrandMarché — Tous droits réservés.
         </div>
@@ -2030,38 +1820,6 @@
             });
         });
 
-        document.querySelectorAll('[data-carousel]').forEach((carousel) => {
-            const track = carousel.querySelector('[data-carousel-track]');
-            const previous = carousel.parentElement.querySelector('[data-carousel-prev]');
-            const next = carousel.parentElement.querySelector('[data-carousel-next]');
-
-            if (!track || !previous || !next) {
-                return;
-            }
-
-            const updateControls = () => {
-                previous.disabled = track.scrollLeft <= 1;
-                next.disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 1;
-            };
-            const scroll = (direction) => {
-                track.scrollBy({
-                    left: direction * track.clientWidth * 0.85,
-                    behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-                });
-            };
-
-            previous.addEventListener('click', () => scroll(-1));
-            next.addEventListener('click', () => scroll(1));
-            track.addEventListener('scroll', updateControls, { passive: true });
-            track.addEventListener('keydown', (event) => {
-                if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-                    event.preventDefault();
-                    scroll(event.key === 'ArrowLeft' ? -1 : 1);
-                }
-            });
-            window.addEventListener('resize', updateControls);
-            updateControls();
-        });
     </script>
 </body>
 </html>

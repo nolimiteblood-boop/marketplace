@@ -40,6 +40,17 @@
                             <p class="mt-3 text-sm" style="color:#ccc;">
                                 Spécialités : {{ $boutique->specialites->pluck('nom')->join(', ') ?: 'Aucune' }}
                             </p>
+                            <p class="mt-2 text-sm" style="color:#aaa;">
+                                Adresse privée :
+                                @if($boutique->address_line_1)
+                                    {{ $boutique->address_line_1 }}
+                                    @if($boutique->address_line_2), {{ $boutique->address_line_2 }}@endif,
+                                    {{ $boutique->address_postal_code }} {{ $boutique->address_city }},
+                                    {{ $boutique->address_country }}
+                                @else
+                                    Non renseignée
+                                @endif
+                            </p>
                             <p class="mt-2 text-xs" style="color:#888;">{{ $boutique->produits_count }} produit(s) · {{ $boutique->statut }}</p>
                         </article>
                     @empty

@@ -157,6 +157,50 @@
                             >
                         </div>
 
+                        <fieldset class="mb-6 rounded-xl border border-gray-700 p-4">
+                            <legend class="px-2 font-semibold" style="color:#bd984e;">Adresse de la boutique *</legend>
+                            <p class="mb-4 text-sm text-gray-400">
+                                Cette adresse est demandée pour la gestion de ta boutique. Elle ne sera pas publiée sans ton accord.
+                            </p>
+                            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                <div class="sm:col-span-2">
+                                    <label for="address_line_1" class="mb-2 block font-semibold">Adresse *</label>
+                                    <input id="address_line_1" name="address_line_1" value="{{ old('address_line_1') }}"
+                                           maxlength="255" required
+                                           class="w-full rounded-xl border-gray-300 focus:border-amber-700 focus:ring-amber-700">
+                                    @error('address_line_1')<p class="mt-1 text-sm text-red-400">{{ $message }}</p>@enderror
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <label for="address_line_2" class="mb-2 block font-semibold">Complément d’adresse</label>
+                                    <input id="address_line_2" name="address_line_2" value="{{ old('address_line_2') }}"
+                                           maxlength="255"
+                                           class="w-full rounded-xl border-gray-300 focus:border-amber-700 focus:ring-amber-700">
+                                    @error('address_line_2')<p class="mt-1 text-sm text-red-400">{{ $message }}</p>@enderror
+                                </div>
+                                <div>
+                                    <label for="address_postal_code" class="mb-2 block font-semibold">Code postal *</label>
+                                    <input id="address_postal_code" name="address_postal_code" value="{{ old('address_postal_code') }}"
+                                           maxlength="20" required
+                                           class="w-full rounded-xl border-gray-300 focus:border-amber-700 focus:ring-amber-700">
+                                    @error('address_postal_code')<p class="mt-1 text-sm text-red-400">{{ $message }}</p>@enderror
+                                </div>
+                                <div>
+                                    <label for="address_city" class="mb-2 block font-semibold">Ville *</label>
+                                    <input id="address_city" name="address_city" value="{{ old('address_city') }}"
+                                           maxlength="120" required
+                                           class="w-full rounded-xl border-gray-300 focus:border-amber-700 focus:ring-amber-700">
+                                    @error('address_city')<p class="mt-1 text-sm text-red-400">{{ $message }}</p>@enderror
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <label for="address_country" class="mb-2 block font-semibold">Pays ou territoire *</label>
+                                    <input id="address_country" name="address_country" value="{{ old('address_country') }}"
+                                           maxlength="120" required
+                                           class="w-full rounded-xl border-gray-300 focus:border-amber-700 focus:ring-amber-700">
+                                    @error('address_country')<p class="mt-1 text-sm text-red-400">{{ $message }}</p>@enderror
+                                </div>
+                            </div>
+                        </fieldset>
+
                         @include('commercant._classification-boutique', [
                             'selectedSpecialites' => [],
                             'typeBoutique' => '',

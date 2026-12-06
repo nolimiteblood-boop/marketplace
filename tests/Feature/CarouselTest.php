@@ -26,48 +26,41 @@ class CarouselTest extends TestCase
         $this->withoutVite();
     }
 
-    public function test_homepage_ranks_active_products_by_paid_units_only(): void
+    public function test_homepage_keeps_promotional_hero_and_omits_best_sellers_carousel_with_paid_sales(): void
     {
         $customer = User::factory()->create();
         $boutique = $this->createBoutique();
         $mostSold = $this->createProduct($boutique, ['nom' => 'Produit vendu cinq fois']);
-        $secondMostSold = $this->createProduct($boutique, ['nom' => 'Produit vendu quatre fois']);
-        $unpaid = $this->createProduct($boutique, ['nom' => 'Produit impayé']);
-        $cancelled = $this->createProduct($boutique, ['nom' => 'Produit annulé']);
-        $refunded = $this->createProduct($boutique, ['nom' => 'Produit remboursé']);
-        $inactive = $this->createProduct($boutique, ['nom' => 'Produit inactif', 'actif' => false]);
-
-        $this->recordSale($customer, $mostSold, $boutique, 'paye', 2);
-        $this->recordSale($customer, $mostSold, $boutique, 'paye', 3);
-        $this->recordSale($customer, $secondMostSold, $boutique, 'paye', 4);
-        $this->recordSale($customer, $unpaid, $boutique, 'en_attente', 100);
-        $this->recordSale($customer, $cancelled, $boutique, 'paye', 200, 'annulee');
-        $this->recordSale($customer, $refunded, $boutique, 'rembourse', 150);
-        $this->recordSale($customer, $inactive, $boutique, 'paye', 300);
+        $this->recordSale($customer, $mostSold, $boutique, 'paye', 5);
+        CarouselPromotion::query()->create([
+            'text' => 'Promotion conservée',
+            'image_path' => 'carrousel/promotions/promo.jpg',
+            'destination_url' => 'https://example.test/promo',
+            'sort_order' => 1,
+            'active' => true,
+        ]);
+        CarouselPromotion::query()->create([
+            'text' => 'Deuxième promotion conservée',
+            'image_path' => 'carrousel/promotions/promo-2.jpg',
+            'destination_url' => 'https://example.test/promo-2',
+            'sort_order' => 2,
+            'active' => true,
+        ]);
 
         $response = $this->get(route('accueil'));
 
         $response->assertOk()
-            ->assertSee('Meilleures ventes')
-            ->assertSee('aria-label="Meilleures ventes"', false)
-            ->assertSeeInOrder([
-                'href="'.route('produits.show', $mostSold).'"',
-                'href="'.route('produits.show', $secondMostSold).'"',
-            ], false);
-
-        $bestSellersSection = Str::before(
-            Str::after($response->getContent(), '<section class="carousel-section" aria-labelledby="best-sellers-title">'),
-            '<!-- PRODUITS -->'
-        );
-        $this->assertMatchesRegularExpression('/class="carousel-product-sales">\s*5\s*ventes/s', $bestSellersSection);
-        $this->assertMatchesRegularExpression('/class="carousel-product-sales">\s*4\s*ventes/s', $bestSellersSection);
-        $this->assertStringNotContainsString(route('produits.show', $unpaid), $bestSellersSection);
-        $this->assertStringNotContainsString(route('produits.show', $cancelled), $bestSellersSection);
-        $this->assertStringNotContainsString(route('produits.show', $refunded), $bestSellersSection);
-        $this->assertStringNotContainsString(route('produits.show', $inactive), $bestSellersSection);
+            ->assertSee('id="promotions-carousel"', false)
+            ->assertSee('Promotion conservée')
+            ->assertSee('aria-label="Afficher la promotion précédente"', false)
+            ->assertSee('aria-label="Afficher la promotion suivante"', false)
+            ->assertSee('aria-label="Afficher la diapositive 1"', false)
+            ->assertDontSee('aria-label="Meilleures ventes"', false)
+            ->assertDontSee('best-sellers-track')
+            ->assertDontSee('Meilleures ventes');
     }
 
-    public function test_homepage_explains_that_no_sales_ranking_exists_without_paid_orders(): void
+    public function test_homepage_without_promotions_keeps_services_and_has_no_ranking(): void
     {
         $boutique = $this->createBoutique();
         $this->createProduct($boutique, ['nom' => 'Produit sans vente']);
@@ -75,11 +68,15 @@ class CarouselTest extends TestCase
         $response = $this->get(route('accueil'));
 
         $response->assertOk()
-            ->assertSee('Produits populaires')
-            ->assertSee('Aucune vente payée n’est enregistrée à ce jour')
             ->assertSee('class="promo-fallback"', false)
+            ->assertSee('class="home-reassurance"', false)
+            ->assertSee('Paiement sécurisé avec Stripe')
+            ->assertSee('Suivi de la livraison')
+            ->assertSee('Zones desservies au panier')
+            ->assertSee('Contactez notre équipe')
             ->assertSee('id="boutiques"', false)
             ->assertSee('id="informations"', false)
+            ->assertSee('href="'.route('contact.show').'"', false)
             ->assertDontSee('href="#promotions"', false)
             ->assertDontSee('class="carousel-product-link"', false);
     }
@@ -120,7 +117,8 @@ class CarouselTest extends TestCase
             ->assertSee('href="https://example.test/premiere"', false)
             ->assertSee('href="https://example.test/deuxieme"', false)
             ->assertSee(asset('storage/carrousel/promotions/premiere.jpg'), false)
-            ->assertSee('class="carousel-section" aria-labelledby="best-sellers-title"', false)
+            ->assertSee('class="home-reassurance"', false)
+            ->assertDontSee('class="carousel-section"', false)
             ->assertDontSee('Offre désactivée')
             ->assertDontSee('<article class="promotion-slide"', false);
     }
@@ -175,8 +173,10 @@ class CarouselTest extends TestCase
 
         $override = CarouselProductImage::query()->where('produit_id', $produit->id)->firstOrFail();
         Storage::disk('public')->assertExists($override->image_path);
-        $section = $this->bestSellersSection($this->get(route('accueil'))->assertOk()->getContent());
-        $this->assertStringContainsString(asset('storage/'.$override->image_path), $section);
+        $this->actingAs($admin)
+            ->get(route('admin.carousel.index'))
+            ->assertOk()
+            ->assertSee(asset('storage/'.$override->image_path), false);
 
         $this->actingAs($admin)
             ->delete(route('admin.carousel.products.image.destroy', $produit))
@@ -184,8 +184,10 @@ class CarouselTest extends TestCase
 
         Storage::disk('public')->assertMissing($override->image_path);
         $this->assertDatabaseMissing('carousel_product_images', ['produit_id' => $produit->id]);
-        $section = $this->bestSellersSection($this->get(route('accueil'))->assertOk()->getContent());
-        $this->assertStringContainsString(asset('storage/produits/image-originale.jpg'), $section);
+        $this->actingAs($admin)
+            ->get(route('admin.carousel.index'))
+            ->assertOk()
+            ->assertSee(asset('storage/produits/image-originale.jpg'), false);
     }
 
     public function test_admin_can_create_reorder_deactivate_and_delete_promotions(): void
@@ -291,14 +293,6 @@ class CarouselTest extends TestCase
                 'image' => $this->fakePng('promotion.png'),
             ])
             ->assertRedirect();
-    }
-
-    private function bestSellersSection(string $content): string
-    {
-        return Str::before(
-            Str::after($content, '<section class="carousel-section" aria-labelledby="best-sellers-title">'),
-            '<!-- PRODUITS -->'
-        );
     }
 
     private function fakePng(string $name): UploadedFile

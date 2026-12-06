@@ -2,15 +2,11 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use App\Models\Produit;
-use App\Models\LigneCommande;
-use App\Models\User;
-use App\Models\PaiementBoutique;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Boutique extends Model
 {
@@ -24,6 +20,14 @@ class Boutique extends Model
         'logo',
         'email',
         'telephone',
+        'address_line_1',
+        'address_line_2',
+        'address_postal_code',
+        'address_city',
+        'address_country',
+        'address_public',
+        'contact_title',
+        'contact_instructions',
         'statut',
         'type_boutique',
         'categorie_boutique',
@@ -36,6 +40,7 @@ class Boutique extends Model
     protected $casts = [
         'stripe_charges_enabled' => 'boolean',
         'stripe_payouts_enabled' => 'boolean',
+        'address_public' => 'boolean',
     ];
 
     public function produits(): HasMany

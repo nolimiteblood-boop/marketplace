@@ -123,6 +123,13 @@
             max-width: 650px;
         }
 
+        .shop-address {
+            margin-top: 16px;
+            color: #ddd;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
         .products-section {
             padding: 75px 0;
         }
@@ -436,23 +443,39 @@
                 </div>
             @endif
 
+            @if($boutique->address_public)
+                <address class="shop-address">
+                    {{ $boutique->address_line_1 }}
+                    @if($boutique->address_line_2), {{ $boutique->address_line_2 }}@endif
+                    <br>
+                    {{ $boutique->address_postal_code }} {{ $boutique->address_city }},
+                    {{ $boutique->address_country }}
+                </address>
+            @endif
+
         </div>
 
     </section>
 
     <section style="margin-top:24px;padding:25px;background:#1c1c1c;border:1px solid #333;">
         <h2 style="font-family:'Playfair Display',serif;font-size:24px;margin-bottom:12px;">
-            Contacter la boutique
+            {{ $boutique->contact_title ?: 'Contacter la boutique' }}
         </h2>
+        @if($boutique->contact_instructions)
+            <p style="margin-bottom:14px;color:#aaa;">{{ $boutique->contact_instructions }}</p>
+        @endif
         @auth
             @if((int) $boutique->user_id !== (int) auth()->id())
                 <form action="{{ route('boutiques.messages.store', $boutique) }}" method="POST">
                     @csrf
                     <label for="message-boutique" style="display:block;color:#bbb;margin-bottom:8px;">
-                        Pose une question à {{ $boutique->nom }}
+                        Ton message
                     </label>
                     <textarea id="message-boutique" name="body" required maxlength="5000"
-                              style="width:100%;min-height:100px;padding:12px;background:#151515;color:white;border:1px solid #444;"></textarea>
+                              style="width:100%;min-height:100px;padding:12px;background:#151515;color:white;border:1px solid #444;">{{ old('body') }}</textarea>
+                    @error('body')
+                        <p role="alert" style="margin-top:6px;color:#ffaaaa;">{{ $message }}</p>
+                    @enderror
                     <button type="submit"
                             style="margin-top:12px;padding:12px 18px;background:#bd984e;color:#111;border:0;font-weight:700;cursor:pointer;">
                         Envoyer un message
