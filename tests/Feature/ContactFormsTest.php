@@ -29,15 +29,17 @@ class ContactFormsTest extends TestCase
         $this->seed(CategorieSeeder::class);
     }
 
-    public function test_only_admin_can_configure_the_public_site_contact_form(): void
+    public function test_only_admin_can_manage_the_public_contact_page(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
         $customer = User::factory()->create(['role' => 'client']);
+        $merchant = User::factory()->create(['role' => 'commercant']);
 
         $this->actingAs($admin)
             ->get(route('admin.contact.index'))
             ->assertOk()
-            ->assertSee('Configuration du formulaire public');
+            ->assertSee('Informations affichées publiquement')
+            ->assertSee('Messages reçus');
 
         $this->actingAs($customer)
             ->get(route('admin.contact.index'))
@@ -48,32 +50,74 @@ class ContactFormsTest extends TestCase
                 'title' => 'Contact non autorisé',
                 'instructions' => 'Texte non autorisé',
                 'recipient_email' => 'intrus@example.test',
+                'company_name' => 'Intrus',
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($merchant)
+            ->get(route('admin.contact.index'))
+            ->assertForbidden();
+
+        $this->actingAs($merchant)
+            ->patch(route('admin.contact.update'), [
+                'title' => 'Contact commerçant',
+                'instructions' => 'Texte commerçant',
+                'recipient_email' => 'commercant@example.test',
+                'company_name' => 'Commerçant',
             ])
             ->assertForbidden();
 
         $this->assertDatabaseMissing('site_contact_settings', [
             'title' => 'Contact non autorisé',
         ]);
+        $this->assertDatabaseMissing('site_contact_settings', [
+            'title' => 'Contact commerçant',
+        ]);
 
         $this->actingAs($admin)
             ->patch(route('admin.contact.update'), [
+                'company_name' => 'LeGrandMarché Martinique',
                 'title' => 'Écrivez à notre équipe',
                 'instructions' => 'Nous vous répondrons rapidement.',
                 'recipient_email' => 'admin@example.test',
+                'phone' => '+596 596 00 00 00',
+                'postal_address' => '1 rue du Marché, 97200 Fort-de-France',
+                'availability_hours' => 'Du lundi au vendredi, 9 h–17 h',
+                'social_links' => [
+                    ['label' => 'Instagram', 'url' => 'https://instagram.com/legrandmarche'],
+                ],
+                'show_email' => '1',
+                'show_address' => '1',
+                'show_hours' => '1',
+                'show_social_links' => '1',
             ])
             ->assertRedirect()
             ->assertSessionHasNoErrors();
 
         $this->assertDatabaseHas('site_contact_settings', [
             'id' => 1,
+            'company_name' => 'LeGrandMarché Martinique',
             'title' => 'Écrivez à notre équipe',
             'recipient_email' => 'admin@example.test',
+            'show_phone' => false,
         ]);
+
+        $settings = SiteContactSetting::current();
+        $this->assertSame([
+            ['label' => 'Instagram', 'url' => 'https://instagram.com/legrandmarche'],
+        ], $settings->social_links);
 
         $this->get(route('contact.show'))
             ->assertOk()
+            ->assertSee('LeGrandMarché Martinique')
             ->assertSee('Écrivez à notre équipe')
-            ->assertSee('Nous vous répondrons rapidement.');
+            ->assertSee('Nous vous répondrons rapidement.')
+            ->assertSee('admin@example.test')
+            ->assertSee('1 rue du Marché, 97200 Fort-de-France')
+            ->assertSee('Du lundi au vendredi, 9 h–17 h')
+            ->assertSee('href="https://instagram.com/legrandmarche"', false)
+            ->assertDontSee('+596 596 00 00 00')
+            ->assertSee('href="'.route('contact.show').'"', false);
     }
 
     public function test_guest_contact_submission_is_persisted_notifies_admin_and_emails_configured_recipient(): void
@@ -85,11 +129,17 @@ class ContactFormsTest extends TestCase
         Mail::fake();
         Notification::fake();
 
+        $this->get(route('contact.show'))
+            ->assertOk()
+            ->assertSee('Nom et prénom')
+            ->assertSee('Contact');
+
         $this->post(route('contact.store'), [
             'name' => 'Visiteur Exemple',
             'email' => 'visiteur@example.test',
             'subject' => 'Question sur une commande',
             'message' => '<script>alert("xss")</script>Bonjour',
+            'website' => '',
         ])
             ->assertRedirect(route('contact.show'))
             ->assertSessionHas('success', 'Votre message a bien été transmis à l’administration.');
@@ -133,6 +183,40 @@ class ContactFormsTest extends TestCase
             ->assertSessionHasErrors('email');
 
         $this->assertDatabaseCount('contact_submissions', 0);
+    }
+
+    public function test_public_site_contact_rejects_honeypot_submissions_without_storing_them(): void
+    {
+        $this->from(route('contact.show'))
+            ->post(route('contact.store'), [
+                'name' => 'Robot',
+                'email' => 'robot@example.test',
+                'subject' => 'Spam',
+                'message' => 'Message automatique',
+                'website' => 'https://spam.example.test',
+            ])
+            ->assertSessionHasErrors('website');
+
+        $this->assertDatabaseCount('contact_submissions', 0);
+    }
+
+    public function test_admin_contact_page_rejects_non_http_social_links(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($admin)
+            ->from(route('admin.contact.index'))
+            ->patch(route('admin.contact.update'), [
+                'company_name' => 'LeGrandMarché',
+                'title' => 'Contactez-nous',
+                'instructions' => 'Nous sommes à votre écoute.',
+                'social_links' => [
+                    ['label' => 'Lien dangereux', 'url' => 'javascript:alert(1)'],
+                ],
+            ])
+            ->assertSessionHasErrors('social_links.0.url');
+
+        $this->assertDatabaseCount('site_contact_settings', 0);
     }
 
     public function test_public_site_contact_limits_submission_rate(): void

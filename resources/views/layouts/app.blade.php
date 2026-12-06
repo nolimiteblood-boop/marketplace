@@ -503,6 +503,10 @@
                     Votre marketplace, vos commerces, vos envies.
                 </p>
 
+                <a href="{{ route('contact.show') }}" class="inline-block mt-4 text-sm font-semibold">
+                    Contact
+                </a>
+
                 <p class="copyright">
                     © {{ date('Y') }} LeGrandMarché. Tous droits réservés.
                 </p>

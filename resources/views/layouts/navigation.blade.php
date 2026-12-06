@@ -497,6 +497,10 @@
                     Accueil
                 </a>
 
+                <a href="{{ route('contact.show') }}" class="ma-nav-link">
+                    Contact
+                </a>
+
                 @auth
 
                     <a href="{{ route('dashboard') }}" class="ma-nav-link">
@@ -555,7 +559,7 @@
                             Carrousel
                         </a>
                         <a href="{{ route('admin.contact.index') }}" class="ma-nav-link">
-                            Contact du site
+                            Gestion de la page Contact
                         </a>
                         <a href="{{ route('admin.livraisons.index') }}" class="ma-nav-link">
                             Livraisons
@@ -635,6 +639,10 @@
             Accueil
         </a>
 
+        <a @click="open = false" href="{{ route('contact.show') }}">
+            Contact
+        </a>
+
         <form action="{{ route('accueil') }}" method="GET" class="ma-nav-search ma-mobile-search">
             <input
                 type="search"
@@ -693,7 +701,7 @@
                     Carrousel
                 </a>
                 <a @click="open = false" href="{{ route('admin.contact.index') }}">
-                    Contact du site
+                    Gestion de la page Contact
                 </a>
                 <a @click="open = false" href="{{ route('admin.livraisons.index') }}">
                     Collectes et colis
