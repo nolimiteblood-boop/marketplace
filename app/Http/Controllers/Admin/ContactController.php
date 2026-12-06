@@ -25,13 +25,34 @@ class ContactController extends Controller
     public function update(Request $request): RedirectResponse
     {
         $data = $request->validate([
+            'company_name' => ['required', 'string', 'max:150'],
             'title' => ['required', 'string', 'max:150'],
             'instructions' => ['required', 'string', 'max:2000'],
-            'recipient_email' => ['required', 'email', 'max:255'],
+            'recipient_email' => ['nullable', 'email', 'max:255'],
+            'phone' => ['nullable', 'string', 'max:50'],
+            'postal_address' => ['nullable', 'string', 'max:1000'],
+            'availability_hours' => ['nullable', 'string', 'max:255'],
+            'social_links' => ['nullable', 'array', 'max:10'],
+            'social_links.*' => ['array:label,url'],
+            'social_links.*.label' => ['required', 'string', 'max:80'],
+            'social_links.*.url' => ['required', 'url:http,https', 'max:2048'],
+            'show_email' => ['sometimes', 'boolean'],
+            'show_phone' => ['sometimes', 'boolean'],
+            'show_address' => ['sometimes', 'boolean'],
+            'show_hours' => ['sometimes', 'boolean'],
+            'show_social_links' => ['sometimes', 'boolean'],
         ]);
 
-        SiteContactSetting::current()->update($data);
+        SiteContactSetting::current()->update([
+            ...$data,
+            'social_links' => $data['social_links'] ?? [],
+            'show_email' => $request->boolean('show_email'),
+            'show_phone' => $request->boolean('show_phone'),
+            'show_address' => $request->boolean('show_address'),
+            'show_hours' => $request->boolean('show_hours'),
+            'show_social_links' => $request->boolean('show_social_links'),
+        ]);
 
-        return back()->with('success', 'Le formulaire de contact du site a été mis à jour.');
+        return back()->with('success', 'La page Contact a été mise à jour.');
     }
 }

@@ -1,105 +1,145 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ $settings->title }} | LeGrandMarché</title>
-    <style>
-        * { box-sizing: border-box; }
-        body {
-            margin: 0;
-            padding: 32px 16px;
-            background: #111;
-            color: #fff;
-            font-family: Arial, sans-serif;
-        }
-        main {
-            width: min(680px, 100%);
-            margin: 0 auto;
-            padding: clamp(24px, 6vw, 48px);
-            border: 1px solid #333;
-            border-radius: 20px;
-            background: #1c1c1c;
-        }
-        a { color: #bd984e; }
-        .brand {
-            display: inline-block;
-            margin-bottom: 32px;
-            font-family: Georgia, serif;
-            font-size: 22px;
-            text-decoration: none;
-        }
-        h1 { margin: 0 0 12px; color: #bd984e; font-size: clamp(26px, 6vw, 36px); }
-        p { color: #bbb; line-height: 1.6; }
-        label { display: block; margin: 18px 0 7px; color: #e8d5ae; font-weight: 600; }
-        input, textarea {
-            width: 100%;
-            padding: 12px;
-            border: 1px solid #4a4a4a;
-            border-radius: 9px;
-            background: #111;
-            color: #fff;
-            font: inherit;
-        }
-        textarea { min-height: 150px; resize: vertical; }
-        button {
-            margin-top: 20px;
-            padding: 13px 20px;
-            border: 0;
-            border-radius: 9px;
-            background: #bd984e;
-            color: #111;
-            font-weight: 700;
-            cursor: pointer;
-        }
-        .notice { margin: 20px 0; padding: 14px; border-radius: 9px; }
-        .success { background: #17351f; color: #c4e7cd; }
-        .errors { background: #421f1f; color: #ffc9c9; }
-        .field-error { margin: 6px 0 0; color: #ffaaaa; font-size: 13px; }
-    </style>
-</head>
-<body>
-<main>
-    <a class="brand" href="{{ route('accueil') }}">LeGrandMarché</a>
-    <h1>{{ $settings->title }}</h1>
-    <p>{{ $settings->instructions }}</p>
+<x-app-layout>
+    <x-slot name="header">
+        <h2 class="text-xl font-semibold leading-tight" style="color:#bd984e;">
+            Contact
+        </h2>
+    </x-slot>
 
-    @if(session('success'))
-        <div class="notice success" role="status">{{ session('success') }}</div>
-    @endif
+    <div class="px-4 py-10 sm:px-6 lg:px-8" style="background:#111111;">
+        <div class="mx-auto grid max-w-6xl grid-cols-1 gap-8 lg:grid-cols-5">
+            <section class="space-y-6 lg:col-span-2" aria-labelledby="contact-title">
+                <div class="rounded-2xl border p-6 sm:p-8" style="background:#1c1c1c;border-color:#333333;">
+                    <p class="mb-3 text-xs font-semibold uppercase tracking-[0.25em]" style="color:#bd984e;">
+                        {{ $settings->company_name }}
+                    </p>
+                    <h1 id="contact-title" class="text-3xl font-bold sm:text-4xl" style="color:#ffffff;">
+                        {{ $settings->title }}
+                    </h1>
+                    <p class="mt-4 whitespace-pre-line leading-7" style="color:#cccccc;">
+                        {{ $settings->instructions }}
+                    </p>
+                </div>
 
-    @if($errors->any())
-        <div class="notice errors" role="alert">
-            <ul>
-                @foreach($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
+                <div class="rounded-2xl border p-6 sm:p-8" style="background:#1c1c1c;border-color:#333333;">
+                    <h2 class="text-lg font-semibold" style="color:#ffffff;">Nos coordonnées</h2>
+                    <dl class="mt-5 space-y-5">
+                        @if($settings->show_email && $settings->recipient_email)
+                            <div>
+                                <dt class="text-sm" style="color:#aaaaaa;">Adresse e-mail</dt>
+                                <dd class="mt-1">
+                                    <a href="mailto:{{ $settings->recipient_email }}" class="font-medium underline" style="color:#bd984e;">
+                                        {{ $settings->recipient_email }}
+                                    </a>
+                                </dd>
+                            </div>
+                        @endif
+
+                        @if($settings->show_phone && $settings->phone)
+                            <div>
+                                <dt class="text-sm" style="color:#aaaaaa;">Téléphone</dt>
+                                <dd class="mt-1">
+                                    <a href="tel:{{ preg_replace('/[^0-9+]/', '', $settings->phone) }}" class="font-medium underline" style="color:#bd984e;">
+                                        {{ $settings->phone }}
+                                    </a>
+                                </dd>
+                            </div>
+                        @endif
+
+                        @if($settings->show_address && $settings->postal_address)
+                            <div>
+                                <dt class="text-sm" style="color:#aaaaaa;">Adresse postale</dt>
+                                <dd class="mt-1 whitespace-pre-line" style="color:#ffffff;">{{ $settings->postal_address }}</dd>
+                            </div>
+                        @endif
+
+                        @if($settings->show_hours && $settings->availability_hours)
+                            <div>
+                                <dt class="text-sm" style="color:#aaaaaa;">Disponibilité</dt>
+                                <dd class="mt-1 whitespace-pre-line" style="color:#ffffff;">{{ $settings->availability_hours }}</dd>
+                            </div>
+                        @endif
+
+                        @if($settings->show_social_links && $settings->social_links)
+                            <div>
+                                <dt class="text-sm" style="color:#aaaaaa;">Réseaux sociaux</dt>
+                                <dd class="mt-2 flex flex-wrap gap-3">
+                                    @foreach($settings->social_links as $socialLink)
+                                        <a href="{{ $socialLink['url'] }}" target="_blank" rel="noopener noreferrer"
+                                           class="rounded-full border px-4 py-2 text-sm font-medium"
+                                           style="border-color:#bd984e;color:#bd984e;">
+                                            {{ $socialLink['label'] }}
+                                        </a>
+                                    @endforeach
+                                </dd>
+                            </div>
+                        @endif
+                    </dl>
+                </div>
+            </section>
+
+            <section class="rounded-2xl border p-6 sm:p-8 lg:col-span-3" style="background:#1c1c1c;border-color:#333333;">
+                <h2 class="text-2xl font-bold" style="color:#ffffff;">Écrivez-nous</h2>
+                <p class="mt-2 text-sm" style="color:#aaaaaa;">
+                    Notre équipe vous répondra dès que possible.
+                </p>
+
+                @if(session('success'))
+                    <div class="mt-6 rounded-xl p-4" style="background:#17351f;color:#c4e7cd;" role="status">
+                        {{ session('success') }}
+                    </div>
+                @endif
+
+                @if($errors->any())
+                    <div class="mt-6 rounded-xl p-4" style="background:#421f1f;color:#ffc9c9;" role="alert">
+                        <ul class="list-disc space-y-1 pl-5">
+                            @foreach($errors->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
+                <form method="POST" action="{{ route('contact.store') }}" class="mt-6 space-y-5">
+                    @csrf
+                    <div class="absolute -left-[10000px] h-px w-px overflow-hidden" aria-hidden="true">
+                        <label for="website">Ne pas remplir ce champ</label>
+                        <input id="website" name="website" type="text" tabindex="-1" autocomplete="off">
+                    </div>
+
+                    <div>
+                        <label for="name" class="mb-2 block text-sm font-semibold" style="color:#e8d5ae;">Nom et prénom</label>
+                        <input id="name" name="name" type="text" value="{{ old('name') }}" maxlength="255"
+                               required autocomplete="name" class="w-full rounded-xl">
+                        @error('name')<p class="mt-2 text-sm text-red-300">{{ $message }}</p>@enderror
+                    </div>
+
+                    <div>
+                        <label for="email" class="mb-2 block text-sm font-semibold" style="color:#e8d5ae;">Adresse e-mail</label>
+                        <input id="email" name="email" type="email" value="{{ old('email') }}" maxlength="255"
+                               required autocomplete="email" class="w-full rounded-xl">
+                        @error('email')<p class="mt-2 text-sm text-red-300">{{ $message }}</p>@enderror
+                    </div>
+
+                    <div>
+                        <label for="subject" class="mb-2 block text-sm font-semibold" style="color:#e8d5ae;">Sujet</label>
+                        <input id="subject" name="subject" type="text" value="{{ old('subject') }}" maxlength="255"
+                               required class="w-full rounded-xl">
+                        @error('subject')<p class="mt-2 text-sm text-red-300">{{ $message }}</p>@enderror
+                    </div>
+
+                    <div>
+                        <label for="message" class="mb-2 block text-sm font-semibold" style="color:#e8d5ae;">Message</label>
+                        <textarea id="message" name="message" rows="6" maxlength="5000" required
+                                  class="w-full rounded-xl">{{ old('message') }}</textarea>
+                        @error('message')<p class="mt-2 text-sm text-red-300">{{ $message }}</p>@enderror
+                    </div>
+
+                    <button type="submit" class="rounded-xl px-6 py-3 font-bold transition hover:brightness-110"
+                            style="background:#bd984e;color:#111111;">
+                        Envoyer le message
+                    </button>
+                </form>
+            </section>
         </div>
-    @endif
-
-    <form method="POST" action="{{ route('contact.store') }}">
-        @csrf
-        <label for="name">Nom</label>
-        <input id="name" name="name" type="text" value="{{ old('name') }}" maxlength="255" required autocomplete="name">
-        @error('name')<p class="field-error">{{ $message }}</p>@enderror
-
-        <label for="email">Adresse e-mail</label>
-        <input id="email" name="email" type="email" value="{{ old('email') }}" maxlength="255" required autocomplete="email">
-        @error('email')<p class="field-error">{{ $message }}</p>@enderror
-
-        <label for="subject">Sujet</label>
-        <input id="subject" name="subject" type="text" value="{{ old('subject') }}" maxlength="255" required>
-        @error('subject')<p class="field-error">{{ $message }}</p>@enderror
-
-        <label for="message">Message</label>
-        <textarea id="message" name="message" maxlength="5000" required>{{ old('message') }}</textarea>
-        @error('message')<p class="field-error">{{ $message }}</p>@enderror
-
-        <button type="submit">Envoyer le message</button>
-    </form>
-
-    <p><a href="{{ route('accueil') }}">← Retour à l’accueil</a></p>
-</main>
-</body>
-</html>
+    </div>
+</x-app-layout>

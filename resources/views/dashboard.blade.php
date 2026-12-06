@@ -601,7 +601,7 @@
                         </a>
 
                         <a href="{{ route('admin.contact.index') }}" class="dashboard-button button-outline">
-                            Formulaire et messages de contact
+                            Gestion de la page Contact
                         </a>
 
                         <a href="{{ route('admin.avis.index') }}" class="dashboard-button button-outline">
