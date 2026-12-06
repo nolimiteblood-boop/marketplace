@@ -102,6 +102,8 @@ class DeliveryWorkflowTest extends TestCase
         $destination = DeliveryDestination::where('code', 'MQ')->firstOrFail();
         $destination->update(['active' => true]);
         $this->rate($destination, 'normal');
+        DeliverySetting::updateOrCreate(['key' => 'fedex_enabled'], ['value' => '1']);
+        Http::fake();
         $cart = [$cartProduct->id => [
             'id' => $cartProduct->id,
             'nom' => $cartProduct->nom,
@@ -125,7 +127,13 @@ class DeliveryWorkflowTest extends TestCase
             ->assertRedirect(route('commandes.create', ['source' => 'direct']))
             ->assertSessionHas('panier', $cart);
 
-        $this->postJson(route('commandes.quote'), [
+        $this->get(route('commandes.create', ['source' => 'direct']))
+            ->assertOk()
+            ->assertSee('Frais de livraison')
+            ->assertDontSee('Calculer un devis')
+            ->assertDontSee('Demander un devis');
+
+        $this->postJson(route('commandes.delivery-rates'), [
             'destination_code' => 'MQ',
             'delivery_mode' => 'normal',
             'ville' => 'Fort-de-France',
@@ -216,6 +224,71 @@ class DeliveryWorkflowTest extends TestCase
         Mail::assertSent(GuestOrderConfirmation::class);
         $this->assertSame('paye', $commande->paiementsBoutiques()->value('statut_paiement'));
         $this->assertNull($commande->paiementsBoutiques()->value('stripe_transfer_id'));
+        Http::assertNothingSent();
+    }
+
+    public function test_checkout_displays_only_delivery_modes_with_a_valid_configured_rate(): void
+    {
+        $product = $this->product(['express_enabled' => false]);
+        $destination = DeliveryDestination::where('code', 'MQ')->firstOrFail();
+        $destination->update(['active' => true]);
+        $this->rate($destination, 'normal');
+        $this->rate($destination, 'express');
+
+        $this->withSession([
+            'panier' => [$product->id => ['quantite' => 1]],
+        ])->postJson(route('commandes.delivery-rates'), [
+            'destination_code' => 'MQ',
+            'ville' => 'Fort-de-France',
+            'code_postal' => '97200',
+        ])
+            ->assertOk()
+            ->assertJsonPath('mode', 'normal')
+            ->assertJsonCount(1, 'available_modes')
+            ->assertJsonPath('available_modes.0.mode', 'normal');
+    }
+
+    public function test_checkout_detects_the_only_destination_configured_for_the_commune(): void
+    {
+        $product = $this->product(['express_enabled' => false]);
+        $destination = DeliveryDestination::where('code', 'MQ')->firstOrFail();
+        $destination->update(['active' => true]);
+        $this->rate($destination, 'normal', ['commune' => 'Fort-de-France']);
+
+        $this->withSession([
+            'panier' => [$product->id => ['quantite' => 1]],
+        ])->postJson(route('commandes.delivery-rates'), [
+            'ville' => 'Fort-de-France',
+            'code_postal' => '97200',
+        ])
+            ->assertOk()
+            ->assertJsonPath('destination_code', 'MQ')
+            ->assertJsonPath('destination_detected', true)
+            ->assertJsonPath('destination_name', $destination->name)
+            ->assertJsonPath('mode', 'normal');
+    }
+
+    public function test_checkout_requires_destination_selection_when_commune_matches_multiple_destinations(): void
+    {
+        $product = $this->product(['express_enabled' => false]);
+        $destinations = DeliveryDestination::whereIn('code', ['MQ', 'GP'])->get();
+
+        foreach ($destinations as $destination) {
+            $destination->update(['active' => true]);
+            $this->rate($destination, 'normal', ['commune' => 'Fort-de-France']);
+        }
+
+        $this->withSession([
+            'panier' => [$product->id => ['quantite' => 1]],
+        ])->postJson(route('commandes.delivery-rates'), [
+            'ville' => 'Fort-de-France',
+            'code_postal' => '97200',
+        ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('destination_code')
+            ->assertJsonFragment(['destination_code' => [
+                'Plusieurs destinations correspondent à cette commune. Choisis ta destination.',
+            ]]);
     }
 
     public function test_guest_cannot_directly_buy_an_unavailable_product(): void
@@ -277,7 +350,7 @@ class DeliveryWorkflowTest extends TestCase
 
         $this->actingAs($client)
             ->withSession(['panier' => $cart])
-            ->postJson(route('commandes.quote'), [
+            ->postJson(route('commandes.delivery-rates'), [
                 'destination_code' => 'MQ',
                 'delivery_mode' => 'normal',
                 'ville' => 'Fort-de-France',
@@ -316,7 +389,7 @@ class DeliveryWorkflowTest extends TestCase
         $product->update(['prix' => 200]);
         $this->actingAs($client)
             ->withSession(['panier' => $cart])
-            ->postJson(route('commandes.quote'), [
+            ->postJson(route('commandes.delivery-rates'), [
                 'destination_code' => 'MQ',
                 'delivery_mode' => 'normal',
                 'ville' => 'Fort-de-France',
@@ -391,13 +464,27 @@ class DeliveryWorkflowTest extends TestCase
         $this->assertSame(2, DeliveryPackageLine::where('ligne_commande_id', $splitLine->id)->count());
     }
 
-    public function test_no_order_can_be_created_when_destination_or_rate_has_no_valid_manual_quote(): void
+    public function test_no_order_can_be_created_when_destination_or_rate_has_no_valid_tariff(): void
     {
         $client = User::factory()->create();
         $product = $this->product();
+        $destination = DeliveryDestination::where('code', 'MQ')->firstOrFail();
+        $destination->update(['active' => true]);
+        $cart = [$product->id => ['quantite' => 1]];
 
         $this->actingAs($client)
-            ->withSession(['panier' => [$product->id => ['quantite' => 1]]])
+            ->withSession(['panier' => $cart])
+            ->postJson(route('commandes.delivery-rates'), [
+                'destination_code' => 'MQ',
+                'delivery_mode' => 'normal',
+                'ville' => 'Fort-de-France',
+                'code_postal' => '97200',
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('livraison');
+
+        $this->actingAs($client)
+            ->withSession(['panier' => $cart])
             ->post(route('commandes.store'), [
                 'nom_complet' => 'Client Test',
                 'telephone' => '0696000000',
@@ -428,7 +515,7 @@ class DeliveryWorkflowTest extends TestCase
 
         $this->actingAs($client)
             ->withSession(['panier' => $cart])
-            ->postJson(route('commandes.quote'), [
+            ->postJson(route('commandes.delivery-rates'), [
                 'destination_code' => 'MQ',
                 'delivery_mode' => 'normal',
                 'ville' => 'Fort-de-France',

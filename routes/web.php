@@ -73,9 +73,9 @@ Route::post('/commandes', [ClientCommandeController::class, 'store'])
     ->middleware('throttle:10,1')
     ->name('commandes.store');
 
-Route::post('/commandes/devis', [ClientCommandeController::class, 'quote'])
-    ->middleware('throttle:15,1')
-    ->name('commandes.quote');
+Route::post('/commandes/livraison/tarifs', [ClientCommandeController::class, 'deliveryRates'])
+    ->middleware('throttle:30,1')
+    ->name('commandes.delivery-rates');
 
 Route::get('/paiement/{commande}', [PaiementController::class, 'create'])
     ->name('paiements.create');

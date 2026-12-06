@@ -106,14 +106,42 @@ class CommandeController extends Controller
         return view('commandes.create', compact('articles', 'destinations', 'coordonnees', 'sousTotal'));
     }
 
-    public function quote(Request $request, DeliveryQuoteService $deliveryQuoteService)
+    public function deliveryRates(Request $request, DeliveryQuoteService $deliveryQuoteService)
     {
         $data = $request->validate([
-            'destination_code' => 'required|string|max:8',
-            'delivery_mode' => 'required|in:normal,express',
+            'destination_code' => 'nullable|string|max:8',
+            'delivery_mode' => 'nullable|in:normal,express',
             'ville' => 'required|string|max:100',
             'code_postal' => 'required|string|max:20',
         ]);
+
+        $destinationCode = $data['destination_code'] ?? null;
+        $destinationDetected = false;
+
+        if (! $destinationCode) {
+            $matchingDestinations = DeliveryDestination::query()
+                ->where('active', true)
+                ->whereHas('rates', function ($query) use ($data) {
+                    $query->where('active', true)
+                        ->where('origin_code', config('services.delivery.origin_code', 'MQ'))
+                        ->whereNotNull('commune')
+                        ->whereRaw('LOWER(commune) = ?', [mb_strtolower(trim($data['ville']))]);
+                })
+                ->pluck('code')
+                ->unique()
+                ->values();
+
+            if ($matchingDestinations->count() !== 1) {
+                throw ValidationException::withMessages([
+                    'destination_code' => $matchingDestinations->isEmpty()
+                        ? 'La zone ne peut pas être déduite de cette commune. Choisis une destination configurée.'
+                        : 'Plusieurs destinations correspondent à cette commune. Choisis ta destination.',
+                ]);
+            }
+
+            $destinationCode = (string) $matchingDestinations->first();
+            $destinationDetected = true;
+        }
 
         $panier = $this->checkoutBasket();
         if (empty($panier)) {
@@ -127,7 +155,7 @@ class CommandeController extends Controller
             ->get()
             ->keyBy('id');
         $items = [];
-        $subtotal = 0;
+        $subtotalCentimes = 0;
 
         foreach ($panier as $id => $article) {
             $product = $products->get($id);
@@ -140,30 +168,59 @@ class CommandeController extends Controller
             }
 
             $items[] = ['produit' => $product, 'quantite' => $quantity];
-            $subtotal += (float) $product->prix * $quantity;
+            $subtotalCentimes += (int) round((float) $product->prix * 100) * $quantity;
         }
 
-        $quote = $deliveryQuoteService->quote(
-            $data['destination_code'],
-            $data['ville'],
-            $data['delivery_mode'],
-            $items,
-            null,
-            null,
-            $data['code_postal']
-        );
-        $subtotalCentimes = (int) round($subtotal * 100);
+        $quotes = [];
+        $modeErrors = [];
+
+        foreach (['normal', 'express'] as $mode) {
+            try {
+                $quotes[$mode] = $deliveryQuoteService->quote(
+                    $destinationCode,
+                    $data['ville'],
+                    $mode,
+                    $items,
+                    null,
+                    null,
+                    $data['code_postal'],
+                    null,
+                    false
+                );
+            } catch (ValidationException $exception) {
+                $modeErrors[$mode] = $exception->errors();
+            }
+        }
+
+        $selectedMode = $data['delivery_mode'] ?? array_key_first($quotes);
+
+        if ($selectedMode === null) {
+            throw ValidationException::withMessages([
+                'livraison' => 'La livraison n’est pas disponible pour cette adresse ou ces produits. Aucun tarif actif ne correspond.',
+            ]);
+        }
+
+        if (! isset($quotes[$selectedMode])) {
+            throw ValidationException::withMessages(
+                $modeErrors[$selectedMode] ?? [
+                    'delivery_mode' => 'Ce mode de livraison n’est pas disponible pour cette adresse.',
+                ]
+            );
+        }
+
+        $quote = $quotes[$selectedMode];
+        $subtotal = $subtotalCentimes / 100;
         $feeCentimes = (int) round($quote['fee'] * 100);
         session()->put('delivery_quote', [
             'basket_signature' => $this->basketSignature(
-                $data['destination_code'],
-                $data['delivery_mode'],
+                $destinationCode,
+                $selectedMode,
                 $data['ville'],
                 $items,
                 $data['code_postal']
             ),
-            'destination_code' => strtoupper($data['destination_code']),
-            'mode' => $data['delivery_mode'],
+            'destination_code' => strtoupper($destinationCode),
+            'mode' => $selectedMode,
             'commune' => mb_strtolower(trim($data['ville'])),
             'postal_code' => mb_strtolower(trim($data['code_postal'])),
             'rate_id' => $quote['rate']->id,
@@ -189,18 +246,26 @@ class CommandeController extends Controller
 
         return response()->json([
             'status' => 'quoted',
-            'mode' => $data['delivery_mode'],
-            'items_subtotal' => round($subtotal, 2),
+            'mode' => $selectedMode,
+            'items_subtotal' => $subtotal,
             'delivery_fee' => $quote['fee'],
             'total' => round($subtotal + $quote['fee'], 2),
             'currency' => strtoupper((string) config('services.stripe.currency', 'eur')),
-            'manual_rate' => $quote['provider'] === 'manual',
-            'provider' => $quote['provider'],
-            'carrier' => $quote['carrier_name'],
             'service' => $quote['service_name'] ?? $quote['rate']->label,
             'minimum_days' => $quote['minimum_days'],
             'maximum_days' => $quote['maximum_days'],
-            'delivery_date' => $quote['delivery_date'],
+            'destination_code' => strtoupper($destinationCode),
+            'destination_name' => $quote['destination']->name,
+            'destination_detected' => $destinationDetected,
+            'available_modes' => collect($quotes)
+                ->map(fn (array $modeQuote, string $mode) => [
+                    'mode' => $mode,
+                    'label' => $modeQuote['rate']->label,
+                    'delivery_fee' => $modeQuote['fee'],
+                    'minimum_days' => $modeQuote['minimum_days'],
+                    'maximum_days' => $modeQuote['maximum_days'],
+                ])
+                ->values(),
         ]);
     }
 
@@ -268,7 +333,7 @@ class CommandeController extends Controller
             (int) ($devisEnSession['expires_at'] ?? 0) < now()->timestamp
         ) {
             throw ValidationException::withMessages([
-                'livraison' => 'Calcule ou actualise le devis de livraison avant de confirmer la commande.',
+                'livraison' => 'Les tarifs de livraison ont changé ou ne sont plus disponibles. Vérifie ton adresse avant de confirmer.',
             ]);
         }
 
@@ -340,7 +405,9 @@ class CommandeController extends Controller
                 $produits,
                 null,
                 null,
-                $donnees['code_postal']
+                $donnees['code_postal'],
+                null,
+                false
             );
             $itemsSubtotal = $totalCentimes / 100;
             $deliveryFeeCentimes = (int) round($deliveryQuote['fee'] * 100);
@@ -376,7 +443,7 @@ class CommandeController extends Controller
                 ($devisEnSession['provider_fx']['rate_to_eur'] ?? null) !== $deliveryQuote['provider_fx_rate_to_eur']
             ) {
                 throw ValidationException::withMessages([
-                    'livraison' => 'Le tarif, le panier ou les conditions ont changé. Recalcule le devis avant de confirmer.',
+                    'livraison' => 'Le tarif, le panier ou les conditions de livraison ont changé. Vérifie les tarifs affichés avant de confirmer.',
                 ]);
             }
 
@@ -515,7 +582,7 @@ class CommandeController extends Controller
                 'stage' => 'order_received',
                 'actor_id' => auth()->id(),
                 'actor_label' => 'Client',
-                'details' => 'Commande reçue; devis de livraison manuel verrouillé jusqu’à expiration.',
+                'details' => 'Commande reçue; tarif de livraison configuré verrouillé jusqu’à expiration.',
                 'occurred_at' => now(),
             ]);
 
