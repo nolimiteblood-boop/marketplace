@@ -106,12 +106,20 @@
             color: var(--ma-gold-hover);
         }
 
-        main input,
+        main input:not([type="checkbox"]),
         main select,
         main textarea {
             background: #151515 !important;
             color: white !important;
             border: 1px solid var(--ma-border) !important;
+        }
+
+        main input[type="checkbox"] {
+            appearance: auto !important;
+            accent-color: var(--ma-gold);
+            width: 1rem;
+            height: 1rem;
+            cursor: pointer;
         }
 
         main input::placeholder,
