@@ -44,7 +44,7 @@
                     </div>
                 @endif
                 <form id="checkout-form" action="{{ route('commandes.store') }}" method="POST"
-                      data-quote-url="{{ route('commandes.quote') }}">
+                      data-rates-url="{{ route('commandes.delivery-rates') }}">
                     @csrf
 
                     <section class="mb-8 rounded-xl p-5" style="background:#252525;border:1px solid #444;">
@@ -63,7 +63,19 @@
                             <span style="color:#fff;">Sous-total produits</span>
                             <span style="color:#bd984e;">{{ number_format($sousTotal, 2, ',', ' ') }} €</span>
                         </div>
-                        <p class="mt-2 text-sm" style="color:#aaa;">Les frais de livraison seront ajoutés après calcul du devis.</p>
+                        <div class="mt-4 space-y-2 border-t border-gray-600 pt-4">
+                            <p class="flex justify-between gap-4 text-sm" style="color:#ddd;">
+                                <span>Frais de livraison</span>
+                                <strong id="delivery-fee" style="color:#bd984e;">À calculer selon l’adresse</strong>
+                            </p>
+                            <p class="flex justify-between gap-4 font-bold" style="color:#fff;">
+                                <span>Total à payer</span>
+                                <strong id="order-total" style="color:#bd984e;">—</strong>
+                            </p>
+                        </div>
+                        <p class="mt-2 text-sm" style="color:#aaa;">
+                            Les frais et le total se mettent à jour automatiquement selon les tarifs disponibles.
+                        </p>
                     </section>
 
                     <h2 class="mb-4 text-lg font-bold" style="color:#bd984e;">Coordonnées du client</h2>
@@ -200,22 +212,26 @@
                     <div class="mb-5">
                         <label for="destination_code" class="block font-semibold mb-2"
                                style="color: #ffffff;">
-                            Pays / destination de livraison
+                            Pays ou zone de livraison
                         </label>
 
-                        <select id="destination_code" name="destination_code" required
+                        <select id="destination_code" name="destination_code"
                             class="w-full rounded-xl focus:ring-2"
                             style="background: #111111; color: #ffffff; border: 1px solid #555555; --tw-ring-color: #bd984e;">
-                            <option value="">Choisir une destination réellement configurée</option>
+                            <option value="">Détection automatique par commune ou choisir une destination</option>
                             @foreach($destinations as $destination)
                                 <option value="{{ $destination->code }}" @selected(old('destination_code', $coordonnees['destination_code'] ?? '') === $destination->code)>
                                     {{ $destination->name }} — {{ $destination->region }}
                                 </option>
                             @endforeach
                         </select>
+                        <p class="mt-2 text-sm" style="color:#aaa;">
+                            La zone est détectée si une seule destination possède un tarif configuré pour cette commune.
+                            Si plusieurs zones correspondent, choisis la destination.
+                        </p>
                         @if($destinations->isEmpty())
                             <p class="mt-2 text-sm" style="color:#f3d58b;">
-                                Aucune destination n’est actuellement desservie. La Marketplace doit configurer un tarif manuel fiable avant de valider une commande.
+                                La livraison n’est pas encore disponible. Aucune destination avec des tarifs actifs n’est configurée.
                             </p>
                         @endif
                     </div>
@@ -224,22 +240,17 @@
                         <label for="delivery_mode" class="block font-semibold mb-2" style="color:#fff;">
                             Mode de livraison
                         </label>
-                        <select id="delivery_mode" name="delivery_mode" required
+                        <select id="delivery_mode" name="delivery_mode" required disabled
+                                data-old-mode="{{ old('delivery_mode', '') }}"
                                 class="w-full rounded-xl focus:ring-2"
                                 style="background:#111;color:#fff;border:1px solid #555;--tw-ring-color:#bd984e;">
-                            <option value="">Choisir un mode</option>
-                            <option value="normal" @selected(old('delivery_mode') === 'normal')>Normale</option>
-                            <option value="express" @selected(old('delivery_mode') === 'express')>Express — disponibilité vérifiée au devis</option>
+                            <option value="">Renseigne ton adresse pour voir les modes disponibles</option>
                         </select>
                     </div>
 
                     <div class="rounded-xl p-4 mb-5" style="background:#252525;border:1px solid #444;">
-                        <button id="quote-button" type="button" class="px-4 py-2 rounded-lg font-bold"
-                                style="background:#bd984e;color:#111;">
-                            Calculer le devis de livraison
-                        </button>
                         <p id="quote-message" class="mt-3 text-sm" style="color:#ddd;" aria-live="polite">
-                            Le prix de livraison sera confirmé par le serveur. Aucune commande ne sera créée avec un tarif absent.
+                            Complète ta ville et ton code postal pour détecter les zones disponibles et afficher les tarifs.
                         </p>
                     </div>
 
@@ -261,10 +272,15 @@
                 <script>
                     (() => {
                         const form = document.getElementById('checkout-form');
-                        const quoteButton = document.getElementById('quote-button');
                         const quoteMessage = document.getElementById('quote-message');
                         const submitButton = document.getElementById('submit-order');
+                        const destinationSelect = form.elements.destination_code;
+                        const modeSelect = form.elements.delivery_mode;
+                        const deliveryFee = document.getElementById('delivery-fee');
+                        const orderTotal = document.getElementById('order-total');
                         let quoteKey = null;
+                        let requestVersion = 0;
+                        let refreshTimeout = null;
 
                         const accountCheckbox = document.getElementById('create_account');
                         const accountPasswordFields = document.getElementById('account-password-fields');
@@ -281,77 +297,165 @@
 
                         const currentKey = () => [
                             form.elements.destination_code.value,
-                            form.elements.delivery_mode.value,
+                            modeSelect.value,
                             form.elements.ville.value.trim().toLowerCase(),
                             form.elements.code_postal.value.trim().toLowerCase()
                         ].join('|');
 
-                        const invalidateQuote = () => {
+                        const invalidateQuote = (message) => {
                             quoteKey = null;
                             submitButton.disabled = true;
                             submitButton.style.background = '#555';
                             submitButton.style.color = '#aaa';
-                            quoteMessage.textContent = 'Le devis doit être recalculé après toute modification de destination, commune ou mode.';
+                            deliveryFee.textContent = '—';
+                            orderTotal.textContent = '—';
+                            if (message) {
+                                quoteMessage.textContent = message;
+                            }
                         };
 
-                        ['destination_code', 'delivery_mode', 'ville', 'code_postal'].forEach((name) => {
-                            form.elements[name].addEventListener('change', invalidateQuote);
-                            form.elements[name].addEventListener('input', invalidateQuote);
+                        const hasCompleteAddress = () => Boolean(
+                            form.elements.ville.value.trim() &&
+                            form.elements.code_postal.value.trim()
+                        );
+
+                        const formatAmount = (amount, currency) => new Intl.NumberFormat(undefined, {
+                            style: 'currency',
+                            currency: currency.toUpperCase()
+                        }).format(Number(amount));
+
+                        const showQuote = (result) => {
+                            const currency = result.currency;
+                            deliveryFee.textContent = formatAmount(result.delivery_fee, currency);
+                            orderTotal.textContent = formatAmount(result.total, currency);
+                            quoteMessage.textContent =
+                                `${result.destination_detected ? `Zone reconnue : ${result.destination_name} · ` : ''}` +
+                                `${result.mode === 'express' ? 'Livraison express' : 'Livraison normale'} · ` +
+                                `${result.service} · délai estimé ${result.minimum_days}–${result.maximum_days} jours.`;
+                            quoteKey = currentKey();
+                            submitButton.disabled = false;
+                            submitButton.style.background = '#bd984e';
+                            submitButton.style.color = '#111';
+                        };
+
+                        const requestRates = async (mode = '') => {
+                            const version = ++requestVersion;
+                            quoteMessage.textContent = 'Mise à jour des tarifs de livraison…';
+
+                            const response = await fetch(form.dataset.ratesUrl, {
+                                method: 'POST',
+                                headers: {
+                                    'Accept': 'application/json',
+                                    'Content-Type': 'application/json',
+                                    'X-CSRF-TOKEN': form.elements._token.value
+                                },
+                                body: JSON.stringify({
+                                    destination_code: destinationSelect.value || null,
+                                    delivery_mode: mode || null,
+                                    ville: form.elements.ville.value,
+                                    code_postal: form.elements.code_postal.value
+                                })
+                            });
+                            const result = await response.json();
+                            if (version !== requestVersion) {
+                                return;
+                            }
+                            if (!response.ok) {
+                                throw new Error(Object.values(result.errors || {}).flat().join(' '));
+                            }
+
+                            if (!mode) {
+                                const previousMode = modeSelect.dataset.oldMode || modeSelect.value;
+                                const availableModes = result.available_modes || [];
+                                modeSelect.replaceChildren();
+                                availableModes.forEach((availableMode) => {
+                                    const option = document.createElement('option');
+                                    option.value = availableMode.mode;
+                                    option.textContent =
+                                        `${availableMode.mode === 'express' ? 'Express' : 'Normale'} — ` +
+                                        `${availableMode.label} — ${formatAmount(availableMode.delivery_fee, result.currency)}`;
+                                    modeSelect.append(option);
+                                });
+                                modeSelect.disabled = availableModes.length === 0;
+                                if (availableModes.length === 0) {
+                                    throw new Error('La livraison n’est pas disponible pour cette adresse.');
+                                }
+                                if (result.destination_detected) {
+                                    destinationSelect.value = result.destination_code;
+                                    destinationSelect.dataset.autoDetected = 'true';
+                                } else {
+                                    destinationSelect.dataset.autoDetected = '';
+                                }
+                                const chosenMode = availableModes.some((option) => option.mode === previousMode)
+                                    ? previousMode
+                                    : result.mode;
+                                modeSelect.value = chosenMode;
+                                modeSelect.dataset.oldMode = '';
+                                if (chosenMode !== result.mode) {
+                                    return requestRates(chosenMode);
+                                }
+                            }
+
+                            showQuote(result);
+                        };
+
+                        const refreshRates = () => {
+                            window.clearTimeout(refreshTimeout);
+                            requestVersion++;
+                            invalidateQuote();
+                            if (destinationSelect.dataset.autoDetected === 'true') {
+                                destinationSelect.value = '';
+                                destinationSelect.dataset.autoDetected = '';
+                            }
+                            if (!hasCompleteAddress()) {
+                                modeSelect.disabled = true;
+                                quoteMessage.textContent =
+                                    'Complète ta ville et ton code postal pour détecter les zones disponibles et afficher les modes.';
+                                return;
+                            }
+                            modeSelect.disabled = true;
+                            quoteMessage.textContent = 'Recherche des modes et tarifs disponibles…';
+                            refreshTimeout = window.setTimeout(async () => {
+                                try {
+                                    await requestRates();
+                                } catch (error) {
+                                    modeSelect.replaceChildren(new Option('Aucun mode disponible', ''));
+                                    modeSelect.disabled = true;
+                                    invalidateQuote(error.message || 'La livraison n’est pas disponible pour cette adresse.');
+                                }
+                            }, 500);
+                        };
+
+                        destinationSelect.addEventListener('change', () => {
+                            destinationSelect.dataset.autoDetected = '';
+                            refreshRates();
+                        });
+                        ['ville', 'code_postal'].forEach((name) => {
+                            form.elements[name].addEventListener('change', refreshRates);
+                            form.elements[name].addEventListener('input', refreshRates);
                         });
 
-                        quoteButton.addEventListener('click', async () => {
-                            quoteButton.disabled = true;
-                            quoteMessage.textContent = 'Calcul du devis…';
+                        modeSelect.addEventListener('change', async () => {
+                            requestVersion++;
+                            invalidateQuote();
+                            if (!modeSelect.value) {
+                                return;
+                            }
                             try {
-                                const response = await fetch(form.dataset.quoteUrl, {
-                                    method: 'POST',
-                                    headers: {
-                                        'Accept': 'application/json',
-                                        'Content-Type': 'application/json',
-                                        'X-CSRF-TOKEN': form.elements._token.value
-                                    },
-                                    body: JSON.stringify({
-                                        destination_code: form.elements.destination_code.value,
-                                        delivery_mode: form.elements.delivery_mode.value,
-                                        ville: form.elements.ville.value,
-                                        code_postal: form.elements.code_postal.value
-                                    })
-                                });
-                                const result = await response.json();
-                                if (!response.ok) {
-                                    throw new Error(Object.values(result.errors || {}).flat().join(' '));
-                                }
-                                const currency = result.currency.toUpperCase();
-                                const formatAmount = (amount) => new Intl.NumberFormat(undefined, {
-                                    style: 'currency',
-                                    currency
-                                }).format(Number(amount));
-                                const deliveryLabel = result.manual_rate
-                                    ? 'Tarif manuel Marketplace'
-                                    : `Devis transporteur${result.carrier ? ` ${result.carrier}` : ''}`;
-                                const deliveryDate = result.delivery_date
-                                    ? ` · livraison estimée ${new Date(result.delivery_date).toLocaleDateString()}`
-                                    : '';
-                                quoteMessage.textContent =
-                                    `${deliveryLabel} : ${formatAmount(result.delivery_fee)} · ` +
-                                    `${result.service} · délai estimé ${result.minimum_days}–${result.maximum_days} jours${deliveryDate}. ` +
-                                    `Sous-total produits ${formatAmount(result.items_subtotal)} · total ${formatAmount(result.total)}.`;
-                                quoteKey = currentKey();
-                                submitButton.disabled = false;
-                                submitButton.style.background = '#bd984e';
-                                submitButton.style.color = '#111';
+                                await requestRates(modeSelect.value);
                             } catch (error) {
-                                invalidateQuote();
-                                quoteMessage.textContent = error.message || 'Aucun devis disponible. Tarif à confirmer.';
-                            } finally {
-                                quoteButton.disabled = false;
+                                invalidateQuote(error.message || 'Ce mode de livraison n’est pas disponible.');
                             }
                         });
+
+                        if (hasCompleteAddress()) {
+                            refreshRates();
+                        }
 
                         form.addEventListener('submit', (event) => {
                             if (!quoteKey || quoteKey !== currentKey()) {
                                 event.preventDefault();
-                                invalidateQuote();
+                                refreshRates();
                             }
                         });
                     })();

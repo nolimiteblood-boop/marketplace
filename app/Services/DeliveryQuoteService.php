@@ -47,7 +47,8 @@ class DeliveryQuoteService
         ?int $excludeOrderId = null,
         ?int $weightOverrideGrams = null,
         ?string $destinationPostalCode = null,
-        ?array $packageOverrides = null
+        ?array $packageOverrides = null,
+        bool $useCarrierRates = true
     ): array {
         $currency = strtoupper((string) config('services.stripe.currency', 'eur'));
         $fx = $this->exchangeRateService->rateToEur($currency);
@@ -74,6 +75,10 @@ class DeliveryQuoteService
             ]);
         }
 
+        $fedExEnabled = DeliverySetting::query()
+            ->where('key', 'fedex_enabled')
+            ->value('value') === '1';
+        $useFedEx = $fedExEnabled && $useCarrierRates;
         $products = collect($items);
         $weightGrams = 0;
         $preparationHours = 0;
@@ -85,13 +90,19 @@ class DeliveryQuoteService
 
             if (
                 $quantity < 1 ||
-                ! $product->weight_grams ||
-                ! $product->length_cm ||
-                ! $product->width_cm ||
-                ! $product->height_cm
+                ! $product->weight_grams
             ) {
                 throw ValidationException::withMessages([
-                    'livraison' => 'Le poids et les trois dimensions de chaque produit doivent être renseignés avant de calculer un devis.',
+                    'livraison' => 'Le poids de chaque produit doit être renseigné pour appliquer le tarif de livraison.',
+                ]);
+            }
+
+            if (
+                $useFedEx &&
+                (! $product->length_cm || ! $product->width_cm || ! $product->height_cm)
+            ) {
+                throw ValidationException::withMessages([
+                    'livraison' => 'Les trois dimensions de chaque produit doivent être renseignées pour le transporteur.',
                 ]);
             }
 
@@ -158,10 +169,6 @@ class DeliveryQuoteService
 
         $subtotalEur = $subtotal * $fxRateToEur;
         $freeDelivery = $subtotalEur >= $freeThreshold;
-        $fedExEnabled = DeliverySetting::query()
-            ->where('key', 'fedex_enabled')
-            ->value('value') === '1';
-
         foreach ($rates as $rate) {
             $days = $rate->service_days ?? [];
             $cutoffPassed = $rate->cutoff_time
@@ -194,7 +201,7 @@ class DeliveryQuoteService
                 continue;
             }
 
-            if ($fedExEnabled) {
+            if ($useFedEx) {
                 return $this->fedExQuote(
                     $destination,
                     $rate,
@@ -242,7 +249,7 @@ class DeliveryQuoteService
         }
 
         throw ValidationException::withMessages([
-            'livraison' => 'Aucun devis actif ne couvre cette commune, ce poids et ce créneau. Tarif à confirmer : la commande ne peut pas être validée.',
+            'livraison' => 'Aucun tarif actif ne couvre cette commune, ce poids et ce créneau. La livraison n’est pas disponible pour cette adresse.',
         ]);
     }
 

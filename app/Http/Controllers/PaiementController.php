@@ -168,7 +168,7 @@ class PaiementController extends Controller
 
                     return redirect()
                         ->to($detailsUrl)
-                        ->with('error', 'Le devis de livraison a expiré ou n’est plus valide. La commande ne peut pas être encaissée.');
+                        ->with('error', 'Le tarif de livraison n’est plus valide. La commande ne peut pas être encaissée.');
                 }
 
                 try {
@@ -194,7 +194,8 @@ class PaiementController extends Controller
                         $commande->id,
                         $commande->deliveryPackages->sum('weight_grams'),
                         $commande->adresseLivraison->code_postal,
-                        $packageOverrides
+                        $packageOverrides,
+                        $commande->delivery_provider !== 'manual'
                     );
                 } catch (ValidationException $exception) {
                     $expireExistingSession();
@@ -236,7 +237,7 @@ class PaiementController extends Controller
 
                     return redirect()
                         ->to($detailsUrl)
-                        ->with('error', 'Le devis ou le montant de la commande a changé. Aucun paiement ne sera lancé.');
+                        ->with('error', 'Le tarif de livraison ou le montant de la commande a changé. Aucun paiement ne sera lancé.');
                 }
             }
 
