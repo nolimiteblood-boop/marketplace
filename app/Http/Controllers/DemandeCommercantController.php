@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\DemandeCommercant;
 use App\Models\Categorie;
+use App\Models\DemandeCommercant;
 use App\Models\User;
 use App\Notifications\NouvelleDemandeCommercant;
 use Illuminate\Http\Request;
@@ -60,6 +60,11 @@ class DemandeCommercantController extends Controller
             'nom_boutique' => 'required|string|max:255',
             'description' => 'nullable|string|max:2000',
             'telephone' => 'nullable|string|max:30',
+            'address_line_1' => ['required', 'string', 'max:255'],
+            'address_line_2' => ['nullable', 'string', 'max:255'],
+            'address_postal_code' => ['required', 'string', 'max:20'],
+            'address_city' => ['required', 'string', 'max:120'],
+            'address_country' => ['required', 'string', 'max:120'],
             'logo' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
             'type_boutique' => ['required', Rule::in(array_keys(config('marketplace.store_types')))],
             'categorie_boutique' => ['required', Rule::in(config('marketplace.store_categories'))],

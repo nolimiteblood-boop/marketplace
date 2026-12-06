@@ -1,0 +1,322 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Mail\ContactSubmissionReceived;
+use App\Models\Boutique;
+use App\Models\Categorie;
+use App\Models\ContactSubmission;
+use App\Models\SiteContactSetting;
+use App\Models\User;
+use App\Notifications\MessageReceived;
+use App\Notifications\SiteContactSubmitted;
+use Database\Seeders\CategorieSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+class ContactFormsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->withoutVite();
+        $this->seed(CategorieSeeder::class);
+    }
+
+    public function test_only_admin_can_configure_the_public_site_contact_form(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $customer = User::factory()->create(['role' => 'client']);
+
+        $this->actingAs($admin)
+            ->get(route('admin.contact.index'))
+            ->assertOk()
+            ->assertSee('Configuration du formulaire public');
+
+        $this->actingAs($customer)
+            ->get(route('admin.contact.index'))
+            ->assertForbidden();
+
+        $this->actingAs($customer)
+            ->patch(route('admin.contact.update'), [
+                'title' => 'Contact non autorisé',
+                'instructions' => 'Texte non autorisé',
+                'recipient_email' => 'intrus@example.test',
+            ])
+            ->assertForbidden();
+
+        $this->assertDatabaseMissing('site_contact_settings', [
+            'title' => 'Contact non autorisé',
+        ]);
+
+        $this->actingAs($admin)
+            ->patch(route('admin.contact.update'), [
+                'title' => 'Écrivez à notre équipe',
+                'instructions' => 'Nous vous répondrons rapidement.',
+                'recipient_email' => 'admin@example.test',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('site_contact_settings', [
+            'id' => 1,
+            'title' => 'Écrivez à notre équipe',
+            'recipient_email' => 'admin@example.test',
+        ]);
+
+        $this->get(route('contact.show'))
+            ->assertOk()
+            ->assertSee('Écrivez à notre équipe')
+            ->assertSee('Nous vous répondrons rapidement.');
+    }
+
+    public function test_guest_contact_submission_is_persisted_notifies_admin_and_emails_configured_recipient(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        SiteContactSetting::current()->update([
+            'recipient_email' => 'contact@example.test',
+        ]);
+        Mail::fake();
+        Notification::fake();
+
+        $this->post(route('contact.store'), [
+            'name' => 'Visiteur Exemple',
+            'email' => 'visiteur@example.test',
+            'subject' => 'Question sur une commande',
+            'message' => '<script>alert("xss")</script>Bonjour',
+        ])
+            ->assertRedirect(route('contact.show'))
+            ->assertSessionHas('success', 'Votre message a bien été transmis à l’administration.');
+
+        $submission = ContactSubmission::query()->firstOrFail();
+        $this->assertDatabaseHas('contact_submissions', [
+            'id' => $submission->id,
+            'name' => 'Visiteur Exemple',
+            'email' => 'visiteur@example.test',
+            'recipient_email' => 'contact@example.test',
+            'mail_status' => 'sent',
+        ]);
+        $this->assertNotNull($submission->email_sent_at);
+        Notification::assertSentTo($admin, SiteContactSubmitted::class);
+        Mail::assertSent(ContactSubmissionReceived::class, function (ContactSubmissionReceived $mail): bool {
+            $rendered = $mail->render();
+
+            return $mail->submission->email === 'visiteur@example.test'
+                && str_contains($rendered, '&lt;script&gt;')
+                && ! str_contains($rendered, '<script>alert("xss")</script>');
+        });
+
+        $this->actingAs($admin)
+            ->get(route('admin.contact.index'))
+            ->assertOk()
+            ->assertSee('Visiteur Exemple')
+            ->assertSee('Question sur une commande')
+            ->assertSee('Bonjour')
+            ->assertDontSee('<script>alert("xss")</script>', false);
+    }
+
+    public function test_public_site_contact_rejects_invalid_email_without_storing_a_submission(): void
+    {
+        $this->from(route('contact.show'))
+            ->post(route('contact.store'), [
+                'name' => 'Visiteur Exemple',
+                'email' => 'adresse invalide',
+                'subject' => 'Une question',
+                'message' => 'Bonjour',
+            ])
+            ->assertSessionHasErrors('email');
+
+        $this->assertDatabaseCount('contact_submissions', 0);
+    }
+
+    public function test_public_site_contact_limits_submission_rate(): void
+    {
+        User::factory()->create(['role' => 'admin']);
+        Notification::fake();
+
+        for ($submissionNumber = 1; $submissionNumber <= 5; $submissionNumber++) {
+            $this->post(route('contact.store'), [
+                'name' => 'Visiteur Exemple',
+                'email' => 'visiteur@example.test',
+                'subject' => 'Question '.$submissionNumber,
+                'message' => 'Bonjour',
+            ])->assertRedirect(route('contact.show'));
+        }
+
+        $this->post(route('contact.store'), [
+            'name' => 'Visiteur Exemple',
+            'email' => 'visiteur@example.test',
+            'subject' => 'Sixième question',
+            'message' => 'Bonjour',
+        ])->assertTooManyRequests();
+
+        $this->assertDatabaseCount('contact_submissions', 5);
+    }
+
+    public function test_merchant_application_requires_a_structured_shop_address(): void
+    {
+        $merchantApplicant = User::factory()->create();
+        $specialty = Categorie::where('nom', 'Bijoux faits main')->firstOrFail();
+
+        $this->actingAs($merchantApplicant)
+            ->from(route('commercant.demande'))
+            ->post(route('commercant.demande.store'), [
+                'nom_boutique' => 'Atelier sans adresse',
+                'type_boutique' => 'artisan',
+                'categorie_boutique' => 'Artisanat et créations',
+                'specialites' => [$specialty->id],
+            ])
+            ->assertSessionHasErrors([
+                'address_line_1',
+                'address_postal_code',
+                'address_city',
+                'address_country',
+            ]);
+
+        $this->assertDatabaseMissing('demande_commercants', [
+            'user_id' => $merchantApplicant->id,
+        ]);
+    }
+
+    public function test_merchant_can_manage_only_own_store_contact_and_address_and_must_opt_in_to_public_address(): void
+    {
+        $merchant = User::factory()->create(['role' => 'commercant']);
+        $otherMerchant = User::factory()->create(['role' => 'commercant']);
+        $boutique = $this->createBoutique($merchant);
+        $otherBoutique = $this->createBoutique($otherMerchant);
+        $specialty = Categorie::where('nom', 'Bijoux faits main')->firstOrFail();
+
+        $this->actingAs($merchant)
+            ->get(route('commercant.boutique.edit'))
+            ->assertOk()
+            ->assertSee('Adresse de la boutique')
+            ->assertSee('Formulaire de contact de la boutique');
+
+        $this->actingAs($merchant)
+            ->patch(route('commercant.boutique.update'), $this->storeUpdateData($specialty->id, [
+                'address_line_1' => '14 rue des Artisans',
+                'address_postal_code' => '97200',
+                'address_city' => 'Fort-de-France',
+                'address_country' => 'Martinique',
+                'contact_title' => 'Une question pour notre atelier ?',
+                'contact_instructions' => 'Écris-nous via la messagerie privée.',
+            ]))
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('boutiques', [
+            'id' => $boutique->id,
+            'address_line_1' => '14 rue des Artisans',
+            'address_city' => 'Fort-de-France',
+            'address_public' => false,
+            'contact_title' => 'Une question pour notre atelier ?',
+        ]);
+        $this->assertDatabaseHas('boutiques', [
+            'id' => $otherBoutique->id,
+            'address_line_1' => null,
+        ]);
+
+        $this->get(route('boutiques.show', $boutique->slug))
+            ->assertOk()
+            ->assertSee('Une question pour notre atelier ?')
+            ->assertSee('Écris-nous via la messagerie privée.')
+            ->assertDontSee('14 rue des Artisans');
+
+        $this->actingAs($merchant)
+            ->from(route('commercant.boutique.edit'))
+            ->patch(route('commercant.boutique.update'), $this->storeUpdateData($specialty->id, [
+                'address_line_1' => '',
+                'address_postal_code' => '',
+                'address_city' => '',
+                'address_country' => '',
+            ]))
+            ->assertSessionHasErrors([
+                'address_line_1',
+                'address_postal_code',
+                'address_city',
+                'address_country',
+            ]);
+
+        $this->actingAs($merchant)
+            ->patch(route('commercant.boutique.update'), $this->storeUpdateData($specialty->id, [
+                'address_public' => '1',
+                'address_line_1' => '14 rue des Artisans',
+                'address_postal_code' => '97200',
+                'address_city' => 'Fort-de-France',
+                'address_country' => 'Martinique',
+                'contact_title' => 'Une question pour notre atelier ?',
+                'contact_instructions' => 'Écris-nous via la messagerie privée.',
+            ]))
+            ->assertRedirect();
+
+        $this->get(route('boutiques.show', $boutique->slug))
+            ->assertOk()
+            ->assertSee('14 rue des Artisans')
+            ->assertSee('97200')
+            ->assertSee('Fort-de-France')
+            ->assertSee('Martinique');
+
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($admin)
+            ->get(route('admin.boutiques.index'))
+            ->assertOk()
+            ->assertSee('14 rue des Artisans');
+    }
+
+    public function test_store_contact_message_requires_login_and_remains_in_private_messaging(): void
+    {
+        $merchant = User::factory()->create(['role' => 'commercant']);
+        $customer = User::factory()->create(['role' => 'client']);
+        $boutique = $this->createBoutique($merchant);
+
+        $this->get(route('boutiques.show', $boutique->slug))
+            ->assertOk()
+            ->assertSee('Connecte-toi pour écrire à la boutique.')
+            ->assertDontSee('message-boutique', false);
+
+        $this->post(route('boutiques.messages.store', $boutique), ['body' => 'Message invité'])
+            ->assertRedirect(route('login'));
+
+        $this->actingAs($customer)
+            ->post(route('boutiques.messages.store', $boutique), ['body' => 'Question privée'])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('messages', [
+            'sender_id' => $customer->id,
+            'body' => 'Question privée',
+        ]);
+        $this->assertDatabaseHas('notifications', [
+            'notifiable_id' => $merchant->id,
+            'type' => MessageReceived::class,
+        ]);
+    }
+
+    private function createBoutique(User $owner): Boutique
+    {
+        return Boutique::query()->create([
+            'user_id' => $owner->id,
+            'nom' => 'Boutique '.Str::random(8),
+            'slug' => 'boutique-'.Str::uuid(),
+            'statut' => 'active',
+        ]);
+    }
+
+    private function storeUpdateData(int $specialtyId, array $overrides = []): array
+    {
+        return array_merge([
+            'type_boutique' => 'artisan',
+            'categorie_boutique' => 'Artisanat et créations',
+            'specialites' => [$specialtyId],
+            'address_line_1' => '1 rue du Commerce',
+            'address_postal_code' => '97200',
+            'address_city' => 'Fort-de-France',
+            'address_country' => 'Martinique',
+        ], $overrides);
+    }
+}

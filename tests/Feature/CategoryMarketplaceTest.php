@@ -130,6 +130,10 @@ class CategoryMarketplaceTest extends TestCase
         $this->actingAs($user)
             ->post(route('commercant.demande.store'), [
                 'nom_boutique' => 'Atelier test',
+                'address_line_1' => '1 rue des Tests',
+                'address_postal_code' => '97200',
+                'address_city' => 'Fort-de-France',
+                'address_country' => 'Martinique',
                 'type_boutique' => 'artisan',
                 'categorie_boutique' => 'Mode et accessoires',
                 'specialites' => [$specialite->id],
@@ -150,6 +154,9 @@ class CategoryMarketplaceTest extends TestCase
         $boutique = Boutique::where('user_id', $user->id)->firstOrFail();
         $this->assertSame('artisan', $boutique->type_boutique);
         $this->assertSame('Mode et accessoires', $boutique->categorie_boutique);
+        $this->assertSame('1 rue des Tests', $boutique->address_line_1);
+        $this->assertSame('Fort-de-France', $boutique->address_city);
+        $this->assertFalse($boutique->address_public);
         $this->assertTrue($boutique->specialites->contains($specialite));
     }
 
@@ -175,6 +182,10 @@ class CategoryMarketplaceTest extends TestCase
                 'type_boutique' => 'artisan',
                 'categorie_boutique' => 'Artisanat et créations',
                 'specialites' => [$second->id],
+                'address_line_1' => '2 rue de la Boutique',
+                'address_postal_code' => '97200',
+                'address_city' => 'Fort-de-France',
+                'address_country' => 'Martinique',
             ])
             ->assertRedirect();
         $this->assertTrue($boutique->fresh()->specialites->contains($second));

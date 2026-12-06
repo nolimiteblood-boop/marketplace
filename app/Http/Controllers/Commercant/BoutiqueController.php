@@ -32,6 +32,14 @@ class BoutiqueController extends Controller
         $donnees = $request->validate([
             'type_boutique' => ['required', Rule::in(array_keys(config('marketplace.store_types')))],
             'categorie_boutique' => ['required', Rule::in(config('marketplace.store_categories'))],
+            'address_line_1' => ['required', 'string', 'max:255'],
+            'address_line_2' => ['nullable', 'string', 'max:255'],
+            'address_postal_code' => ['required', 'string', 'max:20'],
+            'address_city' => ['required', 'string', 'max:120'],
+            'address_country' => ['required', 'string', 'max:120'],
+            'address_public' => ['sometimes', 'boolean'],
+            'contact_title' => ['nullable', 'string', 'max:150'],
+            'contact_instructions' => ['nullable', 'string', 'max:2000'],
             'specialites' => ['required', 'array', 'min:1'],
             'specialites.*' => [
                 'required',
@@ -45,6 +53,14 @@ class BoutiqueController extends Controller
         $boutique->update([
             'type_boutique' => $donnees['type_boutique'],
             'categorie_boutique' => $donnees['categorie_boutique'],
+            'address_line_1' => $donnees['address_line_1'],
+            'address_line_2' => $donnees['address_line_2'] ?? null,
+            'address_postal_code' => $donnees['address_postal_code'],
+            'address_city' => $donnees['address_city'],
+            'address_country' => $donnees['address_country'],
+            'address_public' => $request->boolean('address_public'),
+            'contact_title' => $donnees['contact_title'] ?? null,
+            'contact_instructions' => $donnees['contact_instructions'] ?? null,
         ]);
         $boutique->specialites()->sync($donnees['specialites']);
 

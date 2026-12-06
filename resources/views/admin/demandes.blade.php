@@ -86,6 +86,21 @@
                             {{ $demande->telephone ?? 'Non renseigné' }}
                         </div>
 
+                        @if($demande->address_line_1)
+                            <div>
+                            <span class="font-semibold" style="color: #bd984e;">Adresse privée :</span>
+                            {{ $demande->address_line_1 }}
+                            @if($demande->address_line_2), {{ $demande->address_line_2 }}@endif,
+                            {{ $demande->address_postal_code }} {{ $demande->address_city }},
+                            {{ $demande->address_country }}
+                            </div>
+                        @else
+                            <div>
+                                <span class="font-semibold" style="color: #bd984e;">Adresse privée :</span>
+                                Non renseignée — elle devra être complétée dans les paramètres de la boutique.
+                            </div>
+                        @endif
+
                         <div>
                             <span class="font-semibold" style="color: #bd984e;">Classification actuelle :</span>
                             {{ $typesBoutique[$demande->type_boutique] ?? 'À renseigner' }}

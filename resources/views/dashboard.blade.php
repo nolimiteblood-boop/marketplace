@@ -600,6 +600,10 @@
                             Boutiques et spécialités
                         </a>
 
+                        <a href="{{ route('admin.contact.index') }}" class="dashboard-button button-outline">
+                            Formulaire et messages de contact
+                        </a>
+
                         <a href="{{ route('admin.avis.index') }}" class="dashboard-button button-outline">
                             Gestion des avis
                         </a>
