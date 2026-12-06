@@ -18,14 +18,12 @@ class PaiementController extends Controller
      */
     public function create(Commande $commande)
     {
-        abort_unless(
-            (int) $commande->user_id === (int) auth()->id(),
-            403
-        );
+        abort_unless($this->canAccessOrder($commande), 403);
+        $detailsUrl = $this->detailsUrl($commande);
 
         if ($commande->statut_paiement === 'paye') {
             return redirect()
-                ->route('commandes.show', $commande)
+                ->to($detailsUrl)
                 ->with('success', 'Cette commande est déjà payée.');
         }
 
@@ -36,12 +34,13 @@ class PaiementController extends Controller
             $commande->payment_expires_at->isPast()
         ) {
             return redirect()
-                ->route('commandes.show', $commande)
+                ->to($detailsUrl)
                 ->with('error', 'Cette commande ne peut plus être payée.');
         }
 
         $commande->load([
             'lignes.produit',
+            'adresseLivraison',
             'deliveryDestination',
             'deliveryRate',
         ]);
@@ -54,10 +53,8 @@ class PaiementController extends Controller
      */
     public function checkout(Commande $commande, DeliveryQuoteService $deliveryQuoteService)
     {
-        abort_unless(
-            (int) $commande->user_id === (int) auth()->id(),
-            403
-        );
+        abort_unless($this->canAccessOrder($commande), 403);
+        $detailsUrl = $this->detailsUrl($commande);
 
         $verrou = Cache::lock(
             'paiement-commande-'.$commande->id,
@@ -83,7 +80,7 @@ class PaiementController extends Controller
                 $commande->payment_expires_at->isPast()
             ) {
                 return redirect()
-                    ->route('commandes.show', $commande)
+                    ->to($detailsUrl)
                     ->with('error', 'Cette commande ne peut plus être payée.');
             }
 
@@ -113,14 +110,14 @@ class PaiementController extends Controller
                     $existingSession = $ancienneSession;
                 } elseif ($ancienneSession->status === 'complete') {
                     return redirect()
-                        ->route('commandes.show', $commande)
+                        ->to($detailsUrl)
                         ->with(
                             'info',
                             'Ton paiement est en cours de confirmation.'
                         );
                 } else {
                     return redirect()
-                        ->route('commandes.show', $commande)
+                        ->to($detailsUrl)
                         ->with(
                             'error',
                             'La session Stripe ne peut plus être utilisée.'
@@ -147,7 +144,7 @@ class PaiementController extends Controller
 
             if ($commande->lignes->isEmpty()) {
                 return redirect()
-                    ->route('commandes.show', $commande)
+                    ->to($detailsUrl)
                     ->with(
                         'error',
                         'Cette commande ne contient aucun produit.'
@@ -170,7 +167,7 @@ class PaiementController extends Controller
                     $expireExistingSession();
 
                     return redirect()
-                        ->route('commandes.show', $commande)
+                        ->to($detailsUrl)
                         ->with('error', 'Le devis de livraison a expiré ou n’est plus valide. La commande ne peut pas être encaissée.');
                 }
 
@@ -203,7 +200,7 @@ class PaiementController extends Controller
                     $expireExistingSession();
 
                     return redirect()
-                        ->route('commandes.show', $commande)
+                        ->to($detailsUrl)
                         ->with('error', 'Le tarif de livraison doit être confirmé à nouveau avant le paiement.');
                 }
 
@@ -238,7 +235,7 @@ class PaiementController extends Controller
                     $expireExistingSession();
 
                     return redirect()
-                        ->route('commandes.show', $commande)
+                        ->to($detailsUrl)
                         ->with('error', 'Le devis ou le montant de la commande a changé. Aucun paiement ne sera lancé.');
                 }
             }
@@ -252,7 +249,7 @@ class PaiementController extends Controller
 
                 if ($prixCentimes <= 0 || $quantite <= 0) {
                     return redirect()
-                        ->route('commandes.show', $commande)
+                        ->to($detailsUrl)
                         ->with('error', 'Prix ou quantité invalide.');
                 }
 
@@ -305,7 +302,7 @@ class PaiementController extends Controller
                 ]);
 
                 return redirect()
-                    ->route('commandes.show', $commande)
+                    ->to($detailsUrl)
                     ->with(
                         'error',
                         'Le montant doit être vérifié avant paiement.'
@@ -328,7 +325,7 @@ class PaiementController extends Controller
                 $expiration->greaterThan(now()->addHours(24))
             ) {
                 return redirect()
-                    ->route('commandes.show', $commande)
+                    ->to($detailsUrl)
                     ->with(
                         'error',
                         'La durée restante ne permet pas de créer une session Stripe.'
@@ -343,7 +340,8 @@ class PaiementController extends Controller
 
                     'client_reference_id' => (string) $commande->id,
 
-                    'customer_email' => auth()->user()->email,
+                    'customer_email' => $commande->customer_email
+                        ?: $commande->utilisateur?->email,
 
                     'metadata' => [
                         'commande_id' => (string) $commande->id,
@@ -358,15 +356,11 @@ class PaiementController extends Controller
                         'transfer_group' => 'COMMANDE_'.$commande->id,
                     ],
 
-                    'success_url' => route(
-                        'commandes.show',
-                        $commande
-                    ).'?paiement=retour',
+                    'success_url' => auth()->check()
+                        ? route('commandes.show', $commande).'?paiement=retour'
+                        : route('commandes.tracking', $commande->tracking_token),
 
-                    'cancel_url' => route(
-                        'paiements.create',
-                        $commande
-                    ),
+                    'cancel_url' => route('paiements.create', $commande),
 
                     'expires_at' => $expiration->timestamp,
                 ],
@@ -410,5 +404,34 @@ class PaiementController extends Controller
         } finally {
             $verrou->release();
         }
+    }
+
+    private function canAccessOrder(Commande $commande): bool
+    {
+        if (auth()->check()) {
+            return $commande->user_id !== null
+                && (int) $commande->user_id === (int) auth()->id();
+        }
+
+        $token = session()->get('order_access_tokens.'.$commande->id);
+
+        return is_string($token)
+            && $commande->tracking_token_hash !== null
+            && hash_equals(
+                $commande->tracking_token_hash,
+                hash('sha256', $token)
+            );
+    }
+
+    private function detailsUrl(Commande $commande): string
+    {
+        $token = session()->get('order_access_tokens.'.$commande->id)
+            ?: $commande->tracking_token;
+
+        if ($commande->user_id === null || ! auth()->check()) {
+            return route('commandes.tracking', $token);
+        }
+
+        return route('commandes.show', $commande);
     }
 }

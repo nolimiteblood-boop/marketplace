@@ -617,16 +617,15 @@
     <nav>
         <a href="{{ route('accueil') }}">Accueil</a>
 
-        @auth
-            <a href="{{ route('panier.index') }}" class="panier">
-                🛒 Mon panier
-                @if($nombreArticlesPanier > 0)
-                    <span class="panier-count">{{ $nombreArticlesPanier }}</span>
-                @endif
-            </a>
-        @else
+        <a href="{{ route('panier.index') }}" class="panier">
+            🛒 Mon panier
+            @if($nombreArticlesPanier > 0)
+                <span class="panier-count">{{ $nombreArticlesPanier }}</span>
+            @endif
+        </a>
+        @guest
             <a href="{{ route('login') }}">Connexion</a>
-        @endauth
+        @endguest
     </nav>
 
 </header>
@@ -646,6 +645,11 @@
     @if(session('error'))
         <div class="message-avis">
             {{ session('error') }}
+        </div>
+    @endif
+    @if(session('erreur'))
+        <div class="message-avis">
+            {{ session('erreur') }}
         </div>
     @endif
 
@@ -710,48 +714,31 @@
                 {{ $produit->boutique->nom ?? 'Boutique partenaire' }}
             </div>
 
+            <form action="{{ route('panier.ajouter', $produit->id) }}" method="POST">
+                @csrf
+                <label for="quantite-panier" class="detail">Quantité à ajouter</label>
+                <input id="quantite-panier" name="quantite" type="number" value="1" min="1"
+                       max="{{ max(1, min(99, $produit->stock)) }}" required
+                       @if($produit->stock < 1) disabled @endif
+                       style="display:block;width:100%;padding:12px;background:#151515;color:#fff;border:1px solid #444;">
+                <button type="submit" class="ajouter" @if($produit->stock < 1) disabled @endif>
+                    @if($produit->stock > 0) 🛒 Ajouter au panier @else Rupture de stock @endif
+                </button>
+            </form>
+
+            <form action="{{ route('panier.acheter-direct', $produit->id) }}" method="POST">
+                @csrf
+                <label for="quantite-directe" class="detail">Quantité pour l'achat direct</label>
+                <input id="quantite-directe" name="quantite" type="number" value="1" min="1"
+                       max="{{ max(1, min(99, $produit->stock)) }}" required
+                       @if($produit->stock < 1) disabled @endif
+                       style="display:block;width:100%;padding:12px;background:#151515;color:#fff;border:1px solid #444;">
+                <button type="submit" class="acheter-maintenant" @if($produit->stock < 1) disabled @endif>
+                    @if($produit->stock > 0) Payer maintenant @else Rupture de stock @endif
+                </button>
+            </form>
+
             @auth
-
-                <form
-                    action="{{ route('panier.ajouter', $produit->id) }}"
-                    method="POST"
-                >
-
-                    @csrf
-
-                    <button
-                        type="submit"
-                        class="ajouter"
-                        @if($produit->stock < 1) disabled @endif
-                    >
-                        @if($produit->stock > 0)
-                            🛒 Ajouter au panier
-                        @else
-                            Rupture de stock
-                        @endif
-                    </button>
-
-                </form>
-
-                <form
-                    action="{{ route('panier.acheter-direct', $produit->id) }}"
-                    method="POST"
-                >
-                    @csrf
-
-                    <button
-                        type="submit"
-                        class="acheter-maintenant"
-                        @if($produit->stock < 1) disabled @endif
-                    >
-                        @if($produit->stock > 0)
-                            Acheter maintenant
-                        @else
-                            Rupture de stock
-                        @endif
-                    </button>
-                </form>
-
                 <form action="{{ $estFavori
                     ? route('favoris.destroy', $produit)
                     : route('favoris.store', $produit) }}"
@@ -783,9 +770,6 @@
 
             @else
 
-                <a href="{{ route('login') }}" class="connexion">
-                    Connecte-toi pour acheter
-                </a>
                 <a href="{{ route('login') }}" class="connexion" style="margin-top:12px;">
                     Connecte-toi pour ajouter ce produit à tes favoris
                 </a>

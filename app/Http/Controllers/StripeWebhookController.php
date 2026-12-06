@@ -2,15 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\GuestOrderConfirmation;
 use App\Models\Commande;
 use App\Models\DeliveryEvent;
 use App\Models\StripeWebhookEvent;
 use App\Notifications\CommandeEnregistree;
 use App\Notifications\NouvelleCommandeCommercant;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\Mail;
 use Stripe\Exception\SignatureVerificationException;
 use Stripe\StripeClient;
 use Stripe\Webhook;
@@ -24,7 +26,7 @@ class StripeWebhookController extends Controller
         $signature = $request->header('Stripe-Signature');
         $secret = config('services.stripe.webhook_secret');
 
-        if (!$secret || !$signature) {
+        if (! $secret || ! $signature) {
             return response('Configuration webhook invalide.', 400);
         }
 
@@ -34,8 +36,8 @@ class StripeWebhookController extends Controller
                 $signature,
                 $secret
             );
-        } catch (UnexpectedValueException | SignatureVerificationException $e) {
-            Log::warning('Signature webhook Stripe invalide : ' . $e->getMessage());
+        } catch (UnexpectedValueException|SignatureVerificationException $e) {
+            Log::warning('Signature webhook Stripe invalide : '.$e->getMessage());
 
             return response('Signature invalide.', 400);
         }
@@ -70,7 +72,7 @@ class StripeWebhookController extends Controller
         }
 
         // Traiter uniquement les événements de paiement confirmés.
-        if (!in_array($event->type, [
+        if (! in_array($event->type, [
             'checkout.session.completed',
             'checkout.session.async_payment_succeeded',
         ], true)) {
@@ -105,7 +107,7 @@ class StripeWebhookController extends Controller
                 $event->id
             )->first();
 
-            if (!$evenement) {
+            if (! $evenement) {
                 Log::error("Impossible d'enregistrer un evenement Stripe.", [
                     'event_id' => $event->id,
                     'error' => $e->getMessage(),
@@ -116,7 +118,7 @@ class StripeWebhookController extends Controller
         }
 
         // Un événement déjà traité ne doit pas être traité une seconde fois.
-        if (!$evenementCree) {
+        if (! $evenementCree) {
             if ($evenement->status === 'processed') {
                 return response('Evenement deja traite.', 200);
             }
@@ -176,7 +178,7 @@ class StripeWebhookController extends Controller
                 ]);
             }
 
-            Log::error('Erreur webhook Stripe : ' . $e->getMessage(), [
+            Log::error('Erreur webhook Stripe : '.$e->getMessage(), [
                 'event_id' => $event->id,
             ]);
 
@@ -188,7 +190,7 @@ class StripeWebhookController extends Controller
     {
         $commandeId = $session->metadata->commande_id ?? null;
 
-        if (!$commandeId) {
+        if (! $commandeId) {
             return response('Identifiant de commande manquant.', 400);
         }
 
@@ -198,7 +200,7 @@ class StripeWebhookController extends Controller
             $paymentIntent = $paymentIntent->id ?? null;
         }
 
-        if (!$paymentIntent) {
+        if (! $paymentIntent) {
             Log::error('Payment Intent absent.');
 
             return response('Paiement incomplet.', 500);
@@ -214,7 +216,7 @@ class StripeWebhookController extends Controller
                 'paiementsBoutiques.boutique.utilisateur',
             ])->find($commandeId);
 
-            if (!$commande) {
+            if (! $commande) {
                 throw new \RuntimeException('Commande introuvable.');
             }
 
@@ -306,7 +308,7 @@ class StripeWebhookController extends Controller
             foreach ($commande->paiementsBoutiques as $paiement) {
                 $boutique = $paiement->boutique;
 
-                if (!$boutique || !$boutique->utilisateur) {
+                if (! $boutique || ! $boutique->utilisateur) {
                     continue;
                 }
 
@@ -321,6 +323,27 @@ class StripeWebhookController extends Controller
 
             return 'paye';
         });
+
+        if (in_array($resultat, ['paye', 'deja_paye'], true)) {
+            $commande = Commande::findOrFail($commandeId);
+
+            if (
+                $commande->customer_email &&
+                $commande->tracking_token &&
+                ! $commande->confirmation_email_sent_at
+            ) {
+                Mail::to($commande->customer_email)->send(
+                    new GuestOrderConfirmation(
+                        $commande,
+                        route('commandes.tracking', $commande->tracking_token)
+                    )
+                );
+
+                $commande->update([
+                    'confirmation_email_sent_at' => now(),
+                ]);
+            }
+        }
 
         // Rembourser un paiement arrivé après expiration de la commande.
         if ($resultat === 'remboursement_requis') {
@@ -344,7 +367,7 @@ class StripeWebhookController extends Controller
                 ],
                 [
                     'idempotency_key' => 'remboursement-commande-'
-                        . $commandeId . '-' . $session->id,
+                        .$commandeId.'-'.$session->id,
                 ]
             );
 

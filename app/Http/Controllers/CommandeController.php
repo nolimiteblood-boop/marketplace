@@ -10,12 +10,14 @@ use App\Models\DeliveryPackage;
 use App\Models\DeliveryPackageLine;
 use App\Models\LigneCommande;
 use App\Models\Produit;
+use App\Models\User;
 use App\Services\CommissionService;
 use App\Services\DeliveryQuoteService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class CommandeController extends Controller
@@ -23,14 +25,46 @@ class CommandeController extends Controller
     /**
      * Afficher le formulaire de commande.
      */
-    public function create()
+    public function create(Request $request)
     {
-        $panier = session()->get('panier', []);
+        session()->put(
+            'checkout_source',
+            $request->query('source') === 'direct' ? 'direct' : 'cart'
+        );
+
+        $panier = $this->checkoutBasket();
 
         if (empty($panier)) {
             return redirect()
                 ->route('panier.index')
                 ->with('error', 'Ton panier est vide.');
+        }
+
+        $produits = Produit::query()
+            ->whereIn('id', array_keys($panier))
+            ->where('actif', true)
+            ->get()
+            ->keyBy('id');
+        $articles = [];
+        $sousTotalCentimes = 0;
+
+        foreach ($panier as $id => $article) {
+            $produit = $produits->get($id);
+            $quantite = (int) ($article['quantite'] ?? 0);
+
+            if (! $produit || $quantite < 1 || $quantite > $produit->stock) {
+                return redirect()
+                    ->route('panier.index')
+                    ->with('error', 'Un produit ou une quantité de ton panier n’est plus disponible.');
+            }
+
+            $prixCentimes = (int) round((float) $produit->prix * 100);
+            $sousTotalCentimes += $prixCentimes * $quantite;
+            $articles[] = [
+                'produit' => $produit,
+                'quantite' => $quantite,
+                'sous_total' => $prixCentimes * $quantite / 100,
+            ];
         }
 
         $destinations = DeliveryDestination::query()
@@ -40,7 +74,36 @@ class CommandeController extends Controller
             ->orderBy('name')
             ->get();
 
-        return view('commandes.create', compact('destinations'));
+        $coordonnees = [];
+
+        if ($client = auth()->user()) {
+            [$prenom, $nom] = array_pad(
+                preg_split('/\s+/', trim($client->name), 2) ?: [],
+                2,
+                ''
+            );
+            $derniereCommande = $client->commandes()
+                ->with(['adresseLivraison', 'deliveryDestination'])
+                ->latest('id')
+                ->first();
+            $derniereAdresse = $derniereCommande?->adresseLivraison;
+
+            $coordonnees = [
+                'first_name' => $prenom,
+                'last_name' => $nom,
+                'email' => $client->email,
+                'telephone' => $derniereAdresse?->telephone,
+                'adresse' => $derniereAdresse?->adresse,
+                'complement_adresse' => $derniereAdresse?->complement_adresse,
+                'code_postal' => $derniereAdresse?->code_postal,
+                'ville' => $derniereAdresse?->ville,
+                'destination_code' => $derniereCommande?->deliveryDestination?->code,
+            ];
+        }
+
+        $sousTotal = $sousTotalCentimes / 100;
+
+        return view('commandes.create', compact('articles', 'destinations', 'coordonnees', 'sousTotal'));
     }
 
     public function quote(Request $request, DeliveryQuoteService $deliveryQuoteService)
@@ -52,7 +115,7 @@ class CommandeController extends Controller
             'code_postal' => 'required|string|max:20',
         ]);
 
-        $panier = session()->get('panier', []);
+        $panier = $this->checkoutBasket();
         if (empty($panier)) {
             throw ValidationException::withMessages([
                 'panier' => 'Ton panier est vide.',
@@ -149,23 +212,55 @@ class CommandeController extends Controller
         CommissionService $commissionService,
         DeliveryQuoteService $deliveryQuoteService
     ) {
+        $isAuthenticated = $request->user() !== null;
+        $createAccount = ! $isAuthenticated && $request->boolean('create_account');
+        $emailRules = [
+            $isAuthenticated ? 'nullable' : 'required',
+            'email',
+            'max:255',
+        ];
+
+        if ($createAccount) {
+            $emailRules[] = Rule::unique('users', 'email');
+        }
+
         $donnees = $request->validate([
-            'nom_complet' => 'required|string|max:255',
-            'telephone' => 'required|string|max:30',
-            'adresse' => 'required|string|max:255',
-            'code_postal' => 'required|string|max:20',
-            'ville' => 'required|string|max:100',
-            'destination_code' => 'required|string|max:8',
-            'delivery_mode' => 'required|in:normal,express',
+            'first_name' => [$isAuthenticated ? 'nullable' : 'required', 'string', 'max:100'],
+            'last_name' => [$isAuthenticated ? 'nullable' : 'required', 'string', 'max:100'],
+            'email' => $emailRules,
+            'nom_complet' => ['nullable', 'string', 'max:255'],
+            'telephone' => ['required', 'string', 'max:30'],
+            'adresse' => ['required', 'string', 'max:255'],
+            'complement_adresse' => ['nullable', 'string', 'max:255'],
+            'code_postal' => ['required', 'string', 'max:20'],
+            'ville' => ['required', 'string', 'max:100'],
+            'destination_code' => ['required', 'string', 'max:8'],
+            'delivery_mode' => ['required', 'in:normal,express'],
+            'create_account' => ['sometimes', 'boolean'],
+            'password' => [Rule::requiredIf($createAccount), 'nullable', 'string', 'min:8', 'confirmed'],
         ]);
 
-        $panier = session()->get('panier', []);
+        $panier = $this->checkoutBasket();
+        $sourceAchat = session()->get('checkout_source', 'cart');
 
         if (empty($panier)) {
             return redirect()
                 ->route('panier.index')
                 ->with('error', 'Ton panier est vide.');
         }
+
+        [$prenomProfil, $nomProfil] = array_pad(
+            preg_split('/\s+/', trim((string) $request->user()?->name), 2) ?: [],
+            2,
+            ''
+        );
+        $donnees['first_name'] = ($donnees['first_name'] ?? null) ?: $prenomProfil;
+        $donnees['last_name'] = ($donnees['last_name'] ?? null) ?: $nomProfil;
+        $donnees['email'] = $request->user()?->email ?? $donnees['email'];
+        $donnees['nom_complet'] = trim(
+            ($donnees['first_name'] ?? '').' '.($donnees['last_name'] ?? '')
+        ) ?: ($donnees['nom_complet'] ?? '');
+        $trackingToken = Str::random(64);
 
         $devisEnSession = session()->get('delivery_quote');
         if (
@@ -182,7 +277,9 @@ class CommandeController extends Controller
             $panier,
             $commissionService,
             $deliveryQuoteService,
-            $devisEnSession
+            $devisEnSession,
+            $createAccount,
+            $trackingToken
         ) {
             $totalCentimes = 0;
             $produits = [];
@@ -284,11 +381,27 @@ class CommandeController extends Controller
             }
 
             $payableTotalCentimes = $totalCentimes + $deliveryFeeCentimes;
+            $userId = auth()->id();
+
+            if ($createAccount) {
+                $client = User::create([
+                    'name' => trim($donnees['first_name'].' '.$donnees['last_name']),
+                    'email' => $donnees['email'],
+                    'password' => $donnees['password'],
+                    'role' => 'client',
+                ]);
+                $userId = $client->id;
+            }
 
             // Créer la commande.
             $commande = Commande::create([
                 'numero' => 'CMD-'.strtoupper(Str::random(10)),
-                'user_id' => auth()->id(),
+                'user_id' => $userId,
+                'customer_first_name' => $donnees['first_name'] ?: null,
+                'customer_last_name' => $donnees['last_name'] ?: null,
+                'customer_email' => $donnees['email'],
+                'tracking_token' => $trackingToken,
+                'tracking_token_hash' => hash('sha256', $trackingToken),
                 'total' => $payableTotalCentimes / 100,
                 'items_subtotal' => $itemsSubtotal,
                 'delivery_fee' => $deliveryFeeCentimes / 100,
@@ -331,6 +444,7 @@ class CommandeController extends Controller
                 'nom_complet' => $donnees['nom_complet'],
                 'telephone' => $donnees['telephone'],
                 'adresse' => $donnees['adresse'],
+                'complement_adresse' => $donnees['complement_adresse'] ?? null,
                 'code_postal' => $donnees['code_postal'],
                 'ville' => $donnees['ville'],
                 'pays' => $deliveryQuote['destination']->name,
@@ -426,27 +540,14 @@ class CommandeController extends Controller
             return $commande;
         });
 
-        /*
-         * Après un achat direct :
-         * restaurer le panier qui existait avant l'achat.
-         */
-        if (session()->get('achat_direct', false)) {
-            $ancienPanier = session()->get(
-                'panier_avant_achat_direct',
-                []
-            );
+        session()->put('order_access_tokens.'.$commande->id, $trackingToken);
 
-            session()->put('panier', $ancienPanier);
-
-            session()->forget([
-                'achat_direct',
-                'panier_avant_achat_direct',
-            ]);
+        if ($sourceAchat === 'direct') {
+            session()->forget('achat_direct_items');
         } else {
-            // Achat classique : vider le panier.
             session()->forget('panier');
         }
-        session()->forget('delivery_quote');
+        session()->forget(['delivery_quote', 'checkout_source']);
 
         // Rediriger vers le paiement.
         return redirect()
@@ -476,10 +577,45 @@ class CommandeController extends Controller
     public function show(Commande $commande)
     {
         abort_unless(
+            auth()->check() &&
             (int) $commande->user_id === (int) auth()->id(),
             403
         );
 
+        $this->loadOrderDetails($commande);
+
+        return view('commandes.show', [
+            'commande' => $commande,
+            'guestTracking' => false,
+        ]);
+    }
+
+    /**
+     * Show an order to the holder of its high-entropy tracking link.
+     */
+    public function tracking(string $token)
+    {
+        $tokenHash = hash('sha256', $token);
+        $commande = Commande::query()
+            ->where('tracking_token_hash', $tokenHash)
+            ->firstOrFail();
+
+        abort_unless(
+            hash_equals((string) $commande->tracking_token_hash, $tokenHash),
+            404
+        );
+
+        $this->loadOrderDetails($commande);
+
+        return view('commandes.show', [
+            'commande' => $commande,
+            'guestTracking' => true,
+            'trackingToken' => $token,
+        ]);
+    }
+
+    private function loadOrderDetails(Commande $commande): void
+    {
         $commande->load([
             'lignes.produit',
             'lignes.boutique',
@@ -491,8 +627,13 @@ class CommandeController extends Controller
             'deliveryPackages.lignes.ligneCommande.produit',
             'deliveryEvents',
         ]);
+    }
 
-        return view('commandes.show', compact('commande'));
+    private function checkoutBasket(): array
+    {
+        return session()->get('checkout_source') === 'direct'
+            ? session()->get('achat_direct_items', [])
+            : session()->get('panier', []);
     }
 
     private function basketSignature(

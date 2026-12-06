@@ -48,6 +48,54 @@ Route::post('/contact', [ContactController::class, 'store'])
     ->middleware('throttle:5,1')
     ->name('contact.store');
 
+// Panier et parcours d'achat accessibles avec ou sans compte.
+Route::get('/panier', [PanierController::class, 'index'])
+    ->name('panier.index');
+
+Route::post('/panier/ajouter/{produit}', [PanierController::class, 'ajouter'])
+    ->middleware('throttle:30,1')
+    ->name('panier.ajouter');
+
+Route::patch('/panier/modifier/{id}', [PanierController::class, 'modifier'])
+    ->name('panier.modifier');
+
+Route::delete('/panier/supprimer/{id}', [PanierController::class, 'supprimer'])
+    ->name('panier.supprimer');
+
+Route::post('/panier/acheter-direct/{produit}', [PanierController::class, 'acheterDirect'])
+    ->middleware('throttle:15,1')
+    ->name('panier.acheter-direct');
+
+Route::get('/commandes/creer', [ClientCommandeController::class, 'create'])
+    ->name('commandes.create');
+
+Route::post('/commandes', [ClientCommandeController::class, 'store'])
+    ->middleware('throttle:10,1')
+    ->name('commandes.store');
+
+Route::post('/commandes/devis', [ClientCommandeController::class, 'quote'])
+    ->middleware('throttle:15,1')
+    ->name('commandes.quote');
+
+Route::get('/paiement/{commande}', [PaiementController::class, 'create'])
+    ->name('paiements.create');
+
+Route::post('/paiement/{commande}/checkout', [PaiementController::class, 'checkout'])
+    ->middleware('throttle:10,1')
+    ->name('paiements.checkout');
+
+Route::get('/suivi-commande/{token}', [ClientCommandeController::class, 'tracking'])
+    ->where('token', '[A-Za-z0-9]{64}')
+    ->name('commandes.tracking');
+
+Route::post('/suivi-commande/{token}/confirmer-livraison', [
+    LivraisonController::class,
+    'confirmerClientInvite',
+])
+    ->where('token', '[A-Za-z0-9]{64}')
+    ->middleware('throttle:5,1')
+    ->name('commandes.tracking.confirm-delivery');
+
 Route::get('/', function () {
 
     $recherche = request('recherche');
@@ -232,38 +280,8 @@ Route::middleware(['auth'])->group(function () {
         ->name('commercant.demande.store');
 
     // ========================================
-    // PANIER
-    // ========================================
-
-    Route::get('/panier', [PanierController::class, 'index'])
-        ->name('panier.index');
-
-    Route::post('/panier/ajouter/{produit}', [PanierController::class, 'ajouter'])
-        ->name('panier.ajouter');
-
-    Route::patch('/panier/modifier/{id}', [PanierController::class, 'modifier'])
-        ->name('panier.modifier');
-
-    Route::delete('/panier/supprimer/{id}', [PanierController::class, 'supprimer'])
-        ->name('panier.supprimer');
-
-    Route::post(
-        '/panier/acheter-direct/{produit}',
-        [PanierController::class, 'acheterDirect'])
-        ->name('panier.acheter-direct');
-
-    // ========================================
     // COMMANDES CLIENT
     // ========================================
-
-    Route::get('/commandes/creer', [ClientCommandeController::class, 'create'])
-        ->name('commandes.create');
-
-    Route::post('/commandes', [ClientCommandeController::class, 'store'])
-        ->name('commandes.store');
-
-    Route::post('/commandes/devis', [ClientCommandeController::class, 'quote'])
-        ->name('commandes.quote');
 
     Route::get('/mes-commandes', [ClientCommandeController::class, 'index'])
         ->name('commandes.index');
@@ -273,16 +291,6 @@ Route::middleware(['auth'])->group(function () {
 
     Route::post('/commandes/{commande}/confirmer-livraison', [LivraisonController::class, 'confirmerClient'])
         ->name('commandes.confirmer-livraison');
-
-    // ========================================
-    // PAIEMENT CLIENT
-    // ========================================
-
-    Route::get('/paiement/{commande}', [PaiementController::class, 'create'])
-        ->name('paiements.create');
-
-    Route::post('/paiement/{commande}/checkout', [PaiementController::class, 'checkout'])
-        ->name('paiements.checkout');
 
     // ========================================
     // ESPACE COMMERÇANT
