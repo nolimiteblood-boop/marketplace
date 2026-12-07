@@ -333,12 +333,10 @@ class PaiementController extends Controller
                     );
             }
 
-            $session = $stripe->checkout->sessions->create(
-                [
-                    'mode' => 'payment',
-                    'payment_method_types' => ['card'],
-                    'line_items' => $articles,
-
+           $session = $stripe->checkout->sessions->create(
+    [
+        'mode' => 'payment',
+        'line_items' => $articles,
                     'client_reference_id' => (string) $commande->id,
 
                     'customer_email' => $commande->customer_email
