@@ -621,6 +621,7 @@ class CommandeController extends Controller
         if ($sourceAchat === 'direct') {
             session()->forget('achat_direct_items');
         } else {
+            session()->put('checkout_cancel_carts.'.$commande->id, $panier);
             session()->forget('panier');
         }
         session()->forget(['delivery_quote', 'checkout_source']);

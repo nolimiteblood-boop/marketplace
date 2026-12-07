@@ -46,6 +46,22 @@
                     </div>
                 @endif
 
+                @if (request()->query('paiement') === 'retour')
+                    @if ($commande->statut_paiement === 'paye')
+                        <div class="p-4 rounded-xl mb-5" style="background:#173d29;color:#8ee0a9;">
+                            Paiement confirmé par Stripe. Cette commande est payée.
+                        </div>
+                    @elseif ($commande->statut_paiement === 'en_attente')
+                        <div class="p-4 rounded-xl mb-5" style="background:#252d38;color:#c5d9f0;">
+                            Retour Stripe reçu : le paiement reste en attente de confirmation. La commande ne sera marquée payée qu’après validation du webhook Stripe signé.
+                        </div>
+                    @else
+                        <div class="p-4 rounded-xl mb-5" style="background:#42351d;color:#f3d58b;">
+                            Le retour Stripe ne confirme pas le paiement. Statut actuel : {{ str_replace('_', ' ', $commande->statut_paiement) }}.
+                        </div>
+                    @endif
+                @endif
+
                 @if($guestTracking)
                     <section class="rounded-xl p-5 mb-7" style="background:#252525;border:1px solid #444;">
                         <h2 class="text-lg font-bold mb-3" style="color:#bd984e;">Coordonnées de livraison</h2>
@@ -191,7 +207,28 @@
 
                     <p class="mt-3" style="color: #cccccc;">
                         <strong style="color: #bd984e;">Paiement :</strong>
-                        {{ str_replace('_', ' ', ucfirst($commande->statut_paiement)) }}
+                        @switch($commande->statut_paiement)
+                            @case('paye')
+                                Payé — confirmé par Stripe
+                                @break
+                            @case('en_attente')
+                                En attente — aucun paiement confirmé
+                                @break
+                            @case('expire')
+                                Expiré — aucun paiement confirmé
+                                @break
+                            @case('remboursement_en_cours')
+                                Remboursement en cours
+                                @break
+                            @case('remboursement_echoue')
+                                Remboursement échoué — vérification nécessaire
+                                @break
+                            @case('rembourse')
+                                Remboursé
+                                @break
+                            @default
+                                {{ str_replace('_', ' ', ucfirst($commande->statut_paiement)) }}
+                        @endswitch
                     </p>
 
                     <p class="mt-3" style="color: #cccccc;">
