@@ -172,16 +172,12 @@ class PaiementController extends Controller
                 }
 
                 try {
-                    $packageOverrides = $commande->deliveryPackages->every(
-                        fn ($package) => $package->length_cm && $package->width_cm && $package->height_cm
-                    )
-                        ? $commande->deliveryPackages->map(fn ($package) => [
-                            'weight_grams' => (int) $package->weight_grams,
-                            'length_cm' => (float) $package->length_cm,
-                            'width_cm' => (float) $package->width_cm,
-                            'height_cm' => (float) $package->height_cm,
-                        ])->all()
-                        : null;
+                    $packageWeightGrams = $commande->deliveryPackages->isNotEmpty()
+                        && $commande->deliveryPackages->every(
+                            fn ($package) => $package->weight_grams !== null && $package->weight_grams > 0
+                        )
+                            ? (int) $commande->deliveryPackages->sum('weight_grams')
+                            : null;
                     $quote = $deliveryQuoteService->quote(
                         $commande->deliveryDestination->code,
                         $commande->adresseLivraison->ville,
@@ -192,10 +188,7 @@ class PaiementController extends Controller
                             'prix_unitaire' => (float) $line->prix_unitaire,
                         ]),
                         $commande->id,
-                        $commande->deliveryPackages->sum('weight_grams'),
-                        $commande->adresseLivraison->code_postal,
-                        $packageOverrides,
-                        $commande->delivery_provider !== 'manual'
+                        $packageWeightGrams
                     );
                 } catch (ValidationException $exception) {
                     $expireExistingSession();
@@ -217,6 +210,8 @@ class PaiementController extends Controller
                     $quote['service_code'] !== $commande->delivery_service_code ||
                     $quote['service_name'] !== $commande->delivery_service_name ||
                     $quoteFeeCentimes !== (int) round((float) $commande->delivery_fee * 100) ||
+                    ($commande->delivery_snapshot_final_fee !== null &&
+                        $quoteFeeCentimes !== (int) round((float) $commande->delivery_snapshot_final_fee * 100)) ||
                     $quote['minimum_days'] !== $commande->delivery_estimate_min_days ||
                     $quote['maximum_days'] !== $commande->delivery_estimate_max_days ||
                     ($quote['delivery_date']

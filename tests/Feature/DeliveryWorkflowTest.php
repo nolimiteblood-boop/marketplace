@@ -6,9 +6,11 @@ use App\Mail\GuestOrderConfirmation;
 use App\Models\Boutique;
 use App\Models\Commande;
 use App\Models\DeliveryDestination;
+use App\Models\DeliveryEventType;
 use App\Models\DeliveryPackage;
 use App\Models\DeliveryPackageLine;
 use App\Models\DeliveryRate;
+use App\Models\DeliveryRateSupplement;
 use App\Models\DeliverySetting;
 use App\Models\LigneCommande;
 use App\Models\PaiementBoutique;
@@ -18,7 +20,6 @@ use App\Services\DeliveryQuoteService;
 use App\Services\ExchangeRateService;
 use App\Services\TransfertStripeService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
@@ -37,7 +38,7 @@ class DeliveryWorkflowTest extends TestCase
         config(['app.key' => 'base64:'.base64_encode(str_repeat('a', 32))]);
     }
 
-    public function test_free_delivery_threshold_uses_only_product_subtotal_for_modes_and_destinations(): void
+    public function test_free_delivery_threshold_is_country_specific_and_express_is_paid_by_default(): void
     {
         $product = $this->product();
         $service = app(DeliveryQuoteService::class);
@@ -45,31 +46,40 @@ class DeliveryWorkflowTest extends TestCase
 
         foreach (['MQ', 'FR', 'DM'] as $code) {
             $destination = $destinations->get($code);
-            $destination->update(['active' => true]);
-            foreach (['normal', 'express'] as $mode) {
-                $this->rate($destination, $mode);
-            }
+            $destination->update([
+                'active' => true,
+                'normal_free_threshold_eur' => $code === 'MQ' ? 200 : 150,
+            ]);
+            $this->rate($destination, 'normal');
         }
+        $this->rate($destinations->get('MQ'), 'express');
 
         foreach ([100.00, 149.99, 150.00, 200.00] as $subtotal) {
             $product->update(['prix' => $subtotal]);
 
             foreach (['MQ', 'FR', 'DM'] as $code) {
-                foreach (['normal', 'express'] as $mode) {
-                    $quote = $service->quote(
-                        $code,
-                        'Fort-de-France',
-                        $mode,
-                        [['produit' => $product->fresh(), 'quantite' => 1]]
-                    );
+                $quote = $service->quote(
+                    $code,
+                    'Fort-de-France',
+                    'normal',
+                    [['produit' => $product->fresh(), 'quantite' => 1]]
+                );
+                $threshold = $code === 'MQ' ? 200 : 150;
 
-                    $this->assertSame(
-                        $subtotal >= 150 ? 0.0 : 3.0,
-                        $quote['fee'],
-                        "{$code} {$mode} at product subtotal {$subtotal}"
-                    );
-                }
+                $this->assertSame(
+                    $subtotal >= $threshold ? 0.0 : 3.0,
+                    $quote['fee'],
+                    "{$code} normal at product subtotal {$subtotal}"
+                );
             }
+
+            $expressQuote = $service->quote(
+                'MQ',
+                'Fort-de-France',
+                'express',
+                [['produit' => $product->fresh(), 'quantite' => 1]]
+            );
+            $this->assertSame(3.0, $expressQuote['fee']);
         }
     }
 
@@ -253,7 +263,10 @@ class DeliveryWorkflowTest extends TestCase
         $product = $this->product(['express_enabled' => false]);
         $destination = DeliveryDestination::where('code', 'MQ')->firstOrFail();
         $destination->update(['active' => true]);
-        $this->rate($destination, 'normal', ['commune' => 'Fort-de-France']);
+        $this->rate($destination, 'normal', [
+            'zone_name' => 'Centre',
+            'communes' => ['Fort-de-France'],
+        ]);
 
         $this->withSession([
             'panier' => [$product->id => ['quantite' => 1]],
@@ -335,8 +348,436 @@ class DeliveryWorkflowTest extends TestCase
             ]);
             $this->fail('Preparation taking longer than the configured express ETA must be rejected.');
         } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('delivery_mode', $exception->errors());
+        }
+    }
+
+    public function test_weight_and_quantity_zone_rates_select_the_matching_tranche(): void
+    {
+        $product = $this->product(['weight_grams' => 500]);
+        $destination = DeliveryDestination::where('code', 'MQ')->firstOrFail();
+        $destination->update(['active' => true]);
+        $zone = [
+            'zone_name' => 'Centre',
+            'communes' => ['Fort-de-France', 'Lamentin'],
+            'fee_per_kg' => 0,
+            'surcharge' => 1,
+        ];
+        $this->rate($destination, 'normal', array_merge($zone, [
+            'min_quantity' => 1,
+            'max_quantity' => 1,
+            'base_fee' => 2,
+        ]));
+        $this->rate($destination, 'normal', array_merge($zone, [
+            'min_quantity' => 2,
+            'max_quantity' => 10,
+            'base_fee' => 7,
+        ]));
+
+        $service = app(DeliveryQuoteService::class);
+        $oneItem = $service->quote(
+            'MQ',
+            'Lamentin',
+            'normal',
+            [['produit' => $product, 'quantite' => 1]]
+        );
+        $twoItems = $service->quote(
+            'MQ',
+            'Fort-de-France',
+            'normal',
+            [['produit' => $product, 'quantite' => 2]]
+        );
+
+        $this->assertSame(3.0, $oneItem['fee']);
+        $this->assertSame(8.0, $twoItems['fee']);
+
+        try {
+            $service->quote(
+                'MQ',
+                'Saint-Joseph',
+                'normal',
+                [['produit' => $product, 'quantite' => 1]]
+            );
+            $this->fail('A commune outside the configured zone must not use that zone rate.');
+        } catch (ValidationException $exception) {
             $this->assertArrayHasKey('livraison', $exception->errors());
         }
+    }
+
+    public function test_admin_configures_separate_weight_and_quantity_supplements_that_accumulate(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $product = $this->product(['weight_grams' => 500]);
+        $destination = DeliveryDestination::where('code', 'MQ')->firstOrFail();
+        $destination->update(['active' => true]);
+        $rate = $this->rate($destination, 'normal', [
+            'base_fee' => 10,
+            'fee_per_kg' => 0,
+            'surcharge' => 0,
+        ]);
+
+        $this->actingAs($admin)
+            ->post(route('admin.livraisons.tarifs.supplements.store', $rate), [
+                'basis' => 'weight',
+                'min_value' => 500,
+                'max_value' => 1000,
+                'amount_eur' => '2.25',
+                'active' => '1',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+        $this->actingAs($admin)
+            ->post(route('admin.livraisons.tarifs.supplements.store', $rate), [
+                'basis' => 'quantity',
+                'min_value' => 2,
+                'max_value' => 3,
+                'amount_eur' => '3.75',
+                'active' => '1',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+        $this->actingAs($admin)
+            ->post(route('admin.livraisons.tarifs.supplements.store', $rate), [
+                'basis' => 'weight',
+                'min_value' => 1000,
+                'max_value' => 1500,
+                'amount_eur' => '99.00',
+                'active' => '1',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasErrors('min_value');
+        $this->actingAs($admin)
+            ->get(route('admin.livraisons.configuration'))
+            ->assertOk()
+            ->assertSee('Suppléments indépendants par tranche')
+            ->assertSee('Supprimer ce tarif inutilisé');
+
+        $quote = app(DeliveryQuoteService::class)->quote(
+            'MQ',
+            'Fort-de-France',
+            'normal',
+            [['produit' => $product, 'quantite' => 2]]
+        );
+
+        $this->assertSame(1, DeliveryRateSupplement::where('delivery_rate_id', $rate->id)
+            ->where('basis', 'weight')->count());
+        $this->assertSame(16.0, $quote['fee']);
+        $this->assertSame(10.0, $quote['base_fee_eur']);
+        $this->assertSame(2.25, $quote['weight_surcharge_eur']);
+        $this->assertSame(3.75, $quote['quantity_surcharge_eur']);
+        $this->assertSame(2, $quote['item_quantity']);
+        $this->assertSame(1000, $quote['weight_grams']);
+    }
+
+    public function test_admin_can_delete_unused_tariffs_but_not_tariffs_used_by_orders(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $destination = DeliveryDestination::where('code', 'MQ')->firstOrFail();
+        $usedRate = $this->rate($destination, 'normal');
+        $unusedRate = $this->rate($destination, 'normal');
+        $unusedSupplement = $unusedRate->supplements()->create([
+            'basis' => 'weight',
+            'min_value' => 1000,
+            'max_value' => 2000,
+            'amount_eur' => 1,
+            'active' => true,
+        ]);
+        [, , , , $commande] = $this->orderWithLine();
+        $commande->update(['delivery_rate_id' => $usedRate->id]);
+
+        $this->actingAs($admin)
+            ->delete(route('admin.livraisons.tarifs.destroy', $usedRate))
+            ->assertRedirect()
+            ->assertSessionHasErrors('tarif');
+
+        $this->assertDatabaseHas('delivery_rates', ['id' => $usedRate->id]);
+        $this->assertSame($usedRate->id, $commande->fresh()->delivery_rate_id);
+
+        $this->actingAs($admin)
+            ->delete(route('admin.livraisons.tarifs.destroy', $unusedRate))
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseMissing('delivery_rates', ['id' => $unusedRate->id]);
+        $this->assertDatabaseMissing('delivery_rate_supplements', ['id' => $unusedSupplement->id]);
+    }
+
+    public function test_express_is_martinique_only_and_requires_a_24_hour_rate(): void
+    {
+        $product = $this->product();
+        $destination = DeliveryDestination::where('code', 'MQ')->firstOrFail();
+        $destination->update(['active' => true]);
+        $rate = $this->rate($destination, 'express', ['maximum_days' => 2]);
+        $service = app(DeliveryQuoteService::class);
+        $items = [['produit' => $product, 'quantite' => 1]];
+
+        try {
+            $service->quote('MQ', 'Fort-de-France', 'express', $items);
+            $this->fail('Express must not be offered with a delivery estimate longer than 24 hours.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('livraison', $exception->errors());
+        }
+
+        $rate->update(['maximum_days' => 1]);
+        $this->assertSame(3.0, $service->quote('MQ', 'Fort-de-France', 'express', $items)['fee']);
+
+        try {
+            $service->quote('FR', 'Paris', 'express', $items);
+            $this->fail('Express must not be available outside Martinique.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('delivery_mode', $exception->errors());
+        }
+    }
+
+    public function test_delivery_quote_rejects_missing_or_zero_product_weight(): void
+    {
+        $product = $this->product();
+        $destination = DeliveryDestination::where('code', 'MQ')->firstOrFail();
+        $destination->update(['active' => true]);
+        $this->rate($destination, 'normal');
+
+        foreach ([null, 0] as $weight) {
+            $product->update(['weight_grams' => $weight]);
+
+            try {
+                app(DeliveryQuoteService::class)->quote(
+                    'MQ',
+                    'Fort-de-France',
+                    'normal',
+                    [['produit' => $product->fresh(), 'quantite' => 1]]
+                );
+                $this->fail('Missing or zero product weight must not be treated as free shipping weight.');
+            } catch (ValidationException $exception) {
+                $this->assertArrayHasKey('livraison', $exception->errors());
+            }
+        }
+    }
+
+    public function test_admin_can_configure_destination_thresholds_and_custom_unordered_package_events(): void
+    {
+        [, , $boutique, , $commande] = $this->orderWithLine();
+        $package = DeliveryPackage::create([
+            'commande_id' => $commande->id,
+            'boutique_id' => $boutique->id,
+            'status' => 'waiting',
+            'weight_grams' => 1000,
+        ]);
+        $admin = User::factory()->create(['role' => 'admin']);
+        $destination = DeliveryDestination::where('code', 'MQ')->firstOrFail();
+
+        $this->actingAs($admin)
+            ->patch(route('admin.livraisons.destinations.update', $destination), [
+                'active' => '1',
+                'customs_notes' => '',
+                'normal_free_threshold_eur' => '175.00',
+                'express_free_threshold_eur' => '',
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('delivery_destinations', [
+            'id' => $destination->id,
+            'normal_free_threshold_eur' => '175.00',
+            'express_free_threshold_eur' => null,
+        ]);
+
+        $product = $this->product(['prix' => 200]);
+        $this->rate($destination, 'normal');
+        $this->rate($destination, 'express');
+        $service = app(DeliveryQuoteService::class);
+        $items = [['produit' => $product, 'quantite' => 1]];
+        $this->assertSame(0.0, $service->quote('MQ', 'Fort-de-France', 'normal', $items)['fee']);
+        $this->assertSame(3.0, $service->quote('MQ', 'Fort-de-France', 'express', $items)['fee']);
+
+        $this->actingAs($admin)
+            ->patch(route('admin.livraisons.destinations.update', $destination), [
+                'active' => '1',
+                'customs_notes' => '',
+                'normal_free_threshold_eur' => '175.00',
+                'express_free_threshold_eur' => '100.00',
+            ])
+            ->assertRedirect();
+        $this->assertSame(0.0, $service->quote('MQ', 'Fort-de-France', 'express', $items)['fee']);
+
+        $this->actingAs($admin)
+            ->post(route('admin.livraisons.evenements.store'), [
+                'label' => 'Inspection personnalisée',
+            ])
+            ->assertRedirect();
+
+        $eventType = DeliveryEventType::where('code', 'inspection_personnalisee')->firstOrFail();
+        $this->actingAs($admin)
+            ->patch(route('admin.livraisons.evenements.update', $eventType), [
+                'label' => 'Inspection spéciale',
+                'active' => '1',
+            ])
+            ->assertRedirect();
+
+        $this->actingAs($admin)
+            ->post(route('admin.livraisons.colis.evenements.store', $package), [
+                'stage' => 'delivered',
+                'details' => 'Étape ajoutée avant les autres événements.',
+            ])
+            ->assertRedirect();
+
+        $this->actingAs($admin)
+            ->post(route('admin.livraisons.colis.evenements.store', $package), [
+                'stage' => $eventType->code,
+                'details' => 'Étape personnalisée.',
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('delivery_events', [
+            'package_id' => $package->id,
+            'stage' => 'delivered',
+            'details' => 'Étape ajoutée avant les autres événements.',
+        ]);
+        $this->assertDatabaseHas('delivery_events', [
+            'package_id' => $package->id,
+            'stage' => 'inspection_personnalisee',
+            'details' => 'Étape personnalisée.',
+        ]);
+        $this->assertSame('Inspection spéciale', $eventType->fresh()->label);
+        $this->assertSame('waiting', $package->fresh()->status);
+    }
+
+    public function test_checkout_sends_the_exact_stored_product_and_delivery_total_to_stripe(): void
+    {
+        [$customer, $commande] = $this->checkoutOrder();
+        $lineItems = null;
+        $stripeClient = \Mockery::mock(\Stripe\HttpClient\ClientInterface::class);
+        $stripeClient->shouldReceive('request')
+            ->once()
+            ->withArgs(function (
+                $method,
+                $url,
+                $headers,
+                $params,
+                $hasFile,
+                $apiMode
+            ) use (&$lineItems): bool {
+                $lineItems = $params['line_items'] ?? null;
+
+                return $method === 'post'
+                    && $url === 'https://api.stripe.com/v1/checkout/sessions'
+                    && $apiMode === 'v1';
+            })
+            ->andReturn([
+                json_encode([
+                    'id' => 'cs_test_shipping_total',
+                    'object' => 'checkout.session',
+                    'url' => 'https://checkout.stripe.com/c/pay/cs_test_shipping_total',
+                    'status' => 'open',
+                    'mode' => 'payment',
+                ], JSON_THROW_ON_ERROR),
+                200,
+                ['content-type' => 'application/json'],
+            ]);
+        \Stripe\ApiRequestor::setHttpClient($stripeClient);
+
+        try {
+            $this->actingAs($customer)
+                ->post(route('paiements.checkout', $commande))
+                ->assertRedirect('https://checkout.stripe.com/c/pay/cs_test_shipping_total');
+        } finally {
+            \Stripe\ApiRequestor::setHttpClient(null);
+        }
+
+        $this->assertSame([
+            [
+                'price_data' => [
+                    'currency' => 'eur',
+                    'product_data' => ['name' => 'Produit test'],
+                    'unit_amount' => 2400,
+                ],
+                'quantity' => 1,
+            ],
+            [
+                'price_data' => [
+                    'currency' => 'eur',
+                    'product_data' => [
+                        'name' => 'Frais de livraison Marketplace',
+                        'description' => 'Grille manuelle de test',
+                    ],
+                    'unit_amount' => 300,
+                ],
+                'quantity' => 1,
+            ],
+        ], $lineItems);
+        $this->assertSame('cs_test_shipping_total', $commande->fresh()->stripe_checkout_session_id);
+    }
+
+    public function test_checkout_rejects_a_changed_delivery_total_before_creating_a_stripe_session(): void
+    {
+        [$customer, $commande, $rate] = $this->checkoutOrder();
+        $rate->update(['base_fee' => 2]);
+        $stripeClient = \Mockery::mock(\Stripe\HttpClient\ClientInterface::class);
+        $stripeClient->shouldNotReceive('request');
+        \Stripe\ApiRequestor::setHttpClient($stripeClient);
+
+        try {
+            $this->actingAs($customer)
+                ->post(route('paiements.checkout', $commande))
+                ->assertRedirect(route('commandes.show', $commande))
+                ->assertSessionHas('error', 'Le tarif de livraison ou le montant de la commande a changé. Aucun paiement ne sera lancé.');
+        } finally {
+            \Stripe\ApiRequestor::setHttpClient(null);
+        }
+
+        $this->assertNull($commande->fresh()->stripe_checkout_session_id);
+    }
+
+    public function test_checkout_rejects_a_snapshot_amount_that_differs_from_the_quote(): void
+    {
+        [$customer, $commande] = $this->checkoutOrder();
+        $commande->update(['delivery_snapshot_final_fee' => 2.00]);
+        $stripeClient = \Mockery::mock(\Stripe\HttpClient\ClientInterface::class);
+        $stripeClient->shouldNotReceive('request');
+        \Stripe\ApiRequestor::setHttpClient($stripeClient);
+
+        try {
+            $this->actingAs($customer)
+                ->post(route('paiements.checkout', $commande))
+                ->assertRedirect(route('commandes.show', $commande))
+                ->assertSessionHas('error', 'Le tarif de livraison ou le montant de la commande a changé. Aucun paiement ne sera lancé.');
+        } finally {
+            \Stripe\ApiRequestor::setHttpClient(null);
+        }
+
+        $this->assertNull($commande->fresh()->stripe_checkout_session_id);
+    }
+
+    public function test_manual_pending_quote_recalculation_refreshes_snapshot_but_paid_orders_are_untouched(): void
+    {
+        [, $commande, $rate] = $this->checkoutOrder();
+        $line = $commande->lignes()->firstOrFail();
+        DeliveryPackage::create([
+            'commande_id' => $commande->id,
+            'boutique_id' => $line->boutique_id,
+            'status' => 'waiting',
+            'weight_grams' => 2000,
+        ]);
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($admin)
+            ->post(route('admin.livraisons.commandes.recalculer-devis', $commande))
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $commande->refresh();
+        $this->assertSame(2000, $commande->delivery_snapshot_weight_grams);
+        $this->assertSame('4.00', $commande->delivery_snapshot_weight_surcharge_eur);
+        $this->assertSame('5.00', $commande->delivery_fee);
+        $this->assertSame('5.00', $commande->delivery_snapshot_final_fee);
+
+        $commande->update(['statut_paiement' => 'paye']);
+        $rate->update(['base_fee' => 20]);
+        $this->actingAs($admin)
+            ->post(route('admin.livraisons.commandes.recalculer-devis', $commande))
+            ->assertRedirect()
+            ->assertSessionHasErrors('livraison');
+
+        $this->assertSame('5.00', $commande->fresh()->delivery_snapshot_final_fee);
+        $this->assertSame('5.00', $commande->fresh()->delivery_fee);
     }
 
     public function test_checkout_quote_is_revalidated_and_shipping_is_separate_from_shop_commission(): void
@@ -345,7 +786,10 @@ class DeliveryWorkflowTest extends TestCase
         $product = $this->product(['prix' => 24.00]);
         $destination = DeliveryDestination::where('code', 'MQ')->firstOrFail();
         $destination->update(['active' => true]);
-        $this->rate($destination, 'normal');
+        $rate = $this->rate($destination, 'normal', [
+            'zone_name' => 'Centre',
+            'communes' => ['Fort-de-France'],
+        ]);
         $cart = [$product->id => ['quantite' => 1]];
 
         $this->actingAs($client)
@@ -378,6 +822,19 @@ class DeliveryWorkflowTest extends TestCase
         $this->assertSame('27.00', $commande->total);
         $this->assertSame('3.00', $commande->delivery_fee);
         $this->assertSame('24.00', $commande->items_subtotal);
+        $this->assertSame('MQ', $commande->delivery_snapshot_destination_code);
+        $this->assertSame($destination->name, $commande->delivery_snapshot_destination_name);
+        $this->assertSame('Fort-de-France', $commande->delivery_snapshot_commune);
+        $this->assertSame('Centre', $commande->delivery_snapshot_zone);
+        $this->assertSame(1, $commande->delivery_snapshot_item_quantity);
+        $this->assertSame(1000, $commande->delivery_snapshot_weight_grams);
+        $this->assertSame('1.00', $commande->delivery_snapshot_base_fee_eur);
+        $this->assertSame('0.00', $commande->delivery_snapshot_fixed_surcharge_eur);
+        $this->assertSame('2.00', $commande->delivery_snapshot_weight_surcharge_eur);
+        $this->assertSame('0.00', $commande->delivery_snapshot_quantity_surcharge_eur);
+        $this->assertSame('0.00', $commande->delivery_snapshot_margin_percent);
+        $this->assertSame('3.00', $commande->delivery_snapshot_final_fee);
+        $this->assertSame('eur', $commande->delivery_snapshot_currency);
         $this->assertSame('2.40', $commande->commission_plateforme);
         $this->assertSame('21.60', $commande->montant_commercants);
         $this->assertDatabaseHas('delivery_packages', [
@@ -410,6 +867,9 @@ class DeliveryWorkflowTest extends TestCase
             ->assertSessionHasErrors('livraison');
 
         $this->assertSame(1, Commande::count());
+        $rate->update(['base_fee' => 999]);
+        $this->assertSame('3.00', $commande->fresh()->delivery_fee);
+        $this->assertSame('3.00', $commande->fresh()->delivery_snapshot_final_fee);
     }
 
     public function test_only_admin_can_confirm_pickup_and_admin_can_split_real_package_quantities(): void
@@ -606,127 +1066,24 @@ class DeliveryWorkflowTest extends TestCase
         $this->assertNull($payment->fresh()->stripe_transfer_id);
     }
 
-    public function test_fedex_sandbox_quote_uses_official_api_response_and_ecb_conversion(): void
+    public function test_legacy_fedex_settings_do_not_call_a_carrier_api(): void
     {
-        Cache::forget('delivery.fx.ecb.USD');
+        Http::fake();
         $product = $this->product();
         $destination = DeliveryDestination::where('code', 'MQ')->firstOrFail();
         $destination->update(['active' => true]);
-        $rate = $this->rate($destination, 'normal');
-
+        $this->rate($destination, 'normal');
         DeliverySetting::updateOrCreate(['key' => 'fedex_enabled'], ['value' => '1']);
-        DeliverySetting::updateOrCreate(['key' => 'fedex_test_mode'], ['value' => '1']);
-        DeliverySetting::updateOrCreate(['key' => 'fedex_margin_percent'], ['value' => '0']);
-        DeliverySetting::updateOrCreate([
-            'key' => 'fedex_normal_service_types',
-        ], ['value' => '["INTERNATIONAL_ECONOMY"]']);
-        DeliverySetting::updateOrCreate(['key' => 'fx_enabled'], ['value' => '1']);
-
-        config([
-            'services.stripe.currency' => 'eur',
-            'services.fedex.sandbox.client_id' => 'sandbox-client-test',
-            'services.fedex.sandbox.client_secret' => 'sandbox-secret-test',
-            'services.fedex.sandbox.account_number' => '123456789',
-            'services.delivery.fedex_origin_postal_code' => '97200',
-            'services.delivery.fedex_origin_city' => 'Fort-de-France',
-            'services.delivery.fedex_pickup_type' => 'DROPOFF_AT_FEDEX_LOCATION',
-        ]);
-
-        $ecbDate = now('UTC')->format('Y-m-d');
-        $ecbXml = '<Envelope><Cube><Cube time="'.$ecbDate.'"><Cube currency="USD" rate="1.1"/></Cube></Cube></Envelope>';
-        Http::fake([
-            'https://apis-sandbox.fedex.com/oauth/token' => Http::response([
-                'access_token' => 'sandbox-access-token',
-                'expires_in' => 3600,
-            ]),
-            'https://apis-sandbox.fedex.com/rate/v1/rates/quotes' => Http::response([
-                'output' => [
-                    'rateReplyDetails' => [[
-                        'serviceType' => 'INTERNATIONAL_ECONOMY',
-                        'serviceName' => 'FedEx International Economy',
-                        'ratedShipmentDetails' => [[
-                            'rateType' => 'ACCOUNT',
-                            'totalNetCharge' => 110,
-                            'currency' => 'USD',
-                            'quoteNumber' => 'test-quote-123',
-                        ]],
-                    ]],
-                ],
-            ]),
-            'https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml' => Http::response($ecbXml),
-        ]);
-
         $quote = app(DeliveryQuoteService::class)->quote(
             'MQ',
             'Fort-de-France',
             'normal',
-            [['produit' => $product, 'quantite' => 1]],
-            null,
-            1200,
-            '97200',
-            [[
-                'weight_grams' => 1200,
-                'length_cm' => 20,
-                'width_cm' => 10,
-                'height_cm' => 8,
-            ]]
+            [['produit' => $product, 'quantite' => 1]]
         );
 
-        $this->assertSame('fedex', $quote['provider']);
-        $this->assertSame('INTERNATIONAL_ECONOMY', $quote['service_code']);
-        $this->assertSame('USD', $quote['provider_currency']);
-        $this->assertSame('0.9090909091', $quote['provider_fx_rate_to_eur']);
-        $this->assertSame('100.00', number_format($quote['fee'], 2, '.', ''));
-        $this->assertSame($rate->id, $quote['rate']->id);
-        Http::assertSent(fn (HttpRequest $request) => str_ends_with(
-            $request->url(),
-            '/rate/v1/rates/quotes'
-        ) && $request->data()['requestedShipment']['requestedPackageLineItems'][0]['weight']['value'] === 1.2);
-    }
-
-    public function test_fedex_without_a_matching_rate_fails_closed_instead_of_using_manual_price(): void
-    {
-        $product = $this->product();
-        $destination = DeliveryDestination::where('code', 'MQ')->firstOrFail();
-        $destination->update(['active' => true]);
-        $this->rate($destination, 'normal', ['base_fee' => 1]);
-        DeliverySetting::updateOrCreate(['key' => 'fedex_enabled'], ['value' => '1']);
-        DeliverySetting::updateOrCreate(['key' => 'fedex_test_mode'], ['value' => '1']);
-        DeliverySetting::updateOrCreate([
-            'key' => 'fedex_normal_service_types',
-        ], ['value' => '["INTERNATIONAL_ECONOMY"]']);
-        config([
-            'services.fedex.sandbox.client_id' => 'sandbox-client-no-rate',
-            'services.fedex.sandbox.client_secret' => 'sandbox-secret-test',
-            'services.fedex.sandbox.account_number' => '123456789',
-            'services.delivery.fedex_origin_postal_code' => '97200',
-            'services.delivery.fedex_origin_city' => 'Fort-de-France',
-            'services.delivery.fedex_pickup_type' => 'DROPOFF_AT_FEDEX_LOCATION',
-        ]);
-        Http::fake([
-            'https://apis-sandbox.fedex.com/oauth/token' => Http::response([
-                'access_token' => 'sandbox-access-token',
-                'expires_in' => 3600,
-            ]),
-            'https://apis-sandbox.fedex.com/rate/v1/rates/quotes' => Http::response([
-                'output' => ['rateReplyDetails' => []],
-            ]),
-        ]);
-
-        try {
-            app(DeliveryQuoteService::class)->quote(
-                'MQ',
-                'Fort-de-France',
-                'normal',
-                [['produit' => $product, 'quantite' => 1]],
-                null,
-                null,
-                '97200'
-            );
-            $this->fail('A missing carrier quote must not fall back to the manual rate.');
-        } catch (ValidationException $exception) {
-            $this->assertArrayHasKey('livraison', $exception->errors());
-        }
+        $this->assertSame('manual', $quote['provider']);
+        $this->assertSame(3.0, $quote['fee']);
+        Http::assertNothingSent();
     }
 
     public function test_ecb_rate_must_be_fresh_and_enabled_for_non_eur_checkout(): void
@@ -785,6 +1142,7 @@ class DeliveryWorkflowTest extends TestCase
     {
         DeliverySetting::updateOrCreate(['key' => 'fx_enabled'], ['value' => '0']);
         config(['services.stripe.currency' => 'usd']);
+        DeliveryDestination::where('code', 'MQ')->update(['active' => true]);
 
         try {
             app(DeliveryQuoteService::class)->quote(
@@ -799,6 +1157,75 @@ class DeliveryWorkflowTest extends TestCase
         }
     }
 
+    /**
+     * @return array{User, Commande, DeliveryRate}
+     */
+    private function checkoutOrder(): array
+    {
+        config([
+            'services.stripe.secret' => 'sk_test_checkout',
+            'services.stripe.currency' => 'eur',
+        ]);
+        $customer = User::factory()->create();
+        $product = $this->product(['prix' => 24.00]);
+        $destination = DeliveryDestination::where('code', 'MQ')->firstOrFail();
+        $destination->update(['active' => true]);
+        $rate = $this->rate($destination, 'normal');
+
+        $commande = Commande::create([
+            'user_id' => $customer->id,
+            'numero' => 'CMD-'.Str::upper(Str::random(10)),
+            'total' => 27.00,
+            'items_subtotal' => 24.00,
+            'delivery_fee' => 3.00,
+            'delivery_mode' => 'normal',
+            'delivery_destination_id' => $destination->id,
+            'delivery_rate_id' => $rate->id,
+            'delivery_provider' => 'manual',
+            'delivery_quote_status' => 'confirmed_manual',
+            'delivery_quote_expires_at' => now()->addHour(),
+            'delivery_estimate_min_days' => $rate->minimum_days,
+            'delivery_estimate_max_days' => $rate->maximum_days,
+            'delivery_snapshot_destination_code' => $destination->code,
+            'delivery_snapshot_destination_name' => $destination->name,
+            'delivery_snapshot_commune' => 'Fort-de-France',
+            'delivery_snapshot_item_quantity' => 1,
+            'delivery_snapshot_weight_grams' => 1000,
+            'delivery_snapshot_base_fee_eur' => 1.00,
+            'delivery_snapshot_fixed_surcharge_eur' => 0.00,
+            'delivery_snapshot_weight_surcharge_eur' => 2.00,
+            'delivery_snapshot_quantity_surcharge_eur' => 0.00,
+            'delivery_snapshot_margin_percent' => 0.00,
+            'delivery_snapshot_final_fee' => 3.00,
+            'delivery_snapshot_currency' => 'eur',
+            'currency' => 'eur',
+            'fx_rate_to_eur' => '1.0000000000',
+            'fx_source' => 'identity',
+            'statut' => 'en_attente',
+            'statut_paiement' => 'en_attente',
+            'payment_expires_at' => now()->addHour(),
+        ]);
+
+        \App\Models\AdresseLivraison::create([
+            'commande_id' => $commande->id,
+            'nom_complet' => 'Client Test',
+            'telephone' => '0696000000',
+            'adresse' => '1 rue du Centre',
+            'code_postal' => '97200',
+            'ville' => 'Fort-de-France',
+            'pays' => $destination->name,
+        ]);
+        LigneCommande::create([
+            'commande_id' => $commande->id,
+            'produit_id' => $product->id,
+            'boutique_id' => $product->boutique_id,
+            'quantite' => 1,
+            'prix_unitaire' => 24.00,
+        ]);
+
+        return [$customer, $commande, $rate];
+    }
+
     private function rate(DeliveryDestination $destination, string $mode, array $overrides = []): DeliveryRate
     {
         return DeliveryRate::create(array_merge([
@@ -809,11 +1236,14 @@ class DeliveryWorkflowTest extends TestCase
             'commune' => null,
             'min_weight_grams' => 0,
             'max_weight_grams' => 30000,
+            'min_quantity' => 1,
+            'max_quantity' => 1000000,
             'base_fee' => 1,
             'fee_per_kg' => 2,
+            'surcharge' => 0,
             'margin_percent' => 0,
             'minimum_days' => 1,
-            'maximum_days' => 3,
+            'maximum_days' => $mode === 'express' ? 1 : 3,
             'cutoff_time' => '23:59:00',
             'service_days' => [1, 2, 3, 4, 5, 6, 7],
             'daily_capacity' => 50,

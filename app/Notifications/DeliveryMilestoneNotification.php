@@ -26,7 +26,8 @@ class DeliveryMilestoneNotification extends Notification
             'commande_id' => $this->event->commande_id,
             'package_id' => $this->event->package_id,
             'stage' => $this->event->stage,
-            'message' => $this->event->details ?: str_replace('_', ' ', $this->event->stage),
+            'message' => $this->event->details
+                ?: ($this->event->eventType?->label ?? str_replace('_', ' ', $this->event->stage)),
         ];
     }
 }
