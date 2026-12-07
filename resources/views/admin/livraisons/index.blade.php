@@ -60,11 +60,9 @@
                             @csrf
                             <label>Étape
                                 <select name="stage" required style="display:block;width:100%;background:#111;color:#fff;padding:8px;">
-                                    <option value="handed_to_carrier">Remis transporteur</option>
-                                    <option value="in_transit">En transit</option>
-                                    <option value="delivered">Livré (suivi transporteur)</option>
-                                    <option value="incident">Incident</option>
-                                    <option value="returned">Retour</option>
+                                    @foreach($eventTypes as $eventType)
+                                        <option value="{{ $eventType->code }}">{{ $eventType->label }}</option>
+                                    @endforeach
                                 </select>
                             </label>
                             <label>Détail / preuve
@@ -72,6 +70,18 @@
                             </label>
                             <button style="align-self:end;background:#333;color:#fff;padding:9px;border-radius:8px;">Enregistrer l’étape</button>
                         </form>
+
+                        @if($package->events->isNotEmpty())
+                            <ol style="margin-top:12px;border-top:1px solid #383838;padding-top:10px;">
+                                @foreach($package->events->sortBy('occurred_at') as $event)
+                                    <li style="color:#ccc;margin:6px 0;">
+                                        {{ $event->occurred_at->format('d/m/Y à H:i') }} —
+                                        {{ $event->eventType?->label ?? str_replace('_', ' ', $event->stage) }}
+                                        @if($event->details)<span style="color:#999;"> · {{ $event->details }}</span>@endif
+                                    </li>
+                                @endforeach
+                            </ol>
+                        @endif
 
                         @if($package->commande->statut_paiement === 'en_attente' && !$package->commande->stripe_checkout_session_id)
                             <form method="POST" action="{{ route('admin.livraisons.commandes.recalculer-devis', $package->commande) }}" style="margin-top:12px;">

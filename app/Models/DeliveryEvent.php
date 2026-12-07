@@ -31,4 +31,9 @@ class DeliveryEvent extends Model
     {
         return $this->belongsTo(DeliveryPackage::class, 'package_id');
     }
+
+    public function eventType(): BelongsTo
+    {
+        return $this->belongsTo(DeliveryEventType::class, 'stage', 'code');
+    }
 }

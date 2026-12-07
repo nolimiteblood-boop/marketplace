@@ -8,8 +8,9 @@ use App\Models\Categorie;
 use App\Models\Produit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\Rule;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class ProduitController extends Controller
 {
@@ -87,11 +88,16 @@ class ProduitController extends Controller
             'express_enabled' => 'required|boolean',
             'preparation_delay' => 'required|in:immediate,under_2h,few_hours,24h,custom',
             'preparation_hours' => 'required_if:preparation_delay,custom|nullable|integer|min:1|max:720',
-            'weight_grams' => 'required|integer|min:1|max:1000000',
+            'weight' => ['required', 'numeric', 'gt:0', 'max:1000000'],
+            'weight_unit' => ['required', Rule::in(['g', 'kg'])],
             'length_cm' => 'required|numeric|min:0.1|max:10000',
             'width_cm' => 'required|numeric|min:0.1|max:10000',
             'height_cm' => 'required|numeric|min:0.1|max:10000',
         ]);
+        $donnees['weight_grams'] = $this->weightInGrams(
+            $donnees['weight'],
+            $donnees['weight_unit']
+        );
 
         $boutique = $this->boutique();
 
@@ -175,11 +181,16 @@ class ProduitController extends Controller
             'express_enabled' => 'required|boolean',
             'preparation_delay' => 'required|in:immediate,under_2h,few_hours,24h,custom',
             'preparation_hours' => 'required_if:preparation_delay,custom|nullable|integer|min:1|max:720',
-            'weight_grams' => 'required|integer|min:1|max:1000000',
+            'weight' => ['required', 'numeric', 'gt:0', 'max:1000000'],
+            'weight_unit' => ['required', Rule::in(['g', 'kg'])],
             'length_cm' => 'required|numeric|min:0.1|max:10000',
             'width_cm' => 'required|numeric|min:0.1|max:10000',
             'height_cm' => 'required|numeric|min:0.1|max:10000',
         ]);
+        $donnees['weight_grams'] = $this->weightInGrams(
+            $donnees['weight'],
+            $donnees['weight_unit']
+        );
 
         $image = $produit->image;
 
@@ -230,5 +241,25 @@ class ProduitController extends Controller
         return redirect()
             ->route('commercant.produits.index')
             ->with('success', 'Produit supprimé avec succès !');
+    }
+
+    private function weightInGrams(int|float|string $weight, string $unit): int
+    {
+        $weightInGrams = (float) $weight * ($unit === 'kg' ? 1000 : 1);
+        $roundedWeight = (int) round($weightInGrams);
+
+        if (
+            ! is_finite($weightInGrams) ||
+            $roundedWeight < 1 ||
+            $roundedWeight > 1000000 ||
+            abs($weightInGrams - $roundedWeight) > 0.000001 ||
+            ($unit === 'g' && (float) $weight !== floor((float) $weight))
+        ) {
+            throw ValidationException::withMessages([
+                'weight' => 'Le poids doit représenter au moins 1 g et être précis au gramme près.',
+            ]);
+        }
+
+        return $roundedWeight;
     }
 }

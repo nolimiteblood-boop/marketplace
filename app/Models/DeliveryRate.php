@@ -16,9 +16,14 @@ class DeliveryRate extends Model
         'commune',
         'min_weight_grams',
         'max_weight_grams',
+        'min_quantity',
+        'max_quantity',
         'base_fee',
         'fee_per_kg',
+        'surcharge',
         'margin_percent',
+        'zone_name',
+        'communes',
         'minimum_days',
         'maximum_days',
         'cutoff_time',
@@ -32,9 +37,13 @@ class DeliveryRate extends Model
         return [
             'min_weight_grams' => 'integer',
             'max_weight_grams' => 'integer',
+            'min_quantity' => 'integer',
+            'max_quantity' => 'integer',
             'base_fee' => 'decimal:2',
             'fee_per_kg' => 'decimal:2',
+            'surcharge' => 'decimal:2',
             'margin_percent' => 'decimal:2',
+            'communes' => 'array',
             'service_days' => 'array',
             'daily_capacity' => 'integer',
             'active' => 'boolean',
@@ -49,5 +58,10 @@ class DeliveryRate extends Model
     public function commandes(): HasMany
     {
         return $this->hasMany(Commande::class);
+    }
+
+    public function supplements(): HasMany
+    {
+        return $this->hasMany(DeliveryRateSupplement::class);
     }
 }

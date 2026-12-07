@@ -173,7 +173,7 @@
                         <ol style="margin-top:16px;border-top:1px solid #444;padding-top:12px;">
                             @foreach($commande->deliveryEvents as $event)
                                 <li style="color:#ccc;margin:6px 0;">
-                                    {{ $event->occurred_at->format('d/m/Y à H:i') }} — {{ str_replace('_', ' ', $event->stage) }}
+                                    {{ $event->occurred_at->format('d/m/Y à H:i') }} — {{ $event->eventType?->label ?? str_replace('_', ' ', $event->stage) }}
                                     @if($event->details)<span style="color:#999;"> · {{ $event->details }}</span>@endif
                                 </li>
                             @endforeach

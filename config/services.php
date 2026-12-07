@@ -36,27 +36,10 @@ return [
     ],
 
     'delivery' => [
-        'free_threshold_eur' => (float) env('DELIVERY_FREE_THRESHOLD_EUR', 150),
         'origin_code' => env('DELIVERY_ORIGIN_CODE', 'MQ'),
         'timezone' => env('DELIVERY_TIMEZONE', 'America/Martinique'),
         'fx_enabled' => (bool) env('DELIVERY_ECB_FX_ENABLED', false),
         'fx_max_age_hours' => (int) env('DELIVERY_FX_MAX_AGE_HOURS', 120),
-        'fedex_origin_postal_code' => env('DELIVERY_FEDEX_ORIGIN_POSTAL_CODE'),
-        'fedex_origin_city' => env('DELIVERY_FEDEX_ORIGIN_CITY'),
-        'fedex_pickup_type' => env('DELIVERY_FEDEX_PICKUP_TYPE'),
-    ],
-
-    'fedex' => [
-        'sandbox' => [
-            'client_id' => env('FEDEX_SANDBOX_CLIENT_ID'),
-            'client_secret' => env('FEDEX_SANDBOX_CLIENT_SECRET'),
-            'account_number' => env('FEDEX_SANDBOX_ACCOUNT_NUMBER'),
-        ],
-        'production' => [
-            'client_id' => env('FEDEX_PRODUCTION_CLIENT_ID'),
-            'client_secret' => env('FEDEX_PRODUCTION_CLIENT_SECRET'),
-            'account_number' => env('FEDEX_PRODUCTION_ACCOUNT_NUMBER'),
-        ],
     ],
 
 ];

@@ -121,11 +121,28 @@ class CommandeController extends Controller
         if (! $destinationCode) {
             $matchingDestinations = DeliveryDestination::query()
                 ->where('active', true)
-                ->whereHas('rates', function ($query) use ($data) {
+                ->with(['rates' => function ($query) {
                     $query->where('active', true)
-                        ->where('origin_code', config('services.delivery.origin_code', 'MQ'))
-                        ->whereNotNull('commune')
-                        ->whereRaw('LOWER(commune) = ?', [mb_strtolower(trim($data['ville']))]);
+                        ->where('origin_code', config('services.delivery.origin_code', 'MQ'));
+                }])
+                ->get()
+                ->filter(function (DeliveryDestination $destination) use ($data): bool {
+                    $commune = mb_strtolower(trim($data['ville']));
+
+                    return $destination->rates->contains(function ($rate) use ($commune): bool {
+                        if ($rate->commune !== null) {
+                            return mb_strtolower(trim($rate->commune)) === $commune;
+                        }
+
+                        return $rate->communes !== null && in_array(
+                            $commune,
+                            array_map(
+                                static fn (string $name): string => mb_strtolower(trim($name)),
+                                $rate->communes
+                            ),
+                            true
+                        );
+                    });
                 })
                 ->pluck('code')
                 ->unique()
@@ -180,12 +197,7 @@ class CommandeController extends Controller
                     $destinationCode,
                     $data['ville'],
                     $mode,
-                    $items,
-                    null,
-                    null,
-                    $data['code_postal'],
-                    null,
-                    false
+                    $items
                 );
             } catch (ValidationException $exception) {
                 $modeErrors[$mode] = $exception->errors();
@@ -403,11 +415,7 @@ class CommandeController extends Controller
                 $donnees['ville'],
                 $donnees['delivery_mode'],
                 $produits,
-                null,
-                null,
-                $donnees['code_postal'],
-                null,
-                false
+                null
             );
             $itemsSubtotal = $totalCentimes / 100;
             $deliveryFeeCentimes = (int) round($deliveryQuote['fee'] * 100);
@@ -497,6 +505,7 @@ class CommandeController extends Controller
                 'delivery_quote_expires_at' => Carbon::createFromTimestamp(
                     (int) $devisEnSession['expires_at']
                 ),
+                ...$deliveryQuote['snapshot_attributes'],
                 'statut' => 'en_attente',
                 'statut_paiement' => 'en_attente',
                 'commission_plateforme' => 0,
@@ -692,7 +701,7 @@ class CommandeController extends Controller
             'deliveryRate',
             'deliveryPackages.boutique',
             'deliveryPackages.lignes.ligneCommande.produit',
-            'deliveryEvents',
+            'deliveryEvents.eventType',
         ]);
     }
 
