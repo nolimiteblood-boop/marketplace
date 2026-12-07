@@ -5,14 +5,36 @@ namespace App\Http\Controllers;
 use App\Models\Commande;
 use App\Services\DeliveryQuoteService;
 use Illuminate\Support\Carbon;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\ValidationException;
 use Stripe\Exception\ApiErrorException;
 use Stripe\StripeClient;
 
 class PaiementController extends Controller
 {
+    /**
+     * Afficher le retour d'un paiement Stripe non finalisé sans modifier la commande.
+     */
+    public function failure(Commande $commande): View|RedirectResponse
+    {
+        abort_unless($this->canAccessOrder($commande), 403);
+
+        if ($commande->statut_paiement === 'paye') {
+            session()->forget('checkout_cancel_carts.'.$commande->id);
+        } else {
+            $cart = session()->pull('checkout_cancel_carts.'.$commande->id);
+
+            if (! session()->has('panier') && is_array($cart)) {
+                session()->put('panier', $cart);
+            }
+        }
+
+        return view('paiements.echec', compact('commande'));
+    }
+
     /**
      * Afficher la page de paiement.
      */
@@ -350,11 +372,13 @@ class PaiementController extends Controller
                         'transfer_group' => 'COMMANDE_'.$commande->id,
                     ],
 
-                    'success_url' => auth()->check()
-                        ? route('commandes.show', $commande).'?paiement=retour'
-                        : route('commandes.tracking', $commande->tracking_token),
+                    'success_url' => (
+                        auth()->check()
+                            ? route('commandes.show', $commande)
+                            : route('commandes.tracking', $commande->tracking_token)
+                    ).'?paiement=retour',
 
-                    'cancel_url' => route('paiements.create', $commande),
+                    'cancel_url' => route('paiements.echec', $commande),
 
                     'expires_at' => $expiration->timestamp,
                 ],

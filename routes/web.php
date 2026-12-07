@@ -80,6 +80,9 @@ Route::post('/commandes/livraison/tarifs', [ClientCommandeController::class, 'de
 Route::get('/paiement/{commande}', [PaiementController::class, 'create'])
     ->name('paiements.create');
 
+Route::get('/paiement/{commande}/echec', [PaiementController::class, 'failure'])
+    ->name('paiements.echec');
+
 Route::post('/paiement/{commande}/checkout', [PaiementController::class, 'checkout'])
     ->middleware('throttle:10,1')
     ->name('paiements.checkout');

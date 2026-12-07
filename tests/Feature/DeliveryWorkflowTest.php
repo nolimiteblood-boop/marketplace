@@ -644,6 +644,7 @@ class DeliveryWorkflowTest extends TestCase
     {
         [$customer, $commande] = $this->checkoutOrder();
         $lineItems = null;
+        $checkoutParameters = null;
         $stripeClient = \Mockery::mock(\Stripe\HttpClient\ClientInterface::class);
         $stripeClient->shouldReceive('request')
             ->once()
@@ -654,8 +655,9 @@ class DeliveryWorkflowTest extends TestCase
                 $params,
                 $hasFile,
                 $apiMode
-            ) use (&$lineItems): bool {
+            ) use (&$lineItems, &$checkoutParameters): bool {
                 $lineItems = $params['line_items'] ?? null;
+                $checkoutParameters = $params;
 
                 return $method === 'post'
                     && $url === 'https://api.stripe.com/v1/checkout/sessions'
@@ -703,6 +705,14 @@ class DeliveryWorkflowTest extends TestCase
                 'quantity' => 1,
             ],
         ], $lineItems);
+        $this->assertSame(
+            route('commandes.show', $commande).'?paiement=retour',
+            $checkoutParameters['success_url']
+        );
+        $this->assertSame(
+            route('paiements.echec', $commande),
+            $checkoutParameters['cancel_url']
+        );
         $this->assertSame('cs_test_shipping_total', $commande->fresh()->stripe_checkout_session_id);
     }
 
