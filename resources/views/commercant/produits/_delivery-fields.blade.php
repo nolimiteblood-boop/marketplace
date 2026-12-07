@@ -1,9 +1,17 @@
 <div class="champ">
-    <label for="weight_grams">Poids unitaire (grammes) *</label>
-    <input type="number" id="weight_grams" name="weight_grams"
-           value="{{ old('weight_grams', $produit->weight_grams ?? '') }}"
-           min="1" max="1000000" required>
-    @error('weight_grams') <p class="erreur">{{ $message }}</p> @enderror
+    <label for="weight">Poids unitaire *</label>
+    <div style="display:flex;gap:8px;align-items:center;">
+        <input type="number" id="weight" name="weight" step="0.001"
+               value="{{ old('weight', $produit->weight_grams ?? '') }}"
+               min="0.001" required>
+        <select name="weight_unit" aria-label="Unité du poids" required>
+            <option value="g" @selected(old('weight_unit', 'g') === 'g')>g</option>
+            <option value="kg" @selected(old('weight_unit') === 'kg')>kg</option>
+        </select>
+    </div>
+    <p class="aide">Le poids est enregistré en grammes. En grammes, saisis un nombre entier; en kilogrammes, jusqu’à trois décimales.</p>
+    @error('weight') <p class="erreur">{{ $message }}</p> @enderror
+    @error('weight_unit') <p class="erreur">{{ $message }}</p> @enderror
 </div>
 
 <div class="champ">

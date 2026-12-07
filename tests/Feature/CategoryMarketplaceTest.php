@@ -89,14 +89,41 @@ class CategoryMarketplaceTest extends TestCase
                 'stock' => 2,
                 'express_enabled' => '0',
                 'preparation_delay' => '24h',
-                'weight_grams' => 1000,
+                'weight' => '1.250',
+                'weight_unit' => 'kg',
                 'length_cm' => 10,
                 'width_cm' => 10,
                 'height_cm' => 10,
             ])
             ->assertRedirect(route('commercant.produits.index'));
 
-        $this->assertDatabaseHas('produits', ['nom' => 'Produit classé', 'categorie_id' => $child->id]);
+        $this->assertDatabaseHas('produits', [
+            'nom' => 'Produit classé',
+            'categorie_id' => $child->id,
+            'weight_grams' => 1250,
+        ]);
+
+        $this->actingAs($merchant)
+            ->post(route('commercant.produits.store'), [
+                'nom' => 'Produit en grammes',
+                'categorie_parent_id' => $parent->id,
+                'categorie_id' => $child->id,
+                'prix' => 12.50,
+                'stock' => 2,
+                'express_enabled' => '0',
+                'preparation_delay' => '24h',
+                'weight' => '1250',
+                'weight_unit' => 'g',
+                'length_cm' => 10,
+                'width_cm' => 10,
+                'height_cm' => 10,
+            ])
+            ->assertRedirect(route('commercant.produits.index'));
+
+        $this->assertDatabaseHas('produits', [
+            'nom' => 'Produit en grammes',
+            'weight_grams' => 1250,
+        ]);
 
         $this->actingAs($merchant)
             ->from(route('commercant.produits.create'))
@@ -108,12 +135,32 @@ class CategoryMarketplaceTest extends TestCase
                 'stock' => 2,
                 'express_enabled' => '0',
                 'preparation_delay' => '24h',
-                'weight_grams' => 1000,
+                'weight' => '1000',
+                'weight_unit' => 'g',
                 'length_cm' => 10,
                 'width_cm' => 10,
                 'height_cm' => 10,
             ])
             ->assertSessionHasErrors('categorie_id');
+
+        $this->actingAs($merchant)
+            ->from(route('commercant.produits.create'))
+            ->post(route('commercant.produits.store'), [
+                'nom' => 'Poids invalide',
+                'categorie_parent_id' => $parent->id,
+                'categorie_id' => $child->id,
+                'prix' => 12.50,
+                'stock' => 2,
+                'express_enabled' => '0',
+                'preparation_delay' => '24h',
+                'weight' => '1.5',
+                'weight_unit' => 'g',
+                'length_cm' => 10,
+                'width_cm' => 10,
+                'height_cm' => 10,
+            ])
+            ->assertSessionHasErrors('weight');
+        $this->assertDatabaseMissing('produits', ['nom' => 'Poids invalide']);
 
         $child->update(['active' => false]);
         $this->actingAs($merchant)

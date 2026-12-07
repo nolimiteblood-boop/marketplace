@@ -59,6 +59,19 @@ class Commande extends Model
         'delivery_provider_fx_rate_to_eur',
         'delivery_provider_fx_at',
         'delivery_estimate_at',
+        'delivery_snapshot_destination_code',
+        'delivery_snapshot_destination_name',
+        'delivery_snapshot_commune',
+        'delivery_snapshot_zone',
+        'delivery_snapshot_item_quantity',
+        'delivery_snapshot_weight_grams',
+        'delivery_snapshot_base_fee_eur',
+        'delivery_snapshot_fixed_surcharge_eur',
+        'delivery_snapshot_weight_surcharge_eur',
+        'delivery_snapshot_quantity_surcharge_eur',
+        'delivery_snapshot_margin_percent',
+        'delivery_snapshot_final_fee',
+        'delivery_snapshot_currency',
     ];
 
     protected $casts = [
@@ -85,6 +98,14 @@ class Commande extends Model
         'delivery_provider_fx_rate_to_eur' => 'decimal:10',
         'delivery_provider_fx_at' => 'datetime',
         'delivery_estimate_at' => 'datetime',
+        'delivery_snapshot_item_quantity' => 'integer',
+        'delivery_snapshot_weight_grams' => 'integer',
+        'delivery_snapshot_base_fee_eur' => 'decimal:2',
+        'delivery_snapshot_fixed_surcharge_eur' => 'decimal:2',
+        'delivery_snapshot_weight_surcharge_eur' => 'decimal:2',
+        'delivery_snapshot_quantity_surcharge_eur' => 'decimal:2',
+        'delivery_snapshot_margin_percent' => 'decimal:2',
+        'delivery_snapshot_final_fee' => 'decimal:2',
     ];
 
     public function utilisateur(): BelongsTo

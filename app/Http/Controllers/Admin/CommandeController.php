@@ -6,16 +6,18 @@ use App\Http\Controllers\Controller;
 use App\Models\Commande;
 use App\Models\DeliveryDestination;
 use App\Models\DeliveryEvent;
+use App\Models\DeliveryEventType;
 use App\Models\DeliveryPackage;
 use App\Models\DeliveryPackageLine;
 use App\Models\DeliveryRate;
+use App\Models\DeliveryRateSupplement;
 use App\Models\DeliverySetting;
 use App\Notifications\DeliveryMilestoneNotification;
 use App\Notifications\StatutCommandeModifie;
 use App\Services\DeliveryQuoteService;
-use App\Services\FedExRateService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -45,7 +47,7 @@ class CommandeController extends Controller
             'deliveryRate',
             'deliveryPackages.boutique',
             'deliveryPackages.lignes.ligneCommande.produit',
-            'deliveryEvents',
+            'deliveryEvents.eventType',
         ]);
 
         return view('admin.commandes.show', compact('commande'));
@@ -58,115 +60,53 @@ class CommandeController extends Controller
             'commande.adresseLivraison',
             'boutique',
             'lignes.ligneCommande.produit',
+            'events.eventType',
         ])->latest()->paginate(40);
+        $eventTypes = DeliveryEventType::query()
+            ->where('package_event', true)
+            ->where('active', true)
+            ->orderBy('label')
+            ->get();
 
-        return view('admin.livraisons.index', compact('packages'));
+        return view('admin.livraisons.index', compact('packages', 'eventTypes'));
     }
 
-    public function configurationLivraison(FedExRateService $fedExRateService)
+    public function configurationLivraison()
     {
-        $destinations = DeliveryDestination::with('rates')
+        $destinations = DeliveryDestination::with([
+            'rates' => fn ($query) => $query->withCount('commandes')->with('supplements'),
+        ])
             ->orderBy('region')
             ->orderBy('name')
             ->get()
             ->groupBy('region');
-        $freeThreshold = (float) DeliverySetting::query()
-            ->where('key', 'free_threshold_eur')
-            ->value('value');
         $deliverySettings = DeliverySetting::query()
-            ->whereIn('key', [
-                'fx_enabled',
-                'fedex_enabled',
-                'fedex_test_mode',
-                'fedex_margin_percent',
-                'fedex_normal_service_types',
-                'fedex_express_service_types',
-            ])
+            ->where('key', 'fx_enabled')
             ->pluck('value', 'key');
-        $fedexConfigured = [
-            'sandbox' => $fedExRateService->isConfigured(true),
-            'production' => $fedExRateService->isConfigured(false),
-        ];
+        $eventTypes = DeliveryEventType::query()
+            ->where('package_event', true)
+            ->orderBy('label')
+            ->get();
 
         return view('admin.livraisons.configuration', compact(
             'destinations',
-            'freeThreshold',
             'deliverySettings',
-            'fedexConfigured'
+            'eventTypes'
         ));
     }
 
-    public function updateSeuilGratuit(Request $request)
-    {
-        $data = $request->validate([
-            'free_threshold_eur' => ['required', 'numeric', 'min:0', 'max:100000'],
-        ]);
-
-        DeliverySetting::updateOrCreate(
-            ['key' => 'free_threshold_eur'],
-            ['value' => number_format((float) $data['free_threshold_eur'], 2, '.', '')]
-        );
-
-        return back()->with('success', 'Seuil de livraison gratuite mis à jour. Il porte uniquement sur le sous-total des produits en EUR.');
-    }
-
-    public function updateProviderConfiguration(Request $request, FedExRateService $fedExRateService)
+    public function updateProviderConfiguration(Request $request)
     {
         $data = $request->validate([
             'fx_enabled' => ['required', 'boolean'],
-            'fedex_enabled' => ['required', 'boolean'],
-            'fedex_test_mode' => ['required', 'boolean'],
-            'fedex_margin_percent' => ['required', 'numeric', 'min:0', 'max:100'],
-            'fedex_normal_service_types' => ['nullable', 'string', 'max:500'],
-            'fedex_express_service_types' => ['nullable', 'string', 'max:500'],
         ]);
 
-        $normalServices = $this->parseFedexServiceTypes($data['fedex_normal_service_types'] ?? '');
-        $expressServices = $this->parseFedexServiceTypes($data['fedex_express_service_types'] ?? '');
-        $testMode = (bool) $data['fedex_test_mode'];
+        DeliverySetting::updateOrCreate(
+            ['key' => 'fx_enabled'],
+            ['value' => $data['fx_enabled'] ? '1' : '0']
+        );
 
-        if ($data['fedex_enabled'] && ! $fedExRateService->isConfigured($testMode)) {
-            throw ValidationException::withMessages([
-                'fedex_enabled' => 'Le mode FedEx choisi n’est pas entièrement configuré dans les variables d’environnement.',
-            ]);
-        }
-
-        if ($data['fedex_enabled'] && $normalServices === [] && $expressServices === []) {
-            throw ValidationException::withMessages([
-                'fedex_normal_service_types' => 'Sélectionne au moins un service FedEx avant d’activer l’adaptateur.',
-            ]);
-        }
-
-        foreach ([
-            'fx_enabled' => $data['fx_enabled'] ? '1' : '0',
-            'fedex_enabled' => $data['fedex_enabled'] ? '1' : '0',
-            'fedex_test_mode' => $testMode ? '1' : '0',
-            'fedex_margin_percent' => number_format((float) $data['fedex_margin_percent'], 2, '.', ''),
-            'fedex_normal_service_types' => json_encode($normalServices, JSON_THROW_ON_ERROR),
-            'fedex_express_service_types' => json_encode($expressServices, JSON_THROW_ON_ERROR),
-        ] as $key => $value) {
-            DeliverySetting::updateOrCreate(['key' => $key], ['value' => $value]);
-        }
-
-        return back()->with('success', 'Configuration du change et de FedEx enregistrée. Les identifiants restent uniquement dans l’environnement.');
-    }
-
-    private function parseFedexServiceTypes(string $serviceTypes): array
-    {
-        $types = array_values(array_unique(array_filter(array_map(
-            static fn (string $type): string => strtoupper(trim($type)),
-            explode(',', $serviceTypes)
-        ))));
-
-        foreach ($types as $type) {
-            if (! preg_match('/^[A-Z0-9_]{2,50}$/', $type)) {
-                throw ValidationException::withMessages([
-                    'fedex_normal_service_types' => 'Les codes de services FedEx doivent être des identifiants séparés par des virgules.',
-                ]);
-            }
-        }
-
-        return $types;
+        return back()->with('success', 'Configuration des taux de change enregistrée.');
     }
 
     public function updateDestination(Request $request, DeliveryDestination $destination)
@@ -174,11 +114,22 @@ class CommandeController extends Controller
         $data = $request->validate([
             'active' => ['required', 'boolean'],
             'customs_notes' => ['nullable', 'string', 'max:5000'],
+            'normal_free_threshold_eur' => ['required', 'numeric', 'min:0', 'max:100000'],
+            'express_free_threshold_eur' => ['nullable', 'numeric', 'min:0', 'max:100000'],
         ]);
 
+        $data['normal_free_threshold_eur'] = number_format(
+            (float) $data['normal_free_threshold_eur'],
+            2,
+            '.',
+            ''
+        );
+        $data['express_free_threshold_eur'] = isset($data['express_free_threshold_eur'])
+            ? number_format((float) $data['express_free_threshold_eur'], 2, '.', '')
+            : null;
         $destination->update($data);
 
-        return back()->with('success', 'Destination mise à jour. Elle ne sera proposée que si un tarif actif la couvre.');
+        return back()->with('success', 'Destination et seuils de gratuité mis à jour.');
     }
 
     public function storeTarifLivraison(Request $request)
@@ -193,24 +144,117 @@ class CommandeController extends Controller
 
     public function updateTarifLivraison(Request $request, DeliveryRate $rate)
     {
-        $data = $this->validatedTarif($request);
+        $data = $this->validatedTarif($request, $rate);
         $rate->update($data);
         $rate->destination()->update(['active' => true]);
 
         return back()->with('success', 'Tarif manuel mis à jour.');
     }
 
-    private function validatedTarif(Request $request): array
+    public function destroyTarifLivraison(DeliveryRate $rate)
+    {
+        $deleted = DB::transaction(function () use ($rate): bool {
+            $lockedRate = DeliveryRate::query()
+                ->whereKey($rate->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedRate->commandes()->exists()) {
+                return false;
+            }
+
+            $lockedRate->delete();
+
+            return true;
+        });
+
+        if (! $deleted) {
+            return back()->withErrors([
+                'tarif' => 'Ce tarif est utilisé par une commande historique et ne peut pas être supprimé. Désactivez-le à la place.',
+            ]);
+        }
+
+        return back()->with('success', 'Tarif supprimé.');
+    }
+
+    public function storeTarifSupplement(Request $request, DeliveryRate $rate)
+    {
+        $rate->supplements()->create($this->validatedTarifSupplement($request, $rate));
+
+        return back()->with('success', 'Supplément de tranche ajouté.');
+    }
+
+    public function updateTarifSupplement(
+        Request $request,
+        DeliveryRate $rate,
+        DeliveryRateSupplement $supplement
+    ) {
+        abort_unless($supplement->delivery_rate_id === $rate->id, 404);
+        $supplement->update($this->validatedTarifSupplement($request, $rate, $supplement));
+
+        return back()->with('success', 'Supplément de tranche mis à jour.');
+    }
+
+    public function destroyTarifSupplement(DeliveryRate $rate, DeliveryRateSupplement $supplement)
+    {
+        abort_unless($supplement->delivery_rate_id === $rate->id, 404);
+        $supplement->delete();
+
+        return back()->with('success', 'Supplément de tranche supprimé.');
+    }
+
+    private function validatedTarifSupplement(
+        Request $request,
+        DeliveryRate $rate,
+        ?DeliveryRateSupplement $currentSupplement = null
+    ): array {
+        $data = $request->validate([
+            'basis' => ['required', Rule::in(['weight', 'quantity'])],
+            'min_value' => ['required', 'integer', 'min:1', 'max:1000000'],
+            'max_value' => ['required', 'integer', 'gt:min_value', 'max:1000000'],
+            'amount_eur' => ['required', 'numeric', 'min:0', 'max:100000'],
+            'active' => ['required', 'boolean'],
+        ]);
+        $data['active'] = $request->boolean('active');
+
+        if ($data['active']) {
+            $overlappingSupplement = $rate->supplements()
+                ->where('basis', $data['basis'])
+                ->where('active', true)
+                ->when(
+                    $currentSupplement,
+                    fn ($query) => $query->where('id', '!=', $currentSupplement->id)
+                )
+                ->where('min_value', '<=', $data['max_value'])
+                ->where('max_value', '>=', $data['min_value'])
+                ->exists();
+
+            if ($overlappingSupplement) {
+                throw ValidationException::withMessages([
+                    'min_value' => 'Une autre tranche active de même type recouvre déjà ces valeurs.',
+                ]);
+            }
+        }
+
+        return $data;
+    }
+
+    private function validatedTarif(Request $request, ?DeliveryRate $currentRate = null): array
     {
         $data = $request->validate([
             'destination_id' => ['required', 'integer', Rule::exists('delivery_destinations', 'id')],
             'mode' => ['required', Rule::in(['normal', 'express'])],
             'label' => ['required', 'string', 'max:120'],
             'commune' => ['nullable', 'string', 'max:100'],
+            'zone_name' => ['nullable', 'string', 'max:100'],
+            'communes' => ['nullable', 'string', 'max:5000'],
             'min_weight_grams' => ['required', 'integer', 'min:0'],
             'max_weight_grams' => ['required', 'integer', 'gt:min_weight_grams', 'max:1000000'],
+            'min_quantity' => ['required', 'integer', 'min:1', 'max:1000000'],
+            'max_quantity' => ['required', 'integer', 'gt:min_quantity', 'max:1000000'],
             'base_fee' => ['required', 'numeric', 'min:0.01', 'max:100000'],
             'fee_per_kg' => ['required', 'numeric', 'min:0', 'max:100000'],
+            'surcharge' => ['required', 'numeric', 'min:0', 'max:100000'],
             'margin_percent' => ['required', 'numeric', 'min:0', 'max:100'],
             'minimum_days' => ['required', 'integer', 'min:1', 'max:365'],
             'maximum_days' => ['required', 'integer', 'gte:minimum_days', 'max:365'],
@@ -220,13 +264,138 @@ class CommandeController extends Controller
             'daily_capacity' => ['required', 'integer', 'min:1', 'max:100000'],
             'active' => ['nullable', 'boolean'],
         ]);
+        $data['minimum_days'] = (int) $data['minimum_days'];
+        $data['maximum_days'] = (int) $data['maximum_days'];
+
+        $destination = DeliveryDestination::findOrFail($data['destination_id']);
+        if ($data['mode'] === 'express' && $destination->code !== 'MQ') {
+            throw ValidationException::withMessages([
+                'destination_id' => 'La livraison express 24 h ne peut être configurée qu’en Martinique.',
+            ]);
+        }
+
+        if (
+            $data['mode'] === 'express' &&
+            ($data['minimum_days'] !== 1 || $data['maximum_days'] !== 1)
+        ) {
+            throw ValidationException::withMessages([
+                'maximum_days' => 'Le délai de livraison express doit être de 24 h.',
+            ]);
+        }
 
         $data['origin_code'] = config('services.delivery.origin_code', 'MQ');
         $data['commune'] = filled($data['commune'] ?? null) ? trim($data['commune']) : null;
+        $data['zone_name'] = filled($data['zone_name'] ?? null) ? trim($data['zone_name']) : null;
+        $communes = array_values(array_unique(array_filter(array_map(
+            'trim',
+            preg_split('/[\r\n,;]+/', (string) ($data['communes'] ?? '')) ?: []
+        ))));
+
+        if (
+            ($data['commune'] !== null && ($data['zone_name'] !== null || $communes !== [])) ||
+            ($data['zone_name'] !== null && $communes === []) ||
+            ($data['zone_name'] === null && $communes !== [])
+        ) {
+            throw ValidationException::withMessages([
+                'communes' => 'Choisis une commune exacte ou un nom de zone avec sa liste de communes.',
+            ]);
+        }
+
+        $data['communes'] = $communes === [] ? null : $communes;
         $data['service_days'] = array_values(array_unique(array_map('intval', $data['service_days'])));
         $data['active'] = $request->boolean('active');
 
+        if ($data['active']) {
+            $geographyKey = $this->geographyKey($data['commune'], $data['communes']);
+
+            $overlappingRate = DeliveryRate::query()
+                ->where('destination_id', $data['destination_id'])
+                ->where('origin_code', $data['origin_code'])
+                ->where('mode', $data['mode'])
+                ->where('active', true)
+                ->when($currentRate, fn ($query) => $query->where('id', '!=', $currentRate->id))
+                ->get()
+                ->first(function (DeliveryRate $rate) use ($data, $geographyKey): bool {
+                    return $this->geographyKey($rate->commune, $rate->communes) === $geographyKey
+                        && $rate->min_weight_grams <= $data['max_weight_grams']
+                        && $rate->max_weight_grams >= $data['min_weight_grams']
+                        && $rate->min_quantity <= $data['max_quantity']
+                        && $rate->max_quantity >= $data['min_quantity'];
+                });
+
+            if ($overlappingRate) {
+                throw ValidationException::withMessages([
+                    'min_weight_grams' => 'Une autre grille active recouvre déjà ces plages de poids et de quantité pour cette zone.',
+                ]);
+            }
+        }
+
         return $data;
+    }
+
+    /**
+     * @param  array<int, string>|null  $communes
+     */
+    private function geographyKey(?string $commune, ?array $communes): string
+    {
+        if ($commune !== null) {
+            return 'commune:'.mb_strtolower(trim($commune));
+        }
+
+        if ($communes === null) {
+            return 'all';
+        }
+
+        $normalizedCommunes = array_map(
+            static fn (string $name): string => mb_strtolower(trim($name)),
+            $communes
+        );
+        sort($normalizedCommunes);
+
+        return 'zone:'.json_encode($normalizedCommunes, JSON_THROW_ON_ERROR);
+    }
+
+    public function storeDeliveryEventType(Request $request)
+    {
+        $data = $request->validate([
+            'label' => ['required', 'string', 'max:120'],
+        ]);
+        $code = Str::slug($data['label'], '_');
+
+        if ($code === '' || strlen($code) > 60) {
+            throw ValidationException::withMessages([
+                'label' => 'Le libellé doit produire un identifiant de statut valide.',
+            ]);
+        }
+
+        if (DeliveryEventType::where('code', $code)->exists()) {
+            throw ValidationException::withMessages([
+                'label' => 'Un statut avec ce libellé existe déjà.',
+            ]);
+        }
+
+        DeliveryEventType::create([
+            'code' => $code,
+            'label' => $data['label'],
+            'active' => true,
+            'package_event' => true,
+        ]);
+
+        return back()->with('success', 'Étape de colis ajoutée.');
+    }
+
+    public function updateDeliveryEventType(Request $request, DeliveryEventType $eventType)
+    {
+        abort_unless($eventType->package_event, 404);
+
+        $data = $request->validate([
+            'label' => ['required', 'string', 'max:120'],
+            'active' => ['required', 'boolean'],
+        ]);
+
+        $eventType->update($data);
+
+        return back()->with('success', 'Étape de colis mise à jour.');
     }
 
     public function recupererColis(DeliveryPackage $package)
@@ -318,33 +487,15 @@ class CommandeController extends Controller
     public function ajouterEvenementColis(Request $request, DeliveryPackage $package)
     {
         $data = $request->validate([
-            'stage' => ['required', Rule::in([
-                'handed_to_carrier',
-                'in_transit',
-                'delivered',
-                'incident',
-                'returned',
-            ])],
+            'stage' => [
+                'required',
+                'string',
+                Rule::exists('delivery_event_types', 'code')
+                    ->where('active', true)
+                    ->where('package_event', true),
+            ],
             'details' => ['required', 'string', 'max:2000'],
         ]);
-
-        $priorStages = $package->events()->pluck('stage')->all();
-        $valid = match ($data['stage']) {
-            'handed_to_carrier' => $package->status === 'picked_up',
-            'in_transit' => in_array('handed_to_carrier', $priorStages, true),
-            'delivered' => in_array('in_transit', $priorStages, true)
-                || in_array('handed_to_carrier', $priorStages, true),
-            'returned' => in_array('delivered', $priorStages, true)
-                || in_array('incident', $priorStages, true),
-            'incident' => true,
-            default => false,
-        };
-
-        if (! $valid) {
-            throw ValidationException::withMessages([
-                'stage' => 'Cette étape de suivi ne respecte pas l’ordre des événements du colis.',
-            ]);
-        }
 
         $event = DeliveryEvent::create([
             'commande_id' => $package->commande_id,
@@ -440,10 +591,11 @@ class CommandeController extends Controller
             if (
                 $commande->statut_paiement !== 'en_attente' ||
                 $commande->stripe_checkout_session_id ||
-                $commande->stock_restitue
+                $commande->stock_restitue ||
+                $commande->delivery_provider !== 'manual'
             ) {
                 throw ValidationException::withMessages([
-                    'livraison' => 'Un devis ne peut être modifié après le lancement du paiement ou le paiement de la commande.',
+                    'livraison' => 'Seul un devis manuel encore en attente, sans paiement lancé ni stock restitué, peut être recalculé.',
                 ]);
             }
 
@@ -459,18 +611,6 @@ class CommandeController extends Controller
             }
 
             $weightGrams = (int) $commande->deliveryPackages->sum('weight_grams');
-            $fedexEnabled = DeliverySetting::query()
-                ->where('key', 'fedex_enabled')
-                ->value('value') === '1';
-            $packagesAreDimensioned = $commande->deliveryPackages->every(
-                fn ($package) => $package->length_cm && $package->width_cm && $package->height_cm
-            );
-
-            if ($fedexEnabled && ! $packagesAreDimensioned) {
-                throw ValidationException::withMessages([
-                    'livraison' => 'Tous les colis doivent avoir leurs dimensions réelles avant un devis transporteur.',
-                ]);
-            }
 
             $quote = $deliveryQuoteService->quote(
                 $commande->deliveryDestination->code,
@@ -482,20 +622,12 @@ class CommandeController extends Controller
                     'prix_unitaire' => (float) $line->prix_unitaire,
                 ]),
                 $commande->id,
-                $weightGrams,
-                $commande->adresseLivraison->code_postal,
-                $packagesAreDimensioned
-                    ? $commande->deliveryPackages->map(fn ($package) => [
-                        'weight_grams' => (int) $package->weight_grams,
-                        'length_cm' => (float) $package->length_cm,
-                        'width_cm' => (float) $package->width_cm,
-                        'height_cm' => (float) $package->height_cm,
-                    ])->all()
-                    : null
+                $weightGrams
             );
             $fee = round($quote['fee'], 2);
 
             $commande->update([
+                ...$quote['snapshot_attributes'],
                 'delivery_rate_id' => $quote['rate']->id,
                 'delivery_fee' => $fee,
                 'total' => round((float) $commande->items_subtotal + $fee, 2),
@@ -540,11 +672,26 @@ class CommandeController extends Controller
 
     private function recalculatePackageWeight(DeliveryPackage $package): void
     {
-        $weight = DeliveryPackageLine::where('package_id', $package->id)
+        $packageLines = DeliveryPackageLine::where('package_id', $package->id)
             ->with('ligneCommande.produit')
-            ->get()
-            ->sum(fn ($packageLine) => (int) $packageLine->ligneCommande->produit->weight_grams
-                * $packageLine->quantity);
+            ->get();
+
+        if ($packageLines->contains(fn ($packageLine) => ! $packageLine->ligneCommande->produit->weight_grams)) {
+            throw ValidationException::withMessages([
+                'livraison' => 'Le poids de chaque produit doit être renseigné pour calculer le poids du colis.',
+            ]);
+        }
+
+        $weight = $packageLines->sum(
+            fn ($packageLine) => (int) $packageLine->ligneCommande->produit->weight_grams
+                * $packageLine->quantity
+        );
+
+        if ($weight < 1) {
+            throw ValidationException::withMessages([
+                'livraison' => 'Le poids calculé du colis doit être supérieur à zéro.',
+            ]);
+        }
 
         $package->update(['weight_grams' => $weight]);
     }

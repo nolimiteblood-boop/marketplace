@@ -436,12 +436,22 @@ Route::middleware(['auth'])->group(function () {
 
             Route::patch('/livraisons/configuration/tarifs/{rate}', [CommandeController::class, 'updateTarifLivraison'])
                 ->name('livraisons.tarifs.update');
-
+            Route::delete('/livraisons/configuration/tarifs/{rate}', [CommandeController::class, 'destroyTarifLivraison'])
+                ->name('livraisons.tarifs.destroy');
+            Route::post('/livraisons/configuration/tarifs/{rate}/supplements', [CommandeController::class, 'storeTarifSupplement'])
+                ->name('livraisons.tarifs.supplements.store');
+            Route::patch('/livraisons/configuration/tarifs/{rate}/supplements/{supplement}', [CommandeController::class, 'updateTarifSupplement'])
+                ->name('livraisons.tarifs.supplements.update');
+            Route::delete('/livraisons/configuration/tarifs/{rate}/supplements/{supplement}', [CommandeController::class, 'destroyTarifSupplement'])
+                ->name('livraisons.tarifs.supplements.destroy');
             Route::patch('/livraisons/configuration/destinations/{destination}', [CommandeController::class, 'updateDestination'])
                 ->name('livraisons.destinations.update');
 
-            Route::patch('/livraisons/configuration/seuil-gratuit', [CommandeController::class, 'updateSeuilGratuit'])
-                ->name('livraisons.seuil-gratuit.update');
+            Route::post('/livraisons/configuration/evenements', [CommandeController::class, 'storeDeliveryEventType'])
+                ->name('livraisons.evenements.store');
+
+            Route::patch('/livraisons/configuration/evenements/{eventType}', [CommandeController::class, 'updateDeliveryEventType'])
+                ->name('livraisons.evenements.update');
 
             Route::patch('/livraisons/configuration/providers', [CommandeController::class, 'updateProviderConfiguration'])
                 ->name('livraisons.providers.update');

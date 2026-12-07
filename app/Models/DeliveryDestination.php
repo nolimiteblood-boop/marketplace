@@ -15,6 +15,8 @@ class DeliveryDestination extends Model
         'active',
         'carrier_names',
         'customs_notes',
+        'normal_free_threshold_eur',
+        'express_free_threshold_eur',
     ];
 
     protected function casts(): array
@@ -22,6 +24,8 @@ class DeliveryDestination extends Model
         return [
             'active' => 'boolean',
             'carrier_names' => 'array',
+            'normal_free_threshold_eur' => 'decimal:2',
+            'express_free_threshold_eur' => 'decimal:2',
         ];
     }
 
